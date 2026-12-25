@@ -22,10 +22,15 @@ export function DocsCliQuickstart() {
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#171715]/[0.09] bg-[#f6f5f0] px-4 py-3">
-      <pre className="kleos-scroll overflow-x-auto font-mono text-[12.75px] text-[#171715]">
+      <pre className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[12.75px] text-[#171715]">
         <code>{cmd}</code>
       </pre>
-      <CopyButton text={cmd} label="Copy" copiedLabel="Copied" />
+      <CopyButton
+        text={cmd}
+        label="Copy"
+        copiedLabel="Copied"
+        className="shrink-0"
+      />
     </div>
   );
 }
@@ -60,7 +65,7 @@ export function DocsAgentPromptCard() {
         </div>
       </div>
 
-      <pre className="kleos-scroll overflow-x-auto p-4 font-mono text-[12.25px] leading-[1.68] text-[#2a2926]">
+      <pre className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] p-4 font-mono text-[12.25px] leading-[1.68] text-[#2a2926]">
         <code>{prompt}</code>
       </pre>
     </div>
