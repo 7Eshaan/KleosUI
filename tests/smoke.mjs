@@ -1,0 +1,314 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
+const SLUGS = [
+  'image-accordion', 'liquid-toggle', 'card-swap', 'chromatic-text', 'huddle',
+  'slide-to-confirm', 'before-after', 'loader', 'aspect-ratio', 'tabs',
+  'checkbox', 'morph-modal', 'tooltip', 'text-reveal',
+];
+const HYDRATION_RE = /hydrat|did not match|mismatch|minified react error|uncaught/i;
+
+async function waitUntil(fn, label, timeout = 3000) {
+  const deadline = Date.now() + timeout;
+  let lastErr;
+  while (Date.now() < deadline) {
+    try { const val = await fn(); if (val) return val; } catch (err) { lastErr = err; }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error(`Timed out waiting for ${label}${lastErr ? `: ${lastErr.message}` : ''}`);
+}
+
+async function openContext(browser, opts, errors) {
+  const ctx = await browser.newContext(opts);
+  const page = await ctx.newPage();
+  page.on('pageerror', (err) => errors.push(`pageerror [${page.url()}]: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' || (msg.type() === 'warning' && HYDRATION_RE.test(msg.text())))
+      errors.push(`console.${msg.type()} [${page.url()}]: ${msg.text()}`);
+  });
+  return { ctx, page };
+}
+
+async function waitForHydration(page) {
+  await waitUntil(
+    () =>
+      page.evaluate(() => {
+        const probe = document.querySelector('header button, main button, main [role]');
+        return Boolean(
+          probe &&
+            Object.keys(probe).some(
+              (k) => k.startsWith('__reactProps$') || k.startsWith('__reactFiber$'),
+            ),
+        );
+      }),
+    'React hydration',
+    10000,
+  );
+  // Let post-hydration effects (e.g. global Ctrl+K listener) attach before interacting.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))),
+  );
+}
+
+const gotoOk = async (page, path) => {
+  assert.equal((await page.goto(`${BASE_URL}${path}`, { waitUntil: 'load' }))?.status(), 200, `GET ${path}`);
+  await waitForHydration(page);
+};
+
+const centerInView = async (locator) => {
+  await locator.evaluate((el) => {
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  });
+};
+
+const assertNoOverflow = async (page, label) => {
+  const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  assert(sw <= cw + 1, `${label}: horizontal overflow (${sw}px > ${cw}px)`);
+};
+const drag = async (page, x1, y1, x2, y2, steps = 8) => {
+  await page.mouse.move(x1, y1); await page.mouse.down();
+  await page.mouse.move(x2, y2, { steps }); await page.mouse.up();
+};
+const stage = (page, slug) =>
+  page.locator('article').filter({ has: page.locator(`a[href="/components/${slug}"]`) }).first().locator('> div').first();
+
+async function checkRegistry() {
+  const manifestRes = await fetch(`${BASE_URL}/registry.json`);
+  assert.equal(manifestRes.status, 200, 'GET /registry.json');
+  const names = new Set(((await manifestRes.json()).items ?? []).map((i) => i.name));
+  for (const slug of SLUGS) assert(names.has(slug), `/registry.json missing ${slug}`);
+  await Promise.all(SLUGS.map(async (slug) => {
+    const [regRes, srcRes] = await Promise.all([fetch(`${BASE_URL}/r/${slug}.json`), fetch(`${BASE_URL}/source/${slug}.tsx`)]);
+    assert.equal(regRes.status, 200, `/r/${slug}.json`);
+    assert.equal(srcRes.status, 200, `/source/${slug}.tsx`);
+    const [reg, raw] = await Promise.all([regRes.json(), srcRes.text()]);
+    assert.equal(reg.name, slug, `/r/${slug}.json name`);
+    assert(raw.trim().length > 0, `/source/${slug}.tsx empty`);
+    assert.equal(reg.files?.[0]?.content, raw, `raw source !== registry content for ${slug}`);
+  }));
+  console.log(`PASS registry & raw source parity (${SLUGS.length} slugs)`);
+}
+
+async function testOverlay(page, root, kind) {
+  const trigger = root.locator(kind === 'tooltip' ? 'button:not([disabled]), [tabindex="0"]' : 'button:not([disabled])').first();
+  if ((await trigger.count()) === 0) return false;
+  await centerInView(trigger);
+  if (kind === 'tooltip') {
+    await trigger.hover();
+    await trigger.focus();
+    const tip = page.locator('[role="tooltip"]').first();
+    await waitUntil(async () => (await tip.count()) > 0 && Boolean((await tip.textContent())?.trim()), 'tooltip open');
+    await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
+    await waitUntil(async () => (await page.locator('[role="tooltip"]').count()) === 0, 'tooltip close');
+  } else {
+    await trigger.click();
+    const dialog = page.locator('[role="dialog"], [role="alertdialog"]').first();
+    await dialog.waitFor({ state: 'visible', timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden', timeout: 3000 });
+  }
+  return true;
+}
+
+async function checkDesktopHome(browser, errors) {
+  const { ctx, page } = await openContext(browser, { viewport: { width: 1440, height: 900 } }, errors);
+  await gotoOk(page, '/');
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  for (const slug of SLUGS) assert(await stage(page, slug).isVisible(), `Home card missing: ${slug}`);
+  assert.equal(await page.getByText(/preview unavailable/i).count(), 0, 'Error boundary triggered on home');
+  await assertNoOverflow(page, 'desktop home');
+
+  // Ctrl+K search + filter + Escape (textbox + actual result buttons)
+  await page.keyboard.press('Control+k');
+  const searchDialog = page.getByRole('dialog').first();
+  await searchDialog.waitFor({ state: 'visible', timeout: 3000 });
+  const searchInput = searchDialog.getByRole('textbox').first();
+  await searchInput.waitFor({ state: 'visible' });
+  const resultButtons = searchDialog.locator('#kleos-command-list button, [data-search-index]');
+  const totalResults = await resultButtons.count();
+  assert(totalResults > 1, `Expected multiple search results, got ${totalResults}`);
+  await searchInput.fill('toggle');
+  await waitUntil(async () => { const n = await resultButtons.count(); return n > 0 && n < totalResults; }, 'search filter');
+  assert(await resultButtons.filter({ hasText: /liquid toggle/i }).first().isVisible(), 'filtered search missing Liquid Toggle');
+  await page.keyboard.press('Escape');
+  await searchDialog.waitFor({ state: 'hidden', timeout: 3000 });
+
+  // Liquid Toggle & Checkbox (pointer click + Space)
+  for (const [slug, role, pick] of [['liquid-toggle', 'switch', 'first'], ['checkbox', 'checkbox', 'last']]) {
+    const loc = stage(page, slug).getByRole(role)[pick]();
+    await centerInView(loc);
+    const read = () => loc.evaluate((el) => el.getAttribute('aria-checked') ?? String(el.checked));
+    const v0 = await read();
+    await loc.click();
+    await waitUntil(async () => (await read()) !== v0, `${slug} click`);
+    await loc.focus();
+    await page.keyboard.press('Space');
+    await waitUntil(async () => (await read()) === v0, `${slug} Space`);
+  }
+
+  // Huddle (join -> mute -> leave)
+  const hud = stage(page, 'huddle');
+  await centerInView(hud);
+  const leaveBtn = hud.getByRole('button', { name: /leave/i }).first();
+  if (await leaveBtn.isVisible().catch(() => false)) await leaveBtn.click();
+  const joinBtn = hud.getByRole('button', { name: /join/i }).first();
+  await joinBtn.waitFor({ state: 'visible' });
+  const beforeJoin = await hud.getByRole('listitem').count();
+  await joinBtn.click();
+  const muteBtn = hud.locator('button[aria-pressed]').first();
+  await muteBtn.waitFor({ state: 'visible' });
+  assert((await hud.getByRole('listitem').count()) >= beforeJoin + 1, 'huddle join adds participant');
+  const muted0 = await muteBtn.getAttribute('aria-pressed');
+  await muteBtn.click();
+  await waitUntil(async () => (await muteBtn.getAttribute('aria-pressed')) !== muted0, 'huddle mute');
+  await leaveBtn.click();
+  await joinBtn.waitFor({ state: 'visible' });
+
+  // Image Accordion & Tabs (pointer click + ArrowLeft)
+  for (const [slug, checkPanel] of [['image-accordion', false], ['tabs', true]]) {
+    const s = stage(page, slug);
+    await centerInView(s);
+    const tabs = s.getByRole('tab');
+    assert((await tabs.count()) >= 2, `${slug} tabs`);
+    await tabs.nth(1).click();
+    await waitUntil(async () => (await tabs.nth(1).getAttribute('aria-selected')) === 'true', `${slug} click`);
+    if (checkPanel) assert(await s.getByRole('tabpanel').first().isVisible(), `${slug} tabpanel`);
+    await tabs.nth(1).focus();
+    await page.keyboard.press('ArrowLeft');
+    await waitUntil(async () => (await tabs.nth(0).getAttribute('aria-selected')) === 'true', `${slug} ArrowLeft`);
+  }
+
+  // Before & After compare slider (keyboard + pointer drag)
+  const cmp = stage(page, 'before-after').getByRole('slider').first();
+  await centerInView(cmp);
+  const cmp0 = Number(await cmp.getAttribute('aria-valuenow'));
+  await cmp.focus();
+  await page.keyboard.press(cmp0 >= 90 ? 'Shift+ArrowLeft' : 'Shift+ArrowRight');
+  const cmp1 = await waitUntil(async () => { const v = Number(await cmp.getAttribute('aria-valuenow')); return v !== cmp0 ? v : false; }, 'compare keyboard');
+  const cmpBox = await cmp.boundingBox();
+  assert(cmpBox, 'compare slider box');
+  await drag(page, cmpBox.x + cmpBox.width * 0.5, cmpBox.y + cmpBox.height / 2, cmpBox.x + cmpBox.width * (cmp1 > 50 ? 0.2 : 0.8), cmpBox.y + cmpBox.height / 2);
+  await waitUntil(async () => Number(await cmp.getAttribute('aria-valuenow')) !== cmp1, 'compare pointer drag');
+
+  // Slide to Confirm (partial drag cancel + full drag success)
+  const slideStage = stage(page, 'slide-to-confirm');
+  await centerInView(slideStage);
+  const grip = slideStage.getByRole('slider').first();
+  const [trackBox, gripBox] = await Promise.all([grip.locator('..').boundingBox(), grip.boundingBox()]);
+  assert(trackBox && gripBox, 'slide-to-confirm geometry');
+  const [gx, gy] = [gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2];
+  await drag(page, gx, gy, trackBox.x + trackBox.width * 0.35, gy, 8);
+  await waitUntil(async () => { const b = await grip.boundingBox(); return Number(await grip.getAttribute('aria-valuenow')) === 0 && b && Math.abs(b.x - gripBox.x) < 2; }, 'slide cancel');
+  assert.equal(await slideStage.getByRole('status').count(), 0, 'partial slide must not confirm');
+  await drag(page, gx, gy, trackBox.x + trackBox.width - 6, gy, 12);
+  await slideStage.getByRole('status').first().waitFor({ state: 'visible', timeout: 3000 });
+
+  // Card Swap deck (real front card hit-test + pointer click + ArrowLeft keyboard)
+  const cardStage = stage(page, 'card-swap');
+  await centerInView(cardStage);
+  const deck = cardStage.getByRole('region').first();
+  const readFront = () => deck.evaluate((el) => {
+    const cards = [...el.querySelectorAll('img')]
+      .map((img) => ({ img, card: img.parentElement?.parentElement }))
+      .filter((c) => c.card);
+    const front = cards.find((c) => getComputedStyle(c.card).pointerEvents !== 'none');
+    if (!front) return null;
+    const rect = front.card.getBoundingClientRect();
+    const topEl = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return {
+      key: `${front.img.getAttribute('src')}|${front.img.getAttribute('alt')}`,
+      rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+      frontIsTopmost: Boolean(topEl && front.card.contains(topEl)),
+    };
+  });
+  const card0 = await readFront();
+  assert(card0?.key, 'card-swap front card');
+  assert(card0.frontIsTopmost, 'card-swap front card must be topmost and unobstructed');
+  await page.mouse.click(card0.rect.x + card0.rect.width / 2, card0.rect.y + card0.rect.height / 2);
+  await waitUntil(async () => {
+    const cur = await readFront();
+    return Boolean(cur?.key && cur.key !== card0.key && cur.frontIsTopmost);
+  }, 'deck pointer swap');
+  await deck.focus();
+  await page.keyboard.press('ArrowLeft');
+  await waitUntil(async () => {
+    const cur = await readFront();
+    return Boolean(cur?.key === card0.key && cur.frontIsTopmost);
+  }, 'deck ArrowLeft');
+
+  // Aspect Ratio (all compact preset buttons visible inside stage + accurate animated geometry)
+  const arStage = stage(page, 'aspect-ratio');
+  await centerInView(arStage);
+  const arStageBox = await arStage.boundingBox();
+  assert(arStageBox, 'aspect-ratio stage box');
+  const arImg = arStage.locator('img').first();
+  for (const [label, expectedRatio] of [['16:9', 16 / 9], ['1:1', 1], ['3:4', 3 / 4], ['4:3', 4 / 3]]) {
+    const btn = arStage.getByRole('button', { name: label, exact: true });
+    await btn.waitFor({ state: 'visible', timeout: 3000 });
+    const btnBox = await btn.boundingBox();
+    assert(
+      btnBox &&
+        btnBox.y >= arStageBox.y - 1 &&
+        btnBox.y + btnBox.height <= arStageBox.y + arStageBox.height + 1,
+      `aspect-ratio preset ${label} clipped outside stage`,
+    );
+    await btn.click();
+    await waitUntil(async () => (await btn.getAttribute('aria-pressed')) === 'true', `aspect-ratio ${label} pressed`);
+    await waitUntil(async () => {
+      const box = await arImg.boundingBox();
+      if (!box || box.width <= 0 || box.height <= 0) return false;
+      const ratio = box.width / box.height;
+      const insideStage =
+        box.y >= arStageBox.y - 1 &&
+        box.y + box.height <= btnBox.y + 1 &&
+        box.height <= 156;
+      return insideStage && Math.abs(ratio - expectedRatio) < 0.04;
+    }, `aspect-ratio ${label} geometry`);
+  }
+
+  const tested = { tooltip: await testOverlay(page, stage(page, 'tooltip'), 'tooltip'), modal: await testOverlay(page, stage(page, 'morph-modal'), 'modal') };
+  await ctx.close();
+  console.log('PASS desktop home health, Ctrl+K search, and interactive widget checks');
+  return tested;
+}
+
+async function checkReducedMotionAndMobile(browser, errors, tested) {
+  const rm = await openContext(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, errors);
+  await gotoOk(rm.page, '/');
+  assert(await rm.page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), 'reduced motion active');
+  const sw = stage(rm.page, 'liquid-toggle').getByRole('switch').first();
+  await centerInView(sw);
+  const s0 = await sw.getAttribute('aria-checked');
+  await sw.click();
+  await waitUntil(async () => (await sw.getAttribute('aria-checked')) !== s0, 'reduced-motion toggle');
+  await rm.ctx.close();
+
+  const mob = await openContext(browser, { viewport: { width: 390, height: 844 } }, errors);
+  await gotoOk(mob.page, '/');
+  await mob.page.locator('h1').first().waitFor({ state: 'visible' });
+  await assertNoOverflow(mob.page, 'mobile home');
+  for (const slug of SLUGS) {
+    await gotoOk(mob.page, `/components/${slug}`);
+    const main = mob.page.locator('main').first();
+    await main.locator('h1').first().waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await main.getByText(/preview unavailable/i).count(), 0, `Error boundary on /components/${slug}`);
+    await assertNoOverflow(mob.page, `mobile /components/${slug}`);
+    if (slug === 'tooltip' && !tested.tooltip) tested.tooltip = await testOverlay(mob.page, main.locator('section').first(), 'tooltip');
+    if (slug === 'morph-modal' && !tested.modal) tested.modal = await testOverlay(mob.page, main.locator('section').first(), 'modal');
+  }
+  await mob.ctx.close();
+  console.log(`PASS reduced motion, mobile home & ${SLUGS.length} detail pages`);
+}
+
+const errors = [];
+const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
+try {
+  await checkRegistry();
+  const tested = await checkDesktopHome(browser, errors);
+  await checkReducedMotionAndMobile(browser, errors, tested);
+  assert.equal(errors.length, 0, `Runtime/hydration errors detected:\n${errors.join('\n')}`);
+  console.log('ALL SMOKE CHECKS PASSED');
+} finally { await browser.close(); }

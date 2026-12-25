@@ -10,7 +10,7 @@ const KLEOS_EDITORIAL_THEME: ThemeRegistration = {
   tokenColors: [
     {
       scope: ["comment", "punctuation.definition.comment"],
-      settings: { foreground: "#8a8880", fontStyle: "italic" },
+      settings: { foreground: "#63625d", fontStyle: "italic" },
     },
     {
       scope: [
@@ -69,7 +69,7 @@ const KLEOS_EDITORIAL_THEME: ThemeRegistration = {
     },
     {
       scope: ["punctuation", "meta.brace", "keyword.operator"],
-      settings: { foreground: "#6d6c66" },
+      settings: { foreground: "#63625d" },
     },
     {
       scope: ["variable", "variable.parameter", "variable.other.property"],
