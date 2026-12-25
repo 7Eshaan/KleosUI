@@ -1,7 +1,13 @@
 'use client';
 
-import React, { useCallback, useId, useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import React, {
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Mic, MicOff, PhoneOff } from 'lucide-react';
 
 export interface HuddleParticipant {
@@ -44,6 +50,28 @@ const DEFAULT_LOCAL: HuddleParticipant = {
   name: 'You',
   isLocal: true,
 };
+
+function subscribeReducedMotion(cb: () => void): () => void {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+
+function getReducedMotionSnapshot(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
+}
+
+function useHydratedReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false,
+  );
+}
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -96,7 +124,7 @@ function SoundBars({
                   ease: 'easeInOut',
                   delay: bar * 0.08,
                 }
-              : { duration: 0.2 }
+              : { duration: reducedMotion ? 0 : 0.2 }
           }
         />
       ))}
@@ -119,7 +147,7 @@ export function Huddle({
   onMuteChange,
   className = '',
 }: HuddleProps) {
-  const prefersReducedMotion = Boolean(useReducedMotion());
+  const prefersReducedMotion = useHydratedReducedMotion();
   const panelId = useId();
 
   const isJoinedControlled = joined !== undefined;
@@ -301,10 +329,22 @@ export function Huddle({
                         <motion.span
                           key="muted-badge"
                           aria-label={`${person.name} muted`}
-                          initial={{ scale: 0.5, opacity: 0 }}
+                          initial={
+                            prefersReducedMotion
+                              ? { scale: 1, opacity: 1 }
+                              : { scale: 0.5, opacity: 0 }
+                          }
                           animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.5, opacity: 0 }}
-                          transition={{ duration: 0.16 }}
+                          exit={
+                            prefersReducedMotion
+                              ? { opacity: 0 }
+                              : { scale: 0.5, opacity: 0 }
+                          }
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0 }
+                              : { duration: 0.16 }
+                          }
                           className="absolute -right-0.5 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 border-white bg-rose-600 text-white"
                         >
                           <MicOff className="h-2.5 w-2.5" strokeWidth={2.4} />
@@ -313,10 +353,22 @@ export function Huddle({
                         <motion.span
                           key="speaking-badge"
                           aria-label={`${person.name} speaking`}
-                          initial={{ scale: 0.5, opacity: 0 }}
+                          initial={
+                            prefersReducedMotion
+                              ? { scale: 1, opacity: 1 }
+                              : { scale: 0.5, opacity: 0 }
+                          }
                           animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.5, opacity: 0 }}
-                          transition={{ duration: 0.16 }}
+                          exit={
+                            prefersReducedMotion
+                              ? { opacity: 0 }
+                              : { scale: 0.5, opacity: 0 }
+                          }
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0 }
+                              : { duration: 0.16 }
+                          }
                           className="absolute -right-0.5 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 border-white bg-[#1D4ED8]"
                         >
                           <span className="h-1.5 w-1.5 rounded-full bg-white" />

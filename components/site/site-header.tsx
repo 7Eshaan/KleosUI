@@ -75,7 +75,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              aria-label="Search components and documentation"
+              aria-keyshortcuts="Meta+K Control+K"
               className="group inline-flex h-[34px] items-center gap-2.5 rounded-[9px] border border-[#171715]/[0.11] bg-[#f6f5f0]/80 pl-2.5 pr-2 text-[13px] text-[#5c5b56] transition-colors hover:border-[#171715]/[0.24] hover:bg-[#f2f1eb] hover:text-[#171715] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#243df5]"
             >
               <Search
@@ -83,10 +83,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                 aria-hidden="true"
               />
               <span className="pr-2 font-normal">Search</span>
-              <kbd
-                aria-hidden="true"
-                className="inline-flex items-center gap-0.5 rounded-[5px] border border-[#171715]/[0.1] bg-[#fbfaf7] px-1.5 py-[1px] font-mono text-[10.5px] font-medium leading-tight text-[#5c5b56]"
-              >
+              <kbd className="inline-flex items-center gap-0.5 rounded-[5px] border border-[#171715]/[0.1] bg-[#fbfaf7] px-1.5 py-[1px] font-mono text-[10.5px] font-medium leading-tight text-[#5c5b56]">
                 <span>⌘</span>
                 <span>K</span>
               </kbd>
