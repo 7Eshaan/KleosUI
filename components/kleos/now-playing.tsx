@@ -1,98 +1,377 @@
 'use client';
 
-import React, {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import { motion, useAnimationFrame, useMotionValue } from 'motion/react';
-import { ArrowUpRight, Disc3, Pause, Play } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
 
 export interface NowPlayingProps {
-  /** Track title displayed prominently in the scrolling metadata line. */
-  title: string;
-  /** Artist or composer name. */
-  artist: string;
-  /** Optional album or release name. */
+  /** Track title displayed prominently in the marquee. */
+  title?: string;
+  /** Artist name displayed beside the track title. */
+  artist?: string;
+  /** Optional album name appended after the artist. */
   album?: string;
-  /** Album artwork URL. Renders a monochrome disc fallback when omitted or unavailable. */
+  /** Album artwork URL. */
   coverSrc?: string;
-  /** Accessible alternative text for the album artwork. */
+  /** Accessible alt text for the album artwork. */
   coverAlt?: string;
-  /** Optional external https:// track URL opened in a new tab via a dedicated action button. */
+  /** External track URL (e.g. Spotify). Renders the card as a new-tab link when valid. */
   href?: string;
-  /** Accessible label for the optional external track link. */
-  externalLinkLabel?: string;
-  /** Optional eyebrow label shown beside the equalizer when playing. */
+  /** Accessible label for the card link or region. */
+  ariaLabel?: string;
+  /** Uppercase eyebrow label displayed beside the equalizer bars. */
   label?: string;
-  /** Optional eyebrow label shown beside the equalizer when paused. */
-  pausedLabel?: string;
-  /** Controlled visual playing state for the equalizer and horizontal ticker. */
-  playing?: boolean;
-  /** Initial visual playing state when uncontrolled. */
-  defaultPlaying?: boolean;
-  /** Fired when the user toggles the visual pause/resume control. */
-  onPlayingChange?: (playing: boolean) => void;
-  /** Horizontal ticker speed in pixels per second. */
-  tickerSpeed?: number;
-  /** Pause the horizontal ticker while hovered or keyboard-focused. */
-  pauseOnHover?: boolean;
-  /** Equalizer animation cycle duration in seconds. */
+  /** Displays the Spotify glyph on the trailing edge of the card. */
+  showSpotifyIcon?: boolean;
+  /** Full horizontal marquee loop duration in seconds (lower scrolls faster). */
+  marqueeDuration?: number;
+  /** Equalizer bar animation cycle duration in seconds. */
   equalizerDuration?: number;
-  /** Optional custom card surface color (hex). Defaults to adaptive monochrome. */
-  surfaceColor?: string;
-  /** Optional custom accent color (hex) for the equalizer bars. Defaults to adaptive monochrome. */
+  /** Pauses the horizontal marquee while hovering or focusing the card. */
+  pauseOnHover?: boolean;
+  /** Pauses both the equalizer and marquee animations. */
+  paused?: boolean;
+  /** Optional custom equalizer bar color (hex or CSS color). Defaults to #2f7d40 (light) / #7cb87c (dark). */
   accentColor?: string;
-  /** Additional CSS classes on the outer container. */
+  /** Optional custom card surface color (hex or CSS color). Automatically adapts borders, hover fill, and text contrast. */
+  surfaceColor?: string;
+  /** Additional CSS classes applied to the outer container. */
   className?: string;
+  /** Additional inline styles applied to the outer container. */
+  style?: React.CSSProperties;
 }
 
-const TICKER_COPIES = [0, 1, 2, 3] as const;
+const DEFAULT_TITLE = 'Breathe';
+const DEFAULT_ARTIST = 'Yeat';
+const DEFAULT_ALBUM = '2093';
+const DEFAULT_COVER_SRC = 'https://eshaan-dev.vercel.app/music/breathe.jpg';
+const DEFAULT_HREF = 'https://open.spotify.com/track/5NAOhPAZ57eFAXr3qatS6i';
+const DEFAULT_LABEL = 'LISTENING TO';
+
+const TRACK_COPIES = ['copy-1', 'copy-2', 'copy-3'] as const;
+
+const NOW_PLAYING_STYLES = `
+@keyframes knpEqBars {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes knpMarqueeLeft {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer components {
+  .kleos-now-playing {
+    --knp-label: #595959;
+    --knp-ink: #111111;
+    --knp-muted: #595959;
+    --knp-dim: #737373;
+    --knp-border-subtle: #e5e5e7;
+    --knp-border-tag: #c4c4c8;
+    --knp-fill-ghost: #f7f7f8;
+    --knp-fill-tag: #efefef;
+    --knp-accent: #2f7d40;
+
+    width: 100%;
+    max-width: 242px;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where(:root:not(.light):not([data-theme="light"])) .kleos-now-playing {
+      --knp-label: #888888;
+      --knp-ink: #f5f5f5;
+      --knp-muted: #888888;
+      --knp-dim: #777777;
+      --knp-border-subtle: #222222;
+      --knp-border-tag: #444444;
+      --knp-fill-ghost: #111111;
+      --knp-fill-tag: #151515;
+      --knp-accent: #7cb87c;
+    }
+  }
+
+  :where(.light, [data-theme="light"]) .kleos-now-playing,
+  .kleos-now-playing:where(.light, [data-theme="light"]) {
+    --knp-label: #595959;
+    --knp-ink: #111111;
+    --knp-muted: #595959;
+    --knp-dim: #737373;
+    --knp-border-subtle: #e5e5e7;
+    --knp-border-tag: #c4c4c8;
+    --knp-fill-ghost: #f7f7f8;
+    --knp-fill-tag: #efefef;
+    --knp-accent: #2f7d40;
+  }
+
+  :where(.dark, [data-theme="dark"]) .kleos-now-playing,
+  .kleos-now-playing:where(.dark, [data-theme="dark"]) {
+    --knp-label: #888888;
+    --knp-ink: #f5f5f5;
+    --knp-muted: #888888;
+    --knp-dim: #777777;
+    --knp-border-subtle: #222222;
+    --knp-border-tag: #444444;
+    --knp-fill-ghost: #111111;
+    --knp-fill-tag: #151515;
+    --knp-accent: #7cb87c;
+  }
+
+  .kleos-now-playing .knp-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 9px;
+    font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 11px;
+    line-height: 15px;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--knp-label);
+  }
+
+  .kleos-now-playing .knp-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+    flex-shrink: 0;
+  }
+
+  .kleos-now-playing .knp-eq-bar {
+    width: 2px;
+    height: 100%;
+    border-radius: 1px;
+    background-color: var(--knp-accent);
+    transform-origin: bottom;
+  }
+
+  .kleos-now-playing .knp-eq-bar:nth-child(1) {
+    transform: scaleY(0.55);
+  }
+
+  .kleos-now-playing .knp-eq-bar:nth-child(2) {
+    transform: scaleY(0.95);
+  }
+
+  .kleos-now-playing .knp-eq-bar:nth-child(3) {
+    transform: scaleY(0.4);
+  }
+
+  .kleos-now-playing .knp-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--knp-border-subtle);
+    border-radius: 13px;
+    background-color: var(--knp-fill-ghost);
+    padding: 8px 12px 8px 8px;
+    color: inherit;
+    text-decoration: none;
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .kleos-now-playing .knp-card:hover,
+  .kleos-now-playing .knp-card:focus-visible {
+    border-color: var(--knp-border-tag);
+    background-color: var(--knp-fill-tag);
+    transform: translateY(-1px);
+  }
+
+  .kleos-now-playing .knp-card:focus-visible {
+    outline: 1px solid var(--knp-ink);
+    outline-offset: 3px;
+  }
+
+  .kleos-now-playing .knp-cover {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    display: block;
+    transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kleos-now-playing .knp-cover-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    background-color: var(--knp-border-subtle);
+    color: var(--knp-muted);
+    transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kleos-now-playing .knp-card:hover .knp-cover,
+  .kleos-now-playing .knp-card:focus-visible .knp-cover,
+  .kleos-now-playing .knp-card:hover .knp-cover-fallback,
+  .kleos-now-playing .knp-card:focus-visible .knp-cover-fallback {
+    transform: scale(1.05) rotate(-2deg);
+  }
+
+  .kleos-now-playing .knp-marquee {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 8%,
+      #000 92%,
+      transparent
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 8%,
+      #000 92%,
+      transparent
+    );
+  }
+
+  .kleos-now-playing .knp-marquee-track {
+    display: flex;
+    width: max-content;
+  }
+
+  .kleos-now-playing .knp-marquee-half {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .kleos-now-playing .knp-item {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-sans, "Inter", -apple-system, BlinkMacSystemFont, sans-serif);
+    font-size: 13.5px;
+    line-height: 18px;
+    white-space: nowrap;
+    padding-right: 24px;
+  }
+
+  .kleos-now-playing .knp-song {
+    font-weight: 500;
+    color: var(--knp-ink);
+  }
+
+  .kleos-now-playing .knp-sep {
+    padding: 0 6px;
+    color: var(--knp-dim);
+  }
+
+  .kleos-now-playing .knp-meta {
+    color: var(--knp-muted);
+  }
+
+  .kleos-now-playing .knp-spotify {
+    flex-shrink: 0;
+    color: var(--knp-muted);
+    transition: color 180ms ease;
+  }
+
+  .kleos-now-playing .knp-card:hover .knp-spotify,
+  .kleos-now-playing .knp-card:focus-visible .knp-spotify {
+    color: var(--knp-ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .kleos-now-playing[data-paused="false"] .knp-eq-bar {
+      animation: knpEqBars var(--knp-eq-duration, 1.1s) ease-in-out infinite;
+    }
+
+    .kleos-now-playing[data-paused="false"] .knp-eq-bar:nth-child(2) {
+      animation-delay: var(--knp-eq-delay-2, -0.45s);
+    }
+
+    .kleos-now-playing[data-paused="false"] .knp-eq-bar:nth-child(3) {
+      animation-delay: var(--knp-eq-delay-3, -0.8s);
+    }
+
+    .kleos-now-playing[data-paused="false"] .knp-marquee-track {
+      animation: knpMarqueeLeft var(--knp-marquee-duration, 26s) linear infinite;
+    }
+
+    .kleos-now-playing[data-pause-on-hover="true"] .knp-card:hover .knp-marquee-track,
+    .kleos-now-playing[data-pause-on-hover="true"] .knp-card:focus-visible .knp-marquee-track {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kleos-now-playing .knp-marquee {
+      -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent);
+      mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent);
+    }
+
+    .kleos-now-playing .knp-card,
+    .kleos-now-playing .knp-cover,
+    .kleos-now-playing .knp-cover-fallback {
+      transition:
+        border-color 180ms ease,
+        background-color 180ms ease;
+    }
+
+    .kleos-now-playing .knp-card:hover,
+    .kleos-now-playing .knp-card:focus-visible,
+    .kleos-now-playing .knp-card:hover .knp-cover,
+    .kleos-now-playing .knp-card:focus-visible .knp-cover,
+    .kleos-now-playing .knp-card:hover .knp-cover-fallback,
+    .kleos-now-playing .knp-card:focus-visible .knp-cover-fallback {
+      transform: none;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .kleos-now-playing {
+      max-width: 100%;
+    }
+  }
+}
+`;
 
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-function subscribeReducedMotion(cb: () => void): () => void {
-  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
-  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
-
-function getReducedMotionSnapshot(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  );
-}
-
-function useHydratedReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotionSnapshot,
-    () => false,
-  );
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 
 function parseHexRgb(hex: string): [number, number, number] | null {
   const clean = hex.trim().replace(/^#/, '');
   if (/^[0-9a-fA-F]{3}$/.test(clean)) {
-    const r = parseInt(clean[0] + clean[0], 16);
-    const g = parseInt(clean[1] + clean[1], 16);
-    const b = parseInt(clean[2] + clean[2], 16);
-    return [r, g, b];
+    return [
+      parseInt(clean[0] + clean[0], 16),
+      parseInt(clean[1] + clean[1], 16),
+      parseInt(clean[2] + clean[2], 16),
+    ];
   }
   if (/^[0-9a-fA-F]{6}$/.test(clean)) {
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    return [r, g, b];
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16),
+    ];
   }
   return null;
 }
@@ -127,563 +406,212 @@ function parseSafeHttpsUrl(raw?: string): string | undefined {
   }
 }
 
-function Equalizer({
-  active,
-  reducedMotion,
-  duration,
-  accentColor,
-}: {
-  active: boolean;
-  reducedMotion: boolean;
-  duration: number;
-  accentColor?: string;
-}) {
-  const baseDuration = Math.max(0.45, duration);
-  const scales: [number[], number[], number[]] = [
-    [0.34, 0.92, 0.45, 0.78, 0.34],
-    [0.52, 1, 0.38, 0.88, 0.52],
-    [0.3, 0.72, 0.96, 0.42, 0.3],
-  ];
-  const barDurations = [
-    baseDuration,
-    baseDuration * 0.84,
-    baseDuration * 1.08,
-  ];
-  const staticHeights = [0.55, 0.95, 0.42];
-
+function SpotifyIcon() {
   return (
-    <span
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 24 24"
+      fill="currentColor"
       aria-hidden="true"
-      className="inline-flex h-3 items-end gap-[2px]"
+      className="knp-spotify"
     >
-      {[0, 1, 2].map((index) => (
-        <motion.span
-          key={index}
-          style={
-            active && accentColor ? { backgroundColor: accentColor } : undefined
-          }
-          className={cx(
-            'block h-full w-[2px] origin-bottom rounded-full transition-colors duration-200',
-            active
-              ? accentColor
-                ? ''
-                : 'bg-neutral-950 dark:bg-white'
-              : 'bg-neutral-400/70 dark:bg-neutral-600',
-          )}
-          initial={false}
-          animate={
-            active
-              ? reducedMotion
-                ? { scaleY: staticHeights[index] }
-                : { scaleY: scales[index] }
-              : { scaleY: 0.24 }
-          }
-          transition={
-            active && !reducedMotion
-              ? {
-                  repeat: Infinity,
-                  duration: barDurations[index],
-                  ease: 'easeInOut',
-                  delay: index * 0.12,
-                }
-              : { duration: reducedMotion ? 0 : 0.22, ease: 'easeOut' }
-          }
-        />
-      ))}
-    </span>
+      <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.503 17.308a.748.748 0 0 1-1.029.248c-2.818-1.722-6.365-2.111-10.542-1.157a.75.75 0 0 1-.334-1.462c4.571-1.044 8.493-.595 11.657 1.339a.75.75 0 0 1 .248 1.032zm1.468-3.266a.937.937 0 0 1-1.288.309c-3.225-1.982-8.141-2.556-11.955-1.398a.937.937 0 1 1-.545-1.793c4.357-1.323 9.772-.682 13.479 1.595a.937.937 0 0 1 .309 1.287zm.126-3.401c-3.868-2.297-10.248-2.509-13.941-1.388a1.124 1.124 0 1 1-.653-2.152c4.239-1.287 11.286-1.038 15.738 1.605a1.124 1.124 0 0 1-1.144 1.935z" />
+    </svg>
   );
 }
 
+function DiscFallbackIcon() {
+  return (
+    <svg
+      width={18}
+      height={18}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="2.5" />
+    </svg>
+  );
+}
+
+type CssVarStyle = React.CSSProperties & Record<`--${string}`, string>;
+
 export function NowPlaying({
-  title,
-  artist,
-  album,
-  coverSrc,
+  title = DEFAULT_TITLE,
+  artist = DEFAULT_ARTIST,
+  album = DEFAULT_ALBUM,
+  coverSrc = DEFAULT_COVER_SRC,
   coverAlt,
-  href,
-  externalLinkLabel,
-  label = 'Now playing',
-  pausedLabel = 'Paused',
-  playing,
-  defaultPlaying = true,
-  onPlayingChange,
-  tickerSpeed = 32,
+  href = DEFAULT_HREF,
+  ariaLabel,
+  label = DEFAULT_LABEL,
+  showSpotifyIcon = true,
+  marqueeDuration = 26,
+  equalizerDuration = 1.1,
   pauseOnHover = true,
-  equalizerDuration = 1.05,
-  surfaceColor,
+  paused = false,
   accentColor,
+  surfaceColor,
   className,
+  style,
 }: NowPlayingProps) {
-  const widgetId = useId();
-  const prefersReducedMotion = useHydratedReducedMotion();
-  const isControlled = playing !== undefined;
+  const [failedCoverSrc, setFailedCoverSrc] = useState<string | null>(null);
 
-  const [uncontrolledPlaying, setUncontrolledPlaying] =
-    useState<boolean>(defaultPlaying);
-  const [hovered, setHovered] = useState<boolean>(false);
-  const [focusedWithin, setFocusedWithin] = useState<boolean>(false);
-  const [coverFailed, setCoverFailed] = useState<boolean>(false);
+  const safeMarqueeDuration = clamp(
+    Number.isFinite(marqueeDuration) ? marqueeDuration : 26,
+    6,
+    90,
+  );
+  const safeEqDuration = clamp(
+    Number.isFinite(equalizerDuration) ? equalizerDuration : 1.1,
+    0.4,
+    3,
+  );
 
-  const isPlaying = isControlled ? playing : uncontrolledPlaying;
+  const eqDelay2 = `${(-0.45 * (safeEqDuration / 1.1)).toFixed(3)}s`;
+  const eqDelay3 = `${(-0.8 * (safeEqDuration / 1.1)).toFixed(3)}s`;
 
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const halfRef = useRef<HTMLDivElement | null>(null);
-  const halfWidthRef = useRef<number>(0);
-  const offsetRef = useRef<number>(0);
-  const x = useMotionValue(0);
-
-  useEffect(() => {
-    setCoverFailed(false);
-  }, [coverSrc]);
-
-  useEffect(() => {
-    const node = sectionRef.current;
-    if (!node) return;
-
-    const handlePointerEnter = () => setHovered(true);
-    const handlePointerLeave = () => setHovered(false);
-    const handleFocusIn = () => setFocusedWithin(true);
-    const handleFocusOut = (event: FocusEvent) => {
-      const next = event.relatedTarget as Node | null;
-      if (next && node.contains(next)) return;
-      setFocusedWithin(false);
+  const rootStyle = useMemo<CssVarStyle>(() => {
+    const vars: CssVarStyle = {
+      ...style,
+      '--knp-marquee-duration': `${safeMarqueeDuration}s`,
+      '--knp-eq-duration': `${safeEqDuration}s`,
+      '--knp-eq-delay-2': eqDelay2,
+      '--knp-eq-delay-3': eqDelay3,
     };
-
-    node.addEventListener('pointerenter', handlePointerEnter);
-    node.addEventListener('pointerleave', handlePointerLeave);
-    node.addEventListener('focusin', handleFocusIn);
-    node.addEventListener('focusout', handleFocusOut);
-    return () => {
-      node.removeEventListener('pointerenter', handlePointerEnter);
-      node.removeEventListener('pointerleave', handlePointerLeave);
-      node.removeEventListener('focusin', handleFocusIn);
-      node.removeEventListener('focusout', handleFocusOut);
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const el = halfRef.current;
-    if (!el) return;
-
-    const updateWidth = () => {
-      const nextWidth = el.getBoundingClientRect().width;
-      halfWidthRef.current = nextWidth;
-      if (nextWidth > 0 && offsetRef.current >= nextWidth) {
-        offsetRef.current %= nextWidth;
-        x.set(-offsetRef.current);
-      }
-    };
-
-    updateWidth();
-
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(updateWidth);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [title, artist, album, prefersReducedMotion, x]);
-
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      offsetRef.current = 0;
-      x.set(0);
+    if (accentColor?.trim()) {
+      vars['--knp-accent'] = accentColor.trim();
     }
-  }, [prefersReducedMotion, x]);
+    return vars;
+  }, [accentColor, eqDelay2, eqDelay3, safeEqDuration, safeMarqueeDuration, style]);
 
-  const isTickerPausedByInteraction =
-    pauseOnHover && (hovered || focusedWithin);
-  const shouldScrollTicker =
-    isPlaying &&
-    !prefersReducedMotion &&
-    !isTickerPausedByInteraction &&
-    tickerSpeed > 0;
-
-  useAnimationFrame((_, delta) => {
-    if (!shouldScrollTicker) return;
-    const halfWidth = halfWidthRef.current;
-    if (halfWidth <= 0) return;
-
-    const clampedDelta = Math.min(delta, 50);
-    const nextOffset =
-      (offsetRef.current + (tickerSpeed * clampedDelta) / 1000) % halfWidth;
-    offsetRef.current = nextOffset;
-    x.set(-nextOffset);
-  });
-
-  const handleTogglePlaying = useCallback(() => {
-    const next = !isPlaying;
-    if (!isControlled) {
-      setUncontrolledPlaying(next);
-    }
-    onPlayingChange?.(next);
-  }, [isControlled, isPlaying, onPlayingChange]);
-
-  const surfaceTokens = useMemo(() => {
-    if (!surfaceColor) {
-      return {
-        isCustom: false,
-        isLight: true,
-        cardStyle: undefined as React.CSSProperties | undefined,
-        titleColor: undefined as string | undefined,
-        mutedColor: undefined as string | undefined,
-        sepColor: undefined as string | undefined,
-        controlStyle: undefined as React.CSSProperties | undefined,
-      };
-    }
-
-    const lum = getRelativeLuminance(surfaceColor);
+  const cardStyle = useMemo<CssVarStyle | undefined>(() => {
+    const surface = surfaceColor?.trim();
+    if (!surface) return undefined;
+    const lum = getRelativeLuminance(surface);
     const isLight = lum === null ? true : lum > 0.179;
     return {
-      isCustom: true,
-      isLight,
-      cardStyle: {
-        backgroundColor: surfaceColor,
-        borderColor: isLight
-          ? 'rgba(10, 10, 10, 0.12)'
-          : 'rgba(255, 255, 255, 0.13)',
-        color: isLight ? '#0a0a0a' : '#f5f5f5',
-      } satisfies React.CSSProperties,
-      titleColor: isLight ? '#0a0a0a' : '#f5f5f5',
-      mutedColor: isLight
-        ? 'rgba(10, 10, 10, 0.68)'
-        : 'rgba(245, 245, 245, 0.68)',
-      sepColor: isLight
-        ? 'rgba(10, 10, 10, 0.28)'
-        : 'rgba(245, 245, 245, 0.28)',
-      controlStyle: {
-        color: isLight
-          ? 'rgba(10, 10, 10, 0.72)'
-          : 'rgba(245, 245, 245, 0.76)',
-        borderColor: isLight
-          ? 'rgba(10, 10, 10, 0.12)'
-          : 'rgba(255, 255, 255, 0.14)',
-        backgroundColor: isLight
-          ? 'rgba(10, 10, 10, 0.04)'
-          : 'rgba(255, 255, 255, 0.06)',
-      } satisfies React.CSSProperties,
+      '--knp-fill-ghost': surface,
+      '--knp-fill-tag': isLight
+        ? `color-mix(in srgb, ${surface} 93%, #000000)`
+        : `color-mix(in srgb, ${surface} 90%, #ffffff)`,
+      '--knp-border-subtle': isLight
+        ? 'rgba(17, 17, 17, 0.12)'
+        : 'rgba(255, 255, 255, 0.14)',
+      '--knp-border-tag': isLight
+        ? 'rgba(17, 17, 17, 0.28)'
+        : 'rgba(255, 255, 255, 0.28)',
+      '--knp-ink': isLight ? '#111111' : '#f5f5f5',
+      '--knp-muted': isLight
+        ? 'rgba(17, 17, 17, 0.64)'
+        : 'rgba(245, 245, 245, 0.66)',
+      '--knp-dim': isLight
+        ? 'rgba(17, 17, 17, 0.42)'
+        : 'rgba(245, 245, 245, 0.46)',
     };
   }, [surfaceColor]);
 
-  const resolvedCoverAlt =
-    coverAlt ?? (album ? `${album} cover artwork` : `${title} cover artwork`);
   const resolvedHref = parseSafeHttpsUrl(href);
+  const trimmedCover = coverSrc?.trim();
+  const showCoverImage = Boolean(trimmedCover) && failedCoverSrc !== trimmedCover;
+  const trimmedAlbum = album?.trim();
+  const resolvedCoverAlt =
+    coverAlt ?? (trimmedAlbum ? `${trimmedAlbum} album cover` : `${title} album cover`);
+  const resolvedTrackText = trimmedAlbum
+    ? `${title} · ${artist} · ${trimmedAlbum}`
+    : `${title} · ${artist}`;
   const resolvedLinkLabel =
-    externalLinkLabel ?? `Open ${title} by ${artist} in a new tab`;
+    ariaLabel ?? `${resolvedTrackText} — open in Spotify`;
 
-  const renderMetadataItems = (keyPrefix: string) =>
-    TICKER_COPIES.map((copy) => (
-      <span
-        key={`${keyPrefix}-${copy}`}
-        className="inline-flex shrink-0 items-center pr-6 text-[13px] leading-[18px] whitespace-nowrap"
-      >
+  const renderTrackHalf = (hidden: boolean) => (
+    <div className="knp-marquee-half" aria-hidden={hidden || undefined}>
+      {TRACK_COPIES.map((copyId, copyIndex) => (
         <span
-          style={
-            surfaceTokens.titleColor
-              ? { color: surfaceTokens.titleColor }
-              : undefined
-          }
-          className={cx(
-            'font-medium tracking-[-0.01em]',
-            !surfaceTokens.isCustom && 'text-neutral-950 dark:text-neutral-50',
-          )}
+          key={`${copyId}-${title}`}
+          aria-hidden={hidden || copyIndex > 0 || undefined}
+          className="knp-item"
         >
-          {title}
+          <span className="knp-song">{title}</span>{' '}
+          <span className="knp-sep">·</span>{' '}
+          <span className="knp-meta">{artist}</span>
+          {trimmedAlbum ? (
+            <>
+              {' '}
+              <span className="knp-sep">·</span>{' '}
+              <span className="knp-meta">{trimmedAlbum}</span>
+            </>
+          ) : null}
         </span>
-        <span
-          aria-hidden="true"
-          style={
-            surfaceTokens.sepColor
-              ? { color: surfaceTokens.sepColor }
-              : undefined
-          }
-          className={cx(
-            'px-1.5',
-            !surfaceTokens.isCustom && 'text-neutral-300 dark:text-neutral-700',
-          )}
-        >
-          ·
-        </span>
-        <span
-          style={
-            surfaceTokens.mutedColor
-              ? { color: surfaceTokens.mutedColor }
-              : undefined
-          }
-          className={cx(
-            !surfaceTokens.isCustom && 'text-neutral-600 dark:text-neutral-400',
-          )}
-        >
-          {artist}
-        </span>
-        {album ? (
-          <>
-            <span
-              aria-hidden="true"
-              style={
-                surfaceTokens.sepColor
-                  ? { color: surfaceTokens.sepColor }
-                  : undefined
-              }
-              className={cx(
-                'px-1.5',
-                !surfaceTokens.isCustom &&
-                  'text-neutral-300 dark:text-neutral-700',
-              )}
-            >
-              ·
-            </span>
-            <span
-              style={
-                surfaceTokens.mutedColor
-                  ? { color: surfaceTokens.mutedColor }
-                  : undefined
-              }
-              className={cx(
-                !surfaceTokens.isCustom &&
-                  'text-neutral-600 dark:text-neutral-400',
-              )}
-            >
-              {album}
-            </span>
-          </>
-        ) : null}
-      </span>
-    ));
+      ))}
+    </div>
+  );
 
-  const maskGradient =
-    'linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%)';
+  const cardBody = (
+    <>
+      {showCoverImage && trimmedCover ? (
+        <img
+          src={trimmedCover}
+          alt={resolvedCoverAlt}
+          width={42}
+          height={42}
+          draggable={false}
+          onError={() => setFailedCoverSrc(trimmedCover)}
+          className="knp-cover"
+        />
+      ) : (
+        <span aria-hidden="true" className="knp-cover-fallback">
+          <DiscFallbackIcon />
+        </span>
+      )}
+      <div className="knp-marquee">
+        <div className="knp-marquee-track">
+          {renderTrackHalf(false)}
+          {renderTrackHalf(true)}
+        </div>
+      </div>
+      {showSpotifyIcon ? <SpotifyIcon /> : null}
+    </>
+  );
 
   return (
     <section
-      ref={sectionRef}
-      aria-labelledby={`${widgetId}-status`}
-      data-playing={isPlaying ? 'true' : 'false'}
-      data-paused-by-hover={isTickerPausedByInteraction ? 'true' : 'false'}
-      className={cx('w-full max-w-[340px] min-w-0', className)}
+      aria-label={label}
+      data-paused={paused ? 'true' : 'false'}
+      data-pause-on-hover={pauseOnHover ? 'true' : 'false'}
+      style={rootStyle}
+      className={cx('kleos-now-playing', className)}
     >
-      {/* Status eyebrow with animated equalizer */}
-      <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <Equalizer
-            active={isPlaying}
-            reducedMotion={prefersReducedMotion}
-            duration={equalizerDuration}
-            accentColor={accentColor}
-          />
-          <span
-            id={`${widgetId}-status`}
-            className="truncate font-mono text-[10.5px] leading-none font-medium tracking-[0.12em] text-neutral-600 uppercase dark:text-neutral-400"
-          >
-            {isPlaying ? label : pausedLabel}
-          </span>
-        </div>
-
-        {isTickerPausedByInteraction && isPlaying && !prefersReducedMotion ? (
-          <span className="shrink-0 font-mono text-[10px] leading-none text-neutral-600 dark:text-neutral-400">
-            holding
-          </span>
-        ) : null}
-      </div>
-
-      {/* Compact tactile metadata card */}
-      <div
-        style={surfaceTokens.cardStyle}
-        className={cx(
-          'group flex w-full min-w-0 items-center gap-2.5 rounded-[14px] border p-2 pr-2.5 transition-[border-color,box-shadow,background-color] duration-200',
-          !surfaceTokens.isCustom &&
-            'border-neutral-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_20px_-10px_rgba(0,0,0,0.08)] hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-950 dark:shadow-[0_1px_2px_rgba(0,0,0,0.45),0_10px_24px_-10px_rgba(0,0,0,0.7)] dark:hover:border-neutral-700',
-          surfaceTokens.isCustom &&
-            'shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_20px_-10px_rgba(0,0,0,0.16)]',
-        )}
-      >
-        {/* Album artwork */}
-        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[9px] bg-neutral-100 ring-1 ring-black/10 dark:bg-neutral-900 dark:ring-white/12">
-          {coverSrc && !coverFailed ? (
-            <img
-              src={coverSrc}
-              alt={resolvedCoverAlt}
-              draggable={false}
-              onError={() => setCoverFailed(true)}
-              className={cx(
-                'h-full w-full object-cover transition-transform duration-300 ease-out',
-                !prefersReducedMotion &&
-                  'group-hover:scale-[1.05] group-hover:-rotate-1',
-              )}
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="flex h-full w-full items-center justify-center text-neutral-400 dark:text-neutral-500"
-            >
-              <Disc3 className="h-4.5 w-4.5" strokeWidth={1.75} />
-            </span>
-          )}
-        </div>
-
-        {/* Seamless horizontal masked ticker (static truncation under reduced motion) */}
-        <div
-          className="min-w-0 flex-1 overflow-hidden"
-          style={
-            prefersReducedMotion
-              ? undefined
-              : {
-                  WebkitMaskImage: maskGradient,
-                  maskImage: maskGradient,
-                }
-          }
+      <style>{NOW_PLAYING_STYLES}</style>
+      <p className="knp-label">
+        <span className="knp-eq" aria-hidden="true">
+          <span className="knp-eq-bar" />
+          <span className="knp-eq-bar" />
+          <span className="knp-eq-bar" />
+        </span>
+        <span>{label}</span>
+      </p>
+      {resolvedHref ? (
+        <a
+          href={resolvedHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={resolvedLinkLabel}
+          style={cardStyle}
+          className="knp-card"
         >
-          <span className="sr-only">
-            {album ? `${title} by ${artist}, from ${album}` : `${title} by ${artist}`}
-          </span>
-          {prefersReducedMotion ? (
-            <div aria-hidden="true" className="truncate text-[13px] leading-[18px]">
-              <span
-                style={
-                  surfaceTokens.titleColor
-                    ? { color: surfaceTokens.titleColor }
-                    : undefined
-                }
-                className={cx(
-                  'font-medium tracking-[-0.01em]',
-                  !surfaceTokens.isCustom &&
-                    'text-neutral-950 dark:text-neutral-50',
-                )}
-              >
-                {title}
-              </span>
-              <span
-                aria-hidden="true"
-                style={
-                  surfaceTokens.sepColor
-                    ? { color: surfaceTokens.sepColor }
-                    : undefined
-                }
-                className={cx(
-                  'px-1.5',
-                  !surfaceTokens.isCustom &&
-                    'text-neutral-300 dark:text-neutral-700',
-                )}
-              >
-                ·
-              </span>
-              <span
-                style={
-                  surfaceTokens.mutedColor
-                    ? { color: surfaceTokens.mutedColor }
-                    : undefined
-                }
-                className={cx(
-                  !surfaceTokens.isCustom &&
-                    'text-neutral-600 dark:text-neutral-400',
-                )}
-              >
-                {artist}
-              </span>
-              {album ? (
-                <>
-                  <span
-                    aria-hidden="true"
-                    style={
-                      surfaceTokens.sepColor
-                        ? { color: surfaceTokens.sepColor }
-                        : undefined
-                    }
-                    className={cx(
-                      'px-1.5',
-                      !surfaceTokens.isCustom &&
-                        'text-neutral-300 dark:text-neutral-700',
-                    )}
-                  >
-                    ·
-                  </span>
-                  <span
-                    style={
-                      surfaceTokens.mutedColor
-                        ? { color: surfaceTokens.mutedColor }
-                        : undefined
-                    }
-                    className={cx(
-                      !surfaceTokens.isCustom &&
-                        'text-neutral-600 dark:text-neutral-400',
-                    )}
-                  >
-                    {album}
-                  </span>
-                </>
-              ) : null}
-            </div>
-          ) : (
-            <motion.div
-              aria-hidden="true"
-              style={{ x }}
-              className="flex w-max will-change-transform"
-            >
-              <div ref={halfRef} className="flex shrink-0 items-center">
-                {renderMetadataItems('half-a')}
-              </div>
-              <div aria-hidden="true" className="flex shrink-0 items-center">
-                {renderMetadataItems('half-b')}
-              </div>
-            </motion.div>
-          )}
+          {cardBody}
+        </a>
+      ) : (
+        <div style={cardStyle} className="knp-card">
+          {cardBody}
         </div>
-
-        {/* User-initiated visual pause/resume + optional external link */}
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={handleTogglePlaying}
-            aria-pressed={!isPlaying}
-            aria-label={
-              isPlaying
-                ? `Pause ${title} visual ticker`
-                : `Resume ${title} visual ticker`
-            }
-            title={isPlaying ? 'Pause' : 'Resume'}
-            style={surfaceTokens.controlStyle}
-            className={cx(
-              'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border transition-colors outline-none',
-              'focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-1 dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950',
-              !surfaceTokens.isCustom &&
-                'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-white',
-              surfaceTokens.isCustom && 'hover:opacity-85',
-            )}
-          >
-            {isPlaying ? (
-              <Pause className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            ) : (
-              <Play
-                className="h-3.5 w-3.5 translate-x-[0.5px]"
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-            )}
-          </button>
-
-          {resolvedHref ? (
-            <a
-              href={resolvedHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={resolvedLinkLabel}
-              title="Open track"
-              style={surfaceTokens.controlStyle}
-              className={cx(
-                'inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors outline-none',
-                'focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-1 dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950',
-                !surfaceTokens.isCustom &&
-                  'border-neutral-200 bg-neutral-50 text-neutral-600 hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-white',
-                surfaceTokens.isCustom && 'hover:opacity-85',
-              )}
-            >
-              <ArrowUpRight
-                className="h-3.5 w-3.5"
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-            </a>
-          ) : null}
-        </div>
-      </div>
+      )}
     </section>
   );
 }

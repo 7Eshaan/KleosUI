@@ -3,103 +3,85 @@
 import React, {
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 
 export type ContributionLevel = 0 | 1 | 2 | 3 | 4;
 
-export interface ContributionEntry {
+export interface ContributionDay {
   /** Calendar date in YYYY-MM-DD format. */
   date: string;
-  /** Activity count for this date (non-negative integer). */
+  /** Contribution count for this date. */
   count: number;
-  /** Optional explicit intensity level (0–4); inferred from count when omitted. */
-  level?: ContributionLevel;
+  /** Intensity bucket from 0 (none) to 4 (highest). */
+  level: ContributionLevel;
+  /** Optional preformatted tooltip string (generated from date and count when omitted). */
+  tooltip?: string;
 }
 
-export interface ContributionDay {
-  date: string;
-  count: number;
-  level: ContributionLevel;
-  formattedDate: string;
-  tooltip: string;
+export interface ContributionMonthLabel {
+  /** Short month label such as "Jan", "Feb", "Mar". */
+  label: string;
+  /** Zero-based week column index where the label starts. */
   weekIndex: number;
-  dayIndex: number;
+}
+
+export interface ContributionCalendar {
+  /** Total contributions shown in the header summary. */
+  total: number;
+  /** Columns of 7 weekday slots (Sun–Sat), with null for out-of-range slots. */
+  weeks: (ContributionDay | null)[][];
+  /** Optional month markers above week columns (derived from weeks when omitted). */
+  months?: ContributionMonthLabel[];
 }
 
 export interface ContributionMapProps {
-  /** Daily activity records keyed by YYYY-MM-DD dates. */
-  data: readonly ContributionEntry[];
-  /** Number of week columns rendered (clamped between 8 and 53). */
-  weeks?: number;
-  /** End date of the range in YYYY-MM-DD format (defaults to latest valid date in data). */
-  endDate?: string;
-  /** Custom accent color used to generate intensity levels 1–4 (defaults to neutral grayscale). */
-  accentColor?: string;
-  /** Custom fill color for level-0 empty cells (defaults to theme-aware neutral surface). */
-  emptyColor?: string;
-  /** Optional explicit 5-stop color ramp [level0, level1, level2, level3, level4]. */
-  colors?: readonly [string, string, string, string, string];
-  /** Corner radius of each day cell in pixels (clamped 0–6). */
-  cellRadius?: number;
-  /** Gap between cells in pixels (clamped 1–6). */
-  cellGap?: number;
-  /** Show the top summary bar with total activity count. */
+  /** Contribution calendar data shaped { total, weeks, months? }, or null to render the fallback notice. */
+  calendar: ContributionCalendar | null;
+  /** GitHub username displayed as @handle and linked in the header (and fallback). */
+  username?: string;
+  /** Optional custom profile URL for the @handle link (defaults to https://github.com/{username}). */
+  profileUrl?: string;
+  /** Optional uppercase section heading rendered above the board (e.g. "CONTRIBUTIONS"). */
+  sectionLabel?: string;
+  /** Trailing phrase in the header summary after the total count. */
+  periodLabel?: string;
+  /** Show the header row with total count and @handle link. */
   showHeader?: boolean;
   /** Show month labels above the calendar columns. */
   showMonthLabels?: boolean;
   /** Show Mon / Wed / Fri labels along the left axis. */
   showWeekdayLabels?: boolean;
-  /** Show the Less / More intensity legend below the grid. */
-  showLegend?: boolean;
-  /** Singular unit label used in summaries and tooltips. */
-  unit?: string;
-  /** Plural unit label override (defaults to `${unit}s`). */
-  unitPlural?: string;
-  /** Trailing phrase in the summary header (e.g. "in the last year"). */
-  periodLabel?: string;
-  /** Optional secondary label aligned on the right side of the header. */
-  caption?: React.ReactNode;
-  /** Callback fired when a day cell becomes active via hover, focus, or tap. */
-  onDayFocus?: (day: ContributionDay | null) => void;
+  /** Corner radius of each day cell in pixels (clamped 0–6). */
+  cellRadius?: number;
+  /** Gap between cells in pixels (clamped 1–6). */
+  cellGap?: number;
+  /** Optional level-4 peak color used to tint active levels 1–4 while preserving theme contrast. */
+  accentColor?: string;
+  /** Optional custom fill color for level-0 empty cells. */
+  emptyColor?: string;
+  /** Optional explicit 5-stop color ramp [level0, level1, level2, level3, level4]. */
+  colors?: readonly [string, string, string, string, string];
+  /** Callback fired when a day cell is hovered, focused, or cleared. */
+  onDayHover?: (day: ContributionDay | null) => void;
   /** Callback fired when a day cell is clicked or activated with Enter/Space. */
   onDaySelect?: (day: ContributionDay) => void;
-  /** Accessible label for the heatmap grid. */
+  /** Accessible label for the contribution calendar grid. */
   ariaLabel?: string;
-  /** Additional classes applied to the root container. */
+  /** Additional class names applied to the outer container. */
   className?: string;
 }
 
-interface MonthMarker {
-  label: string;
-  weekIndex: number;
-}
-
-interface ActiveCellState {
+interface HoveredDay {
   day: ContributionDay;
+  tooltip: string;
+  weekIndex: number;
   source: 'hover' | 'focus' | 'touch';
 }
 
-interface TooltipCoords {
-  x: number;
-  y: number;
-  placement: 'top' | 'bottom';
-}
-
-interface RgbColor {
-  r: number;
-  g: number;
-  b: number;
-}
-
-const DAY_MS = 86_400_000;
-const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const FALLBACK_END_DATE = '2026-12-27';
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 const MONTH_NAMES = [
   'Jan',
@@ -116,21 +98,327 @@ const MONTH_NAMES = [
   'Dec',
 ] as const;
 
-const LIGHT_GRAYSCALE_RAMP: readonly [string, string, string, string, string] = [
-  '#eaeaea',
-  '#cccccc',
-  '#969696',
-  '#525252',
-  '#141414',
-];
+const SCOPED_STYLES = `
+.kleos-contrib-root {
+  --kc-ink: #111111;
+  --kc-muted: #595959;
+  --kc-muted-light: #444444;
+  --kc-rule: #e4e4e7;
+  --kc-fill-ghost: #f7f7f8;
+  --kc-tooltip-shadow: 0 8px 20px -4px rgb(0 0 0 / 0.14);
+  --kc-contrib-0: #ebedf0;
+  --kc-contrib-1: #9be9a8;
+  --kc-contrib-2: #40c463;
+  --kc-contrib-3: #30a14e;
+  --kc-contrib-4: #216e39;
+  --kc-contrib-ring: rgb(0 0 0 / 0.35);
+  --kc-mix-base: #ffffff;
+  --kc-cell-gap: 2.5px;
+  --kc-cell-radius: 2px;
+  --kc-canvas-min-width: 500px;
+  width: 100%;
+  min-width: 0;
+  color: var(--kc-ink);
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+}
 
-const DARK_GRAYSCALE_RAMP: readonly [string, string, string, string, string] = [
-  '#1d1d1d',
-  '#3b3b3b',
-  '#696969',
-  '#a6a6a6',
-  '#f2f2f2',
-];
+:where(.dark, [data-theme="dark"]) .kleos-contrib-root {
+  --kc-ink: #f5f5f5;
+  --kc-muted: #888888;
+  --kc-muted-light: #aaaaaa;
+  --kc-rule: #333333;
+  --kc-fill-ghost: #111111;
+  --kc-tooltip-shadow: 0 8px 20px -4px rgb(0 0 0 / 0.75);
+  --kc-contrib-0: #161616;
+  --kc-contrib-1: #0e4429;
+  --kc-contrib-2: #006d32;
+  --kc-contrib-3: #26a641;
+  --kc-contrib-4: #39d353;
+  --kc-contrib-ring: rgb(255 255 255 / 0.55);
+  --kc-mix-base: #0d1117;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]) .kleos-contrib-root {
+    --kc-ink: #f5f5f5;
+    --kc-muted: #888888;
+    --kc-muted-light: #aaaaaa;
+    --kc-rule: #333333;
+    --kc-fill-ghost: #111111;
+    --kc-tooltip-shadow: 0 8px 20px -4px rgb(0 0 0 / 0.75);
+    --kc-contrib-0: #161616;
+    --kc-contrib-1: #0e4429;
+    --kc-contrib-2: #006d32;
+    --kc-contrib-3: #26a641;
+    --kc-contrib-4: #39d353;
+    --kc-contrib-ring: rgb(255 255 255 / 0.55);
+    --kc-mix-base: #0d1117;
+  }
+}
+
+.kleos-contrib-section-gutter {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.kleos-contrib-section-label {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--kc-muted);
+}
+
+.kleos-contrib-board {
+  width: 100%;
+  min-width: 0;
+}
+
+.kleos-contrib-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.kleos-contrib-summary {
+  margin: 0;
+}
+
+.kleos-contrib-summary-count {
+  color: var(--kc-muted);
+}
+
+.kleos-contrib-handle {
+  color: var(--kc-muted);
+  text-decoration: none;
+  transition: color 150ms ease;
+  flex-shrink: 0;
+}
+
+.kleos-contrib-handle:hover,
+.kleos-contrib-handle:focus-visible {
+  color: var(--kc-ink);
+}
+
+.kleos-contrib-handle:focus-visible {
+  outline: 1px solid var(--kc-ink);
+  outline-offset: 3px;
+}
+
+.kleos-contrib-graph-shell {
+  position: relative;
+  margin-top: 26px;
+  width: 100%;
+  min-width: 0;
+}
+
+.kleos-contrib-graph-shell--no-header {
+  margin-top: 24px;
+}
+
+.kleos-contrib-tooltip {
+  position: absolute;
+  top: -24px;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: none;
+  white-space: nowrap;
+  border: 1px solid var(--kc-rule);
+  border-radius: 6px;
+  background-color: var(--kc-fill-ghost);
+  padding: 3px 8px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--kc-ink);
+  box-shadow: var(--kc-tooltip-shadow);
+}
+
+.kleos-contrib-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.kleos-contrib-days {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 24px;
+}
+
+.kleos-contrib-day-spacer {
+  height: 18px;
+  margin-bottom: 5px;
+}
+
+.kleos-contrib-day-rows {
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: var(--kc-cell-gap);
+}
+
+.kleos-contrib-day-slot {
+  display: flex;
+  align-items: center;
+  height: 0;
+  align-self: center;
+  overflow: visible;
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--kc-muted);
+  user-select: none;
+}
+
+.kleos-contrib-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.kleos-contrib-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.kleos-contrib-canvas {
+  min-width: var(--kc-canvas-min-width);
+}
+
+.kleos-contrib-months {
+  position: relative;
+  height: 18px;
+  margin-bottom: 5px;
+}
+
+.kleos-contrib-month {
+  position: absolute;
+  top: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--kc-muted);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.kleos-contrib-month--end {
+  text-align: right;
+}
+
+.kleos-contrib-weeks {
+  display: grid;
+  gap: var(--kc-cell-gap);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.14) 0%,
+    #000 7%,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.14) 0%,
+    #000 7%,
+    #000 100%
+  );
+}
+
+.kleos-contrib-week {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: var(--kc-cell-gap);
+}
+
+.kleos-contrib-cell,
+.kleos-contrib-cell-empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--kc-cell-radius);
+}
+
+.kleos-contrib-cell {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background-color: var(--kc-contrib-0);
+  transition:
+    transform 120ms ease,
+    outline-color 120ms ease;
+}
+
+.kleos-contrib-cell[data-level="1"] {
+  background-color: var(--kc-contrib-1);
+}
+
+.kleos-contrib-cell[data-level="2"] {
+  background-color: var(--kc-contrib-2);
+}
+
+.kleos-contrib-cell[data-level="3"] {
+  background-color: var(--kc-contrib-3);
+}
+
+.kleos-contrib-cell[data-level="4"] {
+  background-color: var(--kc-contrib-4);
+}
+
+.kleos-contrib-cell:hover,
+.kleos-contrib-cell:focus-visible {
+  outline: 1px solid var(--kc-contrib-ring);
+  outline-offset: 0;
+  transform: scale(1.18);
+  position: relative;
+  z-index: 2;
+}
+
+.kleos-contrib-fallback {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--kc-muted-light);
+}
+
+.kleos-contrib-fallback-link {
+  color: var(--kc-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.kleos-contrib-fallback-link:focus-visible {
+  outline: 1px solid var(--kc-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .kleos-contrib-header {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kleos-contrib-cell,
+  .kleos-contrib-handle {
+    transition: none;
+  }
+
+  .kleos-contrib-cell:hover,
+  .kleos-contrib-cell:focus-visible {
+    transform: none;
+  }
+}
+`;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -140,274 +428,24 @@ function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-function parseIsoUtc(dateStr: string): number | null {
-  const match = ISO_DATE_RE.exec(dateStr.trim());
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const utc = Date.UTC(year, month - 1, day);
-  const check = new Date(utc);
-  if (
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return null;
-  }
-  return utc;
-}
-
-function formatIsoUtc(utcMs: number): string {
-  const d = new Date(utcMs);
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function formatReadableUtc(utcMs: number): string {
-  const d = new Date(utcMs);
-  const month = MONTH_NAMES[d.getUTCMonth()] ?? 'Jan';
-  return `${month} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
-}
-
-function parseHexToRgb(raw: string): RgbColor | null {
-  const value = raw.trim();
-  const full = /^#([0-9a-f]{6})$/i.exec(value);
-  if (full) {
-    const n = Number.parseInt(full[1], 16);
-    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-  }
-  const short = /^#([0-9a-f]{3})$/i.exec(value);
-  if (short) {
-    const [r, g, b] = short[1];
-    return {
-      r: Number.parseInt(r + r, 16),
-      g: Number.parseInt(g + g, 16),
-      b: Number.parseInt(b + b, 16),
-    };
-  }
-  return null;
-}
-
-function mixHex(baseHex: string, targetColor: string, ratio: number): string {
-  const t = clamp(ratio, 0, 1);
-  const a = parseHexToRgb(baseHex);
-  const b = parseHexToRgb(targetColor);
-  if (!a || !b) {
-    return `color-mix(in srgb, ${targetColor} ${Math.round(t * 100)}%, ${baseHex})`;
-  }
-  const r = Math.round(a.r + (b.r - a.r) * t);
-  const g = Math.round(a.g + (b.g - a.g) * t);
-  const bl = Math.round(a.b + (b.b - a.b) * t);
-  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${bl.toString(16).padStart(2, '0')}`;
-}
-
-function resolveColorRamp(
-  isDark: boolean,
-  colors?: readonly [string, string, string, string, string],
-  accentColor?: string,
-  emptyColor?: string,
-): readonly [string, string, string, string, string] {
-  if (colors && colors.length === 5) {
-    return colors;
-  }
-
-  const defaults = isDark ? DARK_GRAYSCALE_RAMP : LIGHT_GRAYSCALE_RAMP;
-  const level0 = emptyColor ?? defaults[0];
-
-  if (!accentColor) {
-    return [level0, defaults[1], defaults[2], defaults[3], defaults[4]];
-  }
-
-  const blendAnchor = isDark ? '#181818' : '#f4f4f4';
-  return [
-    level0,
-    mixHex(blendAnchor, accentColor, 0.28),
-    mixHex(blendAnchor, accentColor, 0.52),
-    mixHex(blendAnchor, accentColor, 0.76),
-    accentColor,
-  ];
-}
-
-function clampLevel(level: number): ContributionLevel {
-  if (level <= 0) return 0;
-  if (level === 1) return 1;
-  if (level === 2) return 2;
-  if (level === 3) return 3;
-  return 4;
-}
-
-function inferLevel(count: number, maxCount: number): ContributionLevel {
-  if (count <= 0) return 0;
-  const scale = Math.max(4, maxCount);
-  const ratio = count / scale;
-  if (ratio <= 0.25) return 1;
-  if (ratio <= 0.5) return 2;
-  if (ratio <= 0.75) return 3;
-  return 4;
-}
-
-function subscribeReducedMotion(cb: () => void): () => void {
-  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
-  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
-
-function getReducedMotionSnapshot(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  );
-}
-
-function useHydratedReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotionSnapshot,
-    () => false,
-  );
-}
-
-function subscribeDarkTheme(cb: () => void): () => void {
-  if (typeof document === 'undefined' || typeof window === 'undefined') {
-    return () => {};
-  }
-  const observer = new MutationObserver(cb);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-theme', 'class'],
-  });
-  const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-  mq?.addEventListener('change', cb);
-  return () => {
-    observer.disconnect();
-    mq?.removeEventListener('change', cb);
-  };
-}
-
-function getDarkThemeSnapshot(): boolean {
-  if (typeof document === 'undefined') return false;
-  const root = document.documentElement;
-  const dataTheme = root.getAttribute('data-theme');
-  if (dataTheme === 'dark') return true;
-  if (dataTheme === 'light') return false;
-  if (root.classList.contains('dark')) return true;
-  if (root.classList.contains('light')) return false;
-  return Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-}
-
-function useHydratedDarkTheme(): boolean {
-  return useSyncExternalStore(
-    subscribeDarkTheme,
-    getDarkThemeSnapshot,
-    () => false,
-  );
-}
-
-function buildCalendar(
-  data: readonly ContributionEntry[],
-  weekCount: number,
-  endDateOverride: string | undefined,
-  unit: string,
-  unitPlural: string,
-): {
-  total: number;
-  weeks: (ContributionDay | null)[][];
-  months: MonthMarker[];
-  orderedDates: string[];
-} {
-  const entryMap = new Map<
-    string,
-    { count: number; level?: ContributionLevel }
-  >();
-  let latestUtc: number | null = null;
-
-  for (let i = 0; i < data.length; i++) {
-    const item = data[i];
-    const utc = parseIsoUtc(item.date);
-    if (utc === null) continue;
-    const normalized = formatIsoUtc(utc);
-    const safeCount =
-      Number.isFinite(item.count) && item.count > 0
-        ? Math.round(item.count)
-        : 0;
-    const existing = entryMap.get(normalized);
-    entryMap.set(normalized, {
-      count: (existing?.count ?? 0) + safeCount,
-      level: item.level !== undefined ? clampLevel(item.level) : existing?.level,
-    });
-    if (latestUtc === null || utc > latestUtc) {
-      latestUtc = utc;
-    }
-  }
-
-  const endUtc =
-    (endDateOverride ? parseIsoUtc(endDateOverride) : null) ??
-    latestUtc ??
-    parseIsoUtc(FALLBACK_END_DATE) ??
-    Date.UTC(2026, 11, 27);
-
-  const endWeekday = new Date(endUtc).getUTCDay();
-  const lastWeekSunday = endUtc - endWeekday * DAY_MS;
-  const startSunday = lastWeekSunday - (weekCount - 1) * 7 * DAY_MS;
-
-  let maxVisibleCount = 0;
-  for (let w = 0; w < weekCount; w++) {
-    for (let d = 0; d < 7; d++) {
-      const utc = startSunday + (w * 7 + d) * DAY_MS;
-      if (utc > endUtc) continue;
-      const entry = entryMap.get(formatIsoUtc(utc));
-      if (entry && entry.count > maxVisibleCount) {
-        maxVisibleCount = entry.count;
-      }
-    }
-  }
-
-  let total = 0;
-  const weeks: (ContributionDay | null)[][] = [];
-  const orderedDates: string[] = [];
-
-  for (let weekIndex = 0; weekIndex < weekCount; weekIndex++) {
-    const column: (ContributionDay | null)[] = [];
-    for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
-      const utc = startSunday + (weekIndex * 7 + dayIndex) * DAY_MS;
-      if (utc > endUtc) {
-        column.push(null);
-        continue;
-      }
-      const date = formatIsoUtc(utc);
-      const entry = entryMap.get(date);
-      const count = entry?.count ?? 0;
-      const level =
-        entry?.level !== undefined
-          ? entry.level
-          : inferLevel(count, maxVisibleCount);
-      const formattedDate = formatReadableUtc(utc);
-      const tooltip =
-        count === 0
-          ? `No ${unitPlural} on ${formattedDate}`
-          : `${count.toLocaleString('en-US')} ${count === 1 ? unit : unitPlural} on ${formattedDate}`;
-
-      total += count;
-      orderedDates.push(date);
-      column.push({
-        date,
-        count,
-        level,
-        formattedDate,
-        tooltip,
-        weekIndex,
-        dayIndex,
+export function formatContributionTooltip(date: string, count: number): string {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  const formatted = Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
       });
-    }
-    weeks.push(column);
-  }
+  if (count === 0) return `No contributions on ${formatted}`;
+  return `${count} ${count === 1 ? 'contribution' : 'contributions'} on ${formatted}`;
+}
 
-  const months: MonthMarker[] = [];
-  const minWeekGap = weekCount <= 22 ? 2 : 3;
+export function buildContributionMonthLabels(
+  weeks: (ContributionDay | null)[][],
+): ContributionMonthLabel[] {
+  const labels: ContributionMonthLabel[] = [];
   let prevMonth = -1;
 
   for (let weekIndex = 0; weekIndex < weeks.length; weekIndex++) {
@@ -415,174 +453,120 @@ function buildCalendar(
       (day): day is ContributionDay => day !== null,
     );
     if (!firstDay) continue;
-    const utc = parseIsoUtc(firstDay.date);
-    if (utc === null) continue;
-    const month = new Date(utc).getUTCMonth();
+
+    const month = new Date(`${firstDay.date}T00:00:00Z`).getUTCMonth();
+    if (Number.isNaN(month)) continue;
 
     if (month !== prevMonth) {
       prevMonth = month;
-      const previous = months[months.length - 1];
-      if (previous && weekIndex - previous.weekIndex < minWeekGap) {
-        if (previous.weekIndex === 0) {
-          months[months.length - 1] = {
+      const prev = labels[labels.length - 1];
+      if (prev && weekIndex - prev.weekIndex < 3) {
+        if (prev.weekIndex === 0) {
+          labels[labels.length - 1] = {
             label: MONTH_NAMES[month],
             weekIndex,
           };
         }
         continue;
       }
-
       if (weekIndex === 0) {
-        const changesSoon = weeks
-          .slice(1, Math.min(weeks.length, 3))
-          .some((col) =>
-            col.some((day) => {
-              if (!day) return false;
-              const dUtc = parseIsoUtc(day.date);
-              return dUtc !== null && new Date(dUtc).getUTCMonth() !== month;
-            }),
-          );
-        if (changesSoon) continue;
+        // Leave out partial leading month at week 0 if week 1–3 starts next month.
+        const upcoming = weeks.slice(1, 4).some((col) =>
+          col.some((day) => {
+            if (!day) return false;
+            return new Date(`${day.date}T00:00:00Z`).getUTCMonth() !== month;
+          }),
+        );
+        if (upcoming) continue;
       }
-
-      months.push({ label: MONTH_NAMES[month], weekIndex });
+      labels.push({ label: MONTH_NAMES[month], weekIndex });
     }
   }
 
-  return { total, weeks, months, orderedDates };
+  return labels;
 }
 
 export function ContributionMap({
-  data,
-  weeks = 52,
-  endDate,
-  accentColor,
-  emptyColor,
-  colors,
-  cellRadius = 2.5,
-  cellGap = 3,
+  calendar,
+  username,
+  profileUrl,
+  sectionLabel,
+  periodLabel = 'in the last year',
   showHeader = true,
   showMonthLabels = true,
   showWeekdayLabels = true,
-  showLegend = true,
-  unit = 'contribution',
-  unitPlural,
-  periodLabel = 'in the last year',
-  caption,
-  onDayFocus,
+  cellRadius = 2,
+  cellGap = 2.5,
+  accentColor,
+  emptyColor,
+  colors,
+  onDayHover,
   onDaySelect,
-  ariaLabel = 'Contribution activity heatmap',
+  ariaLabel = 'GitHub contribution graph',
   className,
 }: ContributionMapProps) {
-  const safeWeeks = clamp(Math.round(weeks), 8, 53);
-  const safeRadius = clamp(cellRadius, 0, 6);
-  const safeGap = clamp(cellGap, 1, 6);
-  const resolvedPlural = unitPlural ?? `${unit}s`;
-
-  const reducedMotion = useHydratedReducedMotion();
-  const isDark = useHydratedDarkTheme();
-  const tooltipId = useId();
-
+  const [hovered, setHovered] = useState<HoveredDay | null>(null);
+  const [rovingDate, setRovingDate] = useState<string>('');
   const rootRef = useRef<HTMLDivElement>(null);
-  const shellRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const touchTapRef = useRef<boolean>(false);
-  const onDayFocusRef = useRef(onDayFocus);
-  onDayFocusRef.current = onDayFocus;
+  const onDayHoverRef = useRef(onDayHover);
+  onDayHoverRef.current = onDayHover;
 
-  const calendar = useMemo(
-    () => buildCalendar(data, safeWeeks, endDate, unit, resolvedPlural),
-    [data, endDate, resolvedPlural, safeWeeks, unit],
-  );
+  const weeks = useMemo(() => calendar?.weeks ?? [], [calendar]);
+  const weekCount = weeks.length;
 
-  const ramp = useMemo(
-    () => resolveColorRamp(isDark, colors, accentColor, emptyColor),
-    [accentColor, colors, emptyColor, isDark],
-  );
+  const months = useMemo(() => {
+    if (!calendar) return [];
+    if (calendar.months && calendar.months.length > 0) return calendar.months;
+    return buildContributionMonthLabels(weeks);
+  }, [calendar, weeks]);
 
-  const defaultRovingDate =
-    calendar.orderedDates[calendar.orderedDates.length - 1] ?? '';
-  const [rovingDate, setRovingDate] = useState<string>(defaultRovingDate);
-  const [activeCell, setActiveCell] = useState<ActiveCellState | null>(null);
-  const [tooltipCoords, setTooltipCoords] = useState<TooltipCoords | null>(
-    null,
-  );
-  const [highlightedLevel, setHighlightedLevel] =
-    useState<ContributionLevel | null>(null);
-
-  const effectiveRovingDate = useMemo(() => {
-    if (rovingDate && calendar.orderedDates.includes(rovingDate)) {
-      return rovingDate;
+  const orderedDates = useMemo(() => {
+    const dates: string[] = [];
+    for (let w = 0; w < weeks.length; w++) {
+      const col = weeks[w];
+      for (let d = 0; d < col.length; d++) {
+        const day = col[d];
+        if (day) dates.push(day.date);
+      }
     }
-    return defaultRovingDate;
-  }, [calendar.orderedDates, defaultRovingDate, rovingDate]);
+    return dates;
+  }, [weeks]);
 
-  // Keep scroll aligned to the latest week when horizontally scrollable
+  const defaultRovingDate = orderedDates[orderedDates.length - 1] ?? '';
+  const effectiveRovingDate = useMemo(() => {
+    if (rovingDate && orderedDates.includes(rovingDate)) return rovingDate;
+    return defaultRovingDate;
+  }, [defaultRovingDate, orderedDates, rovingDate]);
+
   useEffect(() => {
     const el = scrollRef.current;
     if (el && el.scrollWidth > el.clientWidth) {
       el.scrollLeft = el.scrollWidth;
     }
-  }, [safeWeeks]);
+  }, [weekCount]);
 
-  const computeTooltipPosition = useCallback((date: string) => {
-    const shell = shellRef.current;
-    const cell = cellRefs.current.get(date);
-    if (!shell || !cell) return;
-
-    const shellRect = shell.getBoundingClientRect();
-    const cellRect = cell.getBoundingClientRect();
-    if (shellRect.width <= 0) return;
-
-    const rawX = cellRect.left - shellRect.left + cellRect.width / 2;
-    const edgePad = Math.min(shellRect.width * 0.44, 114);
-    const clampedX = clamp(
-      rawX,
-      edgePad,
-      Math.max(edgePad, shellRect.width - edgePad),
-    );
-    const cellTopRel = cellRect.top - shellRect.top;
-    const cellBottomRel = cellRect.bottom - shellRect.top;
-
-    // Flip below when cell sits near top of the shell so tooltip never clips
-    const placement: 'top' | 'bottom' = cellTopRel < 34 ? 'bottom' : 'top';
-    const y = placement === 'top' ? cellTopRel - 8 : cellBottomRel + 8;
-
-    setTooltipCoords({ x: clampedX, y, placement });
-  }, []);
-
-  const activateDay = useCallback(
-    (day: ContributionDay, source: ActiveCellState['source']) => {
-      setActiveCell({ day, source });
-      computeTooltipPosition(day.date);
-      onDayFocusRef.current?.(day);
+  const setActiveDay = useCallback(
+    (
+      day: ContributionDay,
+      weekIndex: number,
+      source: HoveredDay['source'],
+    ) => {
+      const tooltip = day.tooltip ?? formatContributionTooltip(day.date, day.count);
+      setHovered({ day, tooltip, weekIndex, source });
+      onDayHoverRef.current?.(day);
     },
-    [computeTooltipPosition],
+    [],
   );
 
   const clearActiveDay = useCallback(() => {
-    setActiveCell(null);
-    setTooltipCoords(null);
-    onDayFocusRef.current?.(null);
+    setHovered(null);
+    onDayHoverRef.current?.(null);
   }, []);
 
-  // Recompute tooltip coordinates on scroll or resize while open
   useEffect(() => {
-    if (!activeCell) return;
-    const update = () => computeTooltipPosition(activeCell.day.date);
-    const scrollEl = scrollRef.current;
-    scrollEl?.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      scrollEl?.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [activeCell, computeTooltipPosition]);
-
-  // Dismiss touch-pinned tooltip when tapping outside the heatmap
-  useEffect(() => {
-    if (!activeCell || activeCell.source !== 'touch') return;
+    if (!hovered || hovered.source !== 'touch') return;
     const handleOutside = (event: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
         clearActiveDay();
@@ -590,108 +574,109 @@ export function ContributionMap({
     };
     document.addEventListener('pointerdown', handleOutside);
     return () => document.removeEventListener('pointerdown', handleOutside);
-  }, [activeCell, clearActiveDay]);
+  }, [clearActiveDay, hovered]);
+
+  const findNearestDayInColumn = useCallback(
+    (
+      weekIdx: number,
+      preferredRow: number,
+    ): { day: ContributionDay; weekIndex: number } | null => {
+      const col = weeks[weekIdx];
+      if (!col) return null;
+      const direct = col[preferredRow];
+      if (direct) return { day: direct, weekIndex: weekIdx };
+      for (let offset = 1; offset < 7; offset++) {
+        const up = preferredRow - offset >= 0 ? col[preferredRow - offset] : null;
+        if (up) return { day: up, weekIndex: weekIdx };
+        const down = preferredRow + offset < 7 ? col[preferredRow + offset] : null;
+        if (down) return { day: down, weekIndex: weekIdx };
+      }
+      return null;
+    },
+    [weeks],
+  );
 
   const focusDay = useCallback(
-    (target: ContributionDay) => {
-      setRovingDate(target.date);
-      const btn = cellRefs.current.get(target.date);
+    (target: { day: ContributionDay; weekIndex: number }) => {
+      setRovingDate(target.day.date);
+      const btn = cellRefs.current.get(target.day.date);
       if (btn) {
+        const reduceMotion =
+          typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         btn.focus({ preventScroll: true });
         btn.scrollIntoView({
           block: 'nearest',
           inline: 'nearest',
-          behavior: reducedMotion ? 'auto' : 'smooth',
+          behavior: reduceMotion ? 'auto' : 'smooth',
         });
       }
-      activateDay(target, 'focus');
+      setActiveDay(target.day, target.weekIndex, 'focus');
     },
-    [activateDay, reducedMotion],
+    [setActiveDay],
   );
 
-  const findNearestDayInColumn = useCallback(
-    (weekIdx: number, preferredRow: number): ContributionDay | null => {
-      const col = calendar.weeks[weekIdx];
-      if (!col) return null;
-      if (col[preferredRow]) return col[preferredRow];
-      for (let offset = 1; offset < 7; offset++) {
-        if (preferredRow - offset >= 0 && col[preferredRow - offset]) {
-          return col[preferredRow - offset];
-        }
-        if (preferredRow + offset < 7 && col[preferredRow + offset]) {
-          return col[preferredRow + offset];
-        }
-      }
-      return null;
-    },
-    [calendar.weeks],
-  );
-
-  const handleCellKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLButtonElement>, day: ContributionDay) => {
-      touchTapRef.current = false;
-      const { weekIndex, dayIndex } = day;
-      const lastWeek = calendar.weeks.length - 1;
-      let target: ContributionDay | null = null;
+  const handleKeyDown = useCallback(
+    (
+      event: React.KeyboardEvent<HTMLButtonElement>,
+      weekIndex: number,
+      dayIndex: number,
+    ) => {
+      const lastWeek = weeks.length - 1;
+      let target: { day: ContributionDay; weekIndex: number } | null = null;
 
       switch (event.key) {
-        case 'ArrowRight': {
+        case 'ArrowRight':
           if (weekIndex < lastWeek) {
             target = findNearestDayInColumn(weekIndex + 1, dayIndex);
           }
           break;
-        }
-        case 'ArrowLeft': {
+        case 'ArrowLeft':
           if (weekIndex > 0) {
             target = findNearestDayInColumn(weekIndex - 1, dayIndex);
           }
           break;
-        }
-        case 'ArrowDown': {
-          if (dayIndex < 6 && calendar.weeks[weekIndex]?.[dayIndex + 1]) {
-            target = calendar.weeks[weekIndex][dayIndex + 1];
+        case 'ArrowDown':
+          if (dayIndex < 6 && weeks[weekIndex]?.[dayIndex + 1]) {
+            const next = weeks[weekIndex][dayIndex + 1];
+            if (next) target = { day: next, weekIndex };
           } else if (weekIndex < lastWeek) {
             target = findNearestDayInColumn(weekIndex + 1, 0);
           }
           break;
-        }
-        case 'ArrowUp': {
-          if (dayIndex > 0 && calendar.weeks[weekIndex]?.[dayIndex - 1]) {
-            target = calendar.weeks[weekIndex][dayIndex - 1];
+        case 'ArrowUp':
+          if (dayIndex > 0 && weeks[weekIndex]?.[dayIndex - 1]) {
+            const prev = weeks[weekIndex][dayIndex - 1];
+            if (prev) target = { day: prev, weekIndex };
           } else if (weekIndex > 0) {
             target = findNearestDayInColumn(weekIndex - 1, 6);
           }
           break;
-        }
-        case 'PageDown': {
-          const nextWeek = Math.min(lastWeek, weekIndex + 4);
-          target = findNearestDayInColumn(nextWeek, dayIndex);
+        case 'PageDown':
+          target = findNearestDayInColumn(
+            Math.min(lastWeek, weekIndex + 4),
+            dayIndex,
+          );
           break;
-        }
-        case 'PageUp': {
-          const prevWeek = Math.max(0, weekIndex - 4);
-          target = findNearestDayInColumn(prevWeek, dayIndex);
+        case 'PageUp':
+          target = findNearestDayInColumn(Math.max(0, weekIndex - 4), dayIndex);
           break;
-        }
-        case 'Home': {
+        case 'Home':
           target =
             event.ctrlKey || event.metaKey
               ? findNearestDayInColumn(0, 0)
               : findNearestDayInColumn(weekIndex, 0);
           break;
-        }
-        case 'End': {
+        case 'End':
           target =
             event.ctrlKey || event.metaKey
               ? findNearestDayInColumn(lastWeek, 6)
               : findNearestDayInColumn(weekIndex, 6);
           break;
-        }
-        case 'Escape': {
+        case 'Escape':
           event.preventDefault();
           clearActiveDay();
           return;
-        }
         default:
           return;
       }
@@ -701,361 +686,260 @@ export function ContributionMap({
         focusDay(target);
       }
     },
-    [calendar.weeks, clearActiveDay, findNearestDayInColumn, focusDay],
+    [clearActiveDay, findNearestDayInColumn, focusDay, weeks],
   );
 
-  // Only enforce a scrollable minimum width for dense multi-quarter calendars
+  const safeRadius = clamp(cellRadius, 0, 6);
+  const safeGap = clamp(cellGap, 1, 6);
   const minCanvasWidth =
-    safeWeeks > 26 ? safeWeeks * (10 + safeGap) : undefined;
-  const needsLeftFade = safeWeeks > 32;
+    weekCount >= 52 ? 500 : Math.max(180, Math.round((weekCount / 53) * 500));
+
+  const rootStyle = useMemo(() => {
+    const vars: Record<string, string> = {
+      '--kc-cell-radius': `${safeRadius}px`,
+      '--kc-cell-gap': `${safeGap}px`,
+      '--kc-canvas-min-width': `${minCanvasWidth}px`,
+    };
+
+    if (colors && colors.length === 5) {
+      vars['--kc-contrib-0'] = colors[0];
+      vars['--kc-contrib-1'] = colors[1];
+      vars['--kc-contrib-2'] = colors[2];
+      vars['--kc-contrib-3'] = colors[3];
+      vars['--kc-contrib-4'] = colors[4];
+    } else {
+      if (emptyColor) {
+        vars['--kc-contrib-0'] = emptyColor;
+      }
+      if (accentColor) {
+        vars['--kc-contrib-1'] = `color-mix(in srgb, ${accentColor} 28%, var(--kc-mix-base))`;
+        vars['--kc-contrib-2'] = `color-mix(in srgb, ${accentColor} 54%, var(--kc-mix-base))`;
+        vars['--kc-contrib-3'] = `color-mix(in srgb, ${accentColor} 78%, var(--kc-mix-base))`;
+        vars['--kc-contrib-4'] = accentColor;
+      }
+    }
+
+    return vars as React.CSSProperties;
+  }, [accentColor, colors, emptyColor, minCanvasWidth, safeGap, safeRadius]);
+
+  const resolvedProfileUrl =
+    profileUrl ?? (username ? `https://github.com/${username}` : undefined);
 
   return (
-    <motion.div
+    <div
       ref={rootRef}
-      initial={reducedMotion ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={
-        reducedMotion
-          ? { duration: 0 }
-          : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
-      }
-      className={cx(
-        '@container w-full min-w-0 select-none text-neutral-950 dark:text-neutral-100',
-        className,
-      )}
+      style={rootStyle}
+      className={cx('kleos-contrib-root', className)}
     >
-      {showHeader && (
-        <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p className="m-0 font-mono text-[11.5px] leading-4 tracking-[-0.01em] text-neutral-600 tabular-nums dark:text-neutral-400">
-            <span className="font-medium text-neutral-950 dark:text-neutral-100">
-              {calendar.total.toLocaleString('en-US')}
-            </span>{' '}
-            {calendar.total === 1 ? unit : resolvedPlural}
-            {periodLabel ? ` ${periodLabel}` : ''}
-          </p>
-          {caption && (
-            <div className="shrink-0 font-mono text-[11px] leading-4 text-neutral-600 dark:text-neutral-400">
-              {caption}
-            </div>
-          )}
+      <style>{SCOPED_STYLES}</style>
+
+      {sectionLabel && (
+        <div className="kleos-contrib-section-gutter">
+          <h2 className="kleos-contrib-section-label">{sectionLabel}</h2>
         </div>
       )}
 
-      <div
-        ref={shellRef}
-        className="relative w-full min-w-0"
-        onPointerLeave={(event) => {
-          if (
-            event.pointerType !== 'touch' &&
-            activeCell?.source === 'hover'
-          ) {
-            clearActiveDay();
-          }
-        }}
-      >
-        <AnimatePresence>
-          {activeCell && tooltipCoords && (
-            <motion.div
-              key="contribution-tooltip"
-              id={tooltipId}
-              role="status"
-              aria-live="polite"
-              initial={
-                reducedMotion
-                  ? { opacity: 1 }
-                  : {
-                      opacity: 0,
-                      scale: 0.94,
-                      x: tooltipCoords.x,
-                      y:
-                        tooltipCoords.placement === 'top'
-                          ? tooltipCoords.y + 4
-                          : tooltipCoords.y - 4,
-                    }
-              }
-              animate={{
-                opacity: 1,
-                scale: 1,
-                x: tooltipCoords.x,
-                y: tooltipCoords.y,
-              }}
-              exit={
-                reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }
-              }
-              transition={
-                reducedMotion
-                  ? { duration: 0 }
-                  : {
-                      type: 'spring',
-                      stiffness: 540,
-                      damping: 36,
-                      mass: 0.45,
-                    }
-              }
-              style={{
-                left: 0,
-                top: 0,
-                translateX: '-50%',
-                translateY:
-                  tooltipCoords.placement === 'top' ? '-100%' : '0%',
-              }}
-              className={cx(
-                'pointer-events-none absolute z-20 rounded-md border px-2 py-1 font-mono text-[10.5px] leading-tight whitespace-nowrap shadow-sm',
-                'border-black/[0.12] bg-white/95 text-neutral-900 backdrop-blur-xs',
-                'dark:border-white/[0.16] dark:bg-neutral-900/95 dark:text-neutral-100',
-              )}
-            >
-              {activeCell.day.tooltip}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <div className="flex w-full min-w-0 items-stretch gap-2">
-          {showWeekdayLabels && (
-            <div aria-hidden="true" className="flex w-6 shrink-0 flex-col">
-              {showMonthLabels && <span className="mb-1.5 h-4 shrink-0" />}
-              <div
-                className="grid flex-1 grid-rows-7 py-0.5"
-                style={{ gap: `${safeGap}px` }}
+      {!calendar || weekCount === 0 ? (
+        <p className="kleos-contrib-fallback">
+          Unable to load GitHub contributions right now
+          {resolvedProfileUrl ? (
+            <>
+              {' '}
+              —{' '}
+              <a
+                href={resolvedProfileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="kleos-contrib-fallback-link"
               >
-                <span className="flex h-0 items-center self-center" />
-                <span className="flex h-0 items-center self-center font-mono text-[10px] leading-none text-neutral-600 dark:text-neutral-400">
-                  Mon
+                view on GitHub
+              </a>
+            </>
+          ) : null}
+          .
+        </p>
+      ) : (
+        <div className="kleos-contrib-board">
+          {showHeader && (
+            <div className="kleos-contrib-header">
+              <p className="kleos-contrib-summary">
+                <span className="kleos-contrib-summary-count">
+                  {calendar.total.toLocaleString('en-US')}
+                  {periodLabel ? ` ${periodLabel}` : ''}
                 </span>
-                <span className="flex h-0 items-center self-center" />
-                <span className="flex h-0 items-center self-center font-mono text-[10px] leading-none text-neutral-600 dark:text-neutral-400">
-                  Wed
-                </span>
-                <span className="flex h-0 items-center self-center" />
-                <span className="flex h-0 items-center self-center font-mono text-[10px] leading-none text-neutral-600 dark:text-neutral-400">
-                  Fri
-                </span>
-                <span className="flex h-0 items-center self-center" />
-              </div>
+              </p>
+              {username && resolvedProfileUrl ? (
+                <a
+                  href={resolvedProfileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="kleos-contrib-handle"
+                >
+                  @{username}
+                </a>
+              ) : null}
             </div>
           )}
 
           <div
-            ref={scrollRef}
-            className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className={cx(
+              'kleos-contrib-graph-shell',
+              !showHeader && 'kleos-contrib-graph-shell--no-header',
+            )}
           >
-            <div
-              style={{
-                minWidth: minCanvasWidth ? `${minCanvasWidth}px` : undefined,
-              }}
-            >
-              {showMonthLabels && (
-                <div aria-hidden="true" className="relative mb-1.5 h-4 w-full">
-                  {calendar.months.map((month) => {
-                    const isEdgeRight = month.weekIndex >= safeWeeks - 2;
-                    return (
-                      <span
-                        key={`${month.label}-${month.weekIndex}`}
-                        style={
-                          isEdgeRight
-                            ? { right: 0 }
-                            : {
-                                left: `${(month.weekIndex / safeWeeks) * 100}%`,
-                              }
-                        }
-                        className="absolute top-0 font-mono text-[10px] leading-4 whitespace-nowrap text-neutral-600 dark:text-neutral-400"
-                      >
-                        {month.label}
-                      </span>
-                    );
-                  })}
+            {hovered && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="kleos-contrib-tooltip"
+                style={{
+                  left: `${Math.min(86, Math.max(14, ((hovered.weekIndex + 0.5) / weekCount) * 100))}%`,
+                }}
+              >
+                {hovered.tooltip}
+              </div>
+            )}
+
+            <div className="kleos-contrib-layout">
+              {showWeekdayLabels && (
+                <div className="kleos-contrib-days" aria-hidden="true">
+                  {showMonthLabels && <span className="kleos-contrib-day-spacer" />}
+                  <div className="kleos-contrib-day-rows">
+                    <span className="kleos-contrib-day-slot" />
+                    <span className="kleos-contrib-day-slot">
+                      <span>Mon</span>
+                    </span>
+                    <span className="kleos-contrib-day-slot" />
+                    <span className="kleos-contrib-day-slot">
+                      <span>Wed</span>
+                    </span>
+                    <span className="kleos-contrib-day-slot" />
+                    <span className="kleos-contrib-day-slot">
+                      <span>Fri</span>
+                    </span>
+                    <span className="kleos-contrib-day-slot" />
+                  </div>
                 </div>
               )}
 
-              <div
-                role="grid"
-                aria-label={ariaLabel}
-                aria-describedby={activeCell ? tooltipId : undefined}
-                onBlur={(event) => {
-                  if (
-                    !event.currentTarget.contains(
-                      event.relatedTarget as Node | null,
-                    ) &&
-                    activeCell?.source === 'focus'
-                  ) {
-                    clearActiveDay();
-                  }
-                }}
-                style={{
-                  gap: `${safeGap}px`,
-                  maskImage: needsLeftFade
-                    ? 'linear-gradient(90deg, rgb(0 0 0 / 0.28) 0%, #000 5%, #000 100%)'
-                    : undefined,
-                  WebkitMaskImage: needsLeftFade
-                    ? 'linear-gradient(90deg, rgb(0 0 0 / 0.28) 0%, #000 5%, #000 100%)'
-                    : undefined,
-                }}
-                className="flex flex-col py-0.5"
-              >
-                {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => (
-                  <div
-                    key={dayIndex}
-                    role="row"
-                    style={{
-                      gridTemplateColumns: `repeat(${safeWeeks}, minmax(0, 1fr))`,
-                      gap: `${safeGap}px`,
-                    }}
-                    className="grid"
-                  >
-                    {calendar.weeks.map((week, weekIndex) => {
-                      const day = week[dayIndex];
-                      if (!day) {
+              <div ref={scrollRef} className="kleos-contrib-scroll">
+                <div className="kleos-contrib-canvas">
+                  {showMonthLabels && (
+                    <div className="kleos-contrib-months" aria-hidden="true">
+                      {months.map((month) => {
+                        const isEdgeRight = month.weekIndex >= weekCount - 2;
                         return (
                           <span
-                            key={`empty-${weekIndex}-${dayIndex}`}
-                            role="gridcell"
-                            aria-hidden="true"
-                            className="block aspect-square w-full"
-                          />
+                            key={`${month.label}-${month.weekIndex}`}
+                            className={
+                              isEdgeRight
+                                ? 'kleos-contrib-month kleos-contrib-month--end'
+                                : 'kleos-contrib-month'
+                            }
+                            style={
+                              isEdgeRight
+                                ? { right: 0 }
+                                : { left: `${(month.weekIndex / weekCount) * 100}%` }
+                            }
+                          >
+                            {month.label}
+                          </span>
                         );
-                      }
+                      })}
+                    </div>
+                  )}
 
-                      const isActive = activeCell?.day.date === day.date;
-                      const isTabStop = day.date === effectiveRovingDate;
-                      const isDimmed =
-                        highlightedLevel !== null &&
-                        day.level !== highlightedLevel;
-
+                  <div
+                    role="group"
+                    aria-label={ariaLabel}
+                    className="kleos-contrib-weeks"
+                    style={{
+                      gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {weeks.map((week, weekIndex) => {
+                      const weekKey =
+                        week.find((d) => d !== null)?.date ?? `week-${weekIndex}`;
                       return (
-                        <span
-                          key={day.date}
-                          role="gridcell"
-                          className="block aspect-square w-full"
-                        >
-                          <button
-                            ref={(node) => {
-                              if (node) {
-                                cellRefs.current.set(day.date, node);
-                              } else {
-                                cellRefs.current.delete(day.date);
-                              }
-                            }}
-                            type="button"
-                            tabIndex={isTabStop ? 0 : -1}
-                            aria-label={day.tooltip}
-                            aria-pressed={isActive}
-                            data-level={day.level}
-                            data-date={day.date}
-                            style={{
-                              backgroundColor: ramp[day.level],
-                              borderRadius: `${safeRadius}px`,
-                            }}
-                            onPointerDown={(event) => {
-                              touchTapRef.current =
-                                event.pointerType === 'touch';
-                            }}
-                            onPointerCancel={() => {
-                              touchTapRef.current = false;
-                            }}
-                            onPointerEnter={(event) => {
-                              if (event.pointerType === 'touch') return;
-                              activateDay(day, 'hover');
-                            }}
-                            onFocus={() => {
-                              setRovingDate(day.date);
-                              if (!touchTapRef.current) {
-                                activateDay(day, 'focus');
-                              }
-                            }}
-                            onClick={(event) => {
-                              setRovingDate(day.date);
-                              const isTouch = touchTapRef.current;
-                              touchTapRef.current = false;
-                              if (isTouch) {
-                                if (
-                                  activeCell?.day.date === day.date &&
-                                  activeCell.source === 'touch'
-                                ) {
-                                  clearActiveDay();
-                                } else {
-                                  activateDay(day, 'touch');
+                        <div key={weekKey} className="kleos-contrib-week">
+                          {week.map((day, dayIndex) => {
+                            if (!day) {
+                              return (
+                                <span
+                                  key={`${weekKey}-${WEEKDAYS[dayIndex]}`}
+                                  className="kleos-contrib-cell-empty"
+                                  aria-hidden="true"
+                                />
+                              );
+                            }
+
+                            const tip =
+                              day.tooltip ??
+                              formatContributionTooltip(day.date, day.count);
+
+                            return (
+                              <button
+                                key={day.date}
+                                ref={(node) => {
+                                  if (node) {
+                                    cellRefs.current.set(day.date, node);
+                                  } else {
+                                    cellRefs.current.delete(day.date);
+                                  }
+                                }}
+                                type="button"
+                                tabIndex={
+                                  day.date === effectiveRovingDate ? 0 : -1
                                 }
-                              } else {
-                                activateDay(
-                                  day,
-                                  event.detail === 0 ? 'focus' : 'hover',
-                                );
-                              }
-                              onDaySelect?.(day);
-                            }}
-                            onKeyDown={(event) => handleCellKeyDown(event, day)}
-                            className={cx(
-                              'relative block h-full w-full cursor-pointer border p-0 transition-[transform,opacity,background-color] duration-150 ease-out outline-none motion-reduce:transition-none',
-                              day.level === 0
-                                ? 'border-black/[0.06] dark:border-white/[0.07]'
-                                : 'border-transparent',
-                              isDimmed && 'opacity-20',
-                              isActive &&
-                                'z-10 scale-[1.2] ring-1 ring-black/40 dark:ring-white/60 motion-reduce:scale-100',
-                              'focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 focus-visible:ring-offset-white',
-                              'dark:focus-visible:ring-neutral-100 dark:focus-visible:ring-offset-neutral-950',
-                            )}
-                          />
-                        </span>
+                                className="kleos-contrib-cell"
+                                data-level={day.level}
+                                aria-label={tip}
+                                title={tip}
+                                onMouseEnter={() =>
+                                  setActiveDay(day, weekIndex, 'hover')
+                                }
+                                onMouseLeave={() => {
+                                  if (hovered?.source !== 'touch') {
+                                    clearActiveDay();
+                                  }
+                                }}
+                                onFocus={() => {
+                                  setRovingDate(day.date);
+                                  setActiveDay(day, weekIndex, 'focus');
+                                }}
+                                onBlur={() => {
+                                  if (hovered?.source === 'focus') {
+                                    clearActiveDay();
+                                  }
+                                }}
+                                onPointerDown={(event) => {
+                                  if (event.pointerType === 'touch') {
+                                    setRovingDate(day.date);
+                                    setActiveDay(day, weekIndex, 'touch');
+                                  }
+                                }}
+                                onClick={() => {
+                                  setRovingDate(day.date);
+                                  onDaySelect?.(day);
+                                }}
+                                onKeyDown={(event) =>
+                                  handleKeyDown(event, weekIndex, dayIndex)
+                                }
+                              />
+                            );
+                          })}
+                        </div>
                       );
                     })}
                   </div>
-                ))}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-
-      {showLegend && (
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <span className="hidden font-mono text-[10px] leading-4 text-neutral-600 @[360px]:inline dark:text-neutral-400">
-            {highlightedLevel !== null
-              ? `Intensity level ${highlightedLevel} of 4`
-              : 'Arrow keys to inspect dates'}
-          </span>
-
-          <div
-            aria-label="Activity intensity legend"
-            className="ml-auto flex items-center gap-1.5 font-mono text-[10px] leading-4 text-neutral-600 dark:text-neutral-400"
-          >
-            <span>Less</span>
-            <div className="flex items-center gap-1">
-              {([0, 1, 2, 3, 4] as const).map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  aria-label={`Highlight intensity level ${level}`}
-                  aria-pressed={highlightedLevel === level}
-                  onMouseEnter={() => setHighlightedLevel(level)}
-                  onMouseLeave={() => setHighlightedLevel(null)}
-                  onFocus={() => setHighlightedLevel(level)}
-                  onBlur={() => setHighlightedLevel(null)}
-                  onClick={() =>
-                    setHighlightedLevel((prev) =>
-                      prev === level ? null : level,
-                    )
-                  }
-                  style={{
-                    backgroundColor: ramp[level],
-                    borderRadius: `${safeRadius}px`,
-                  }}
-                  className={cx(
-                    'h-2.5 w-2.5 cursor-pointer border p-0 transition-transform duration-150 outline-none motion-reduce:transition-none',
-                    level === 0
-                      ? 'border-black/[0.08] dark:border-white/[0.1]'
-                      : 'border-transparent',
-                    highlightedLevel === level && 'scale-125',
-                    'focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 focus-visible:ring-offset-white',
-                    'dark:focus-visible:ring-neutral-100 dark:focus-visible:ring-offset-neutral-950',
-                  )}
-                />
-              ))}
-            </div>
-            <span>More</span>
-          </div>
-        </div>
       )}
-    </motion.div>
+    </div>
   );
 }
+
+export { ContributionMap as ContributionGraph };

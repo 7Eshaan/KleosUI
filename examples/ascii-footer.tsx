@@ -19,14 +19,13 @@ const GLYPH_PRESETS: readonly GlyphPreset[] = [
   { id: 'binary', label: 'Binary', value: '.01#' },
 ];
 
-const WORD_PRESETS = ['Kleos', 'Studio', 'Motion'] as const;
+const WORD_PRESETS = ['Cheers.', 'Thanks.', 'Kleos'] as const;
 
 interface DemoConfig {
   text: string;
   copyright: string;
   backToTopLabel: string;
   glyphs: string;
-  cellSize: number;
   trailDuration: number;
   rippleDuration: number;
   showColophon: boolean;
@@ -36,13 +35,12 @@ interface DemoConfig {
 }
 
 const DEFAULTS: DemoConfig = {
-  text: 'Kleos',
-  copyright: '© 2026 Kleos Studio',
-  backToTopLabel: 'Back to top',
+  text: 'Cheers.',
+  copyright: '© 2026 Eshaan Dogra',
+  backToTopLabel: 'back to top',
   glyphs: '.:-=+*#%@',
-  cellSize: 7,
   trailDuration: 1.2,
-  rippleDuration: 2.0,
+  rippleDuration: 2.2,
   showColophon: true,
   showBackToTop: true,
   inkColor: null,
@@ -57,7 +55,9 @@ function buildUsageCode(config: DemoConfig): string {
   props.push(`      copyright={${JSON.stringify(config.copyright)}}`);
 
   if (config.backToTopLabel !== DEFAULTS.backToTopLabel) {
-    props.push(`      backToTopLabel={${JSON.stringify(config.backToTopLabel)}}`);
+    props.push(
+      `      backToTopLabel={${JSON.stringify(config.backToTopLabel)}}`,
+    );
   }
   if (!config.showColophon) {
     props.push('      showColophon={false}');
@@ -68,14 +68,15 @@ function buildUsageCode(config: DemoConfig): string {
   if (config.glyphs !== DEFAULTS.glyphs) {
     props.push(`      glyphs={${JSON.stringify(config.glyphs)}}`);
   }
-  if (config.cellSize !== DEFAULTS.cellSize) {
-    props.push(`      cellSize={${config.cellSize}}`);
-  }
   if (Number(config.trailDuration.toFixed(1)) !== DEFAULTS.trailDuration) {
-    props.push(`      trailDuration={${Number(config.trailDuration.toFixed(1))}}`);
+    props.push(
+      `      trailDuration={${Number(config.trailDuration.toFixed(1))}}`,
+    );
   }
   if (Number(config.rippleDuration.toFixed(1)) !== DEFAULTS.rippleDuration) {
-    props.push(`      rippleDuration={${Number(config.rippleDuration.toFixed(1))}}`);
+    props.push(
+      `      rippleDuration={${Number(config.rippleDuration.toFixed(1))}}`,
+    );
   }
   if (config.inkColor !== null) {
     props.push(`      inkColor={${JSON.stringify(config.inkColor)}}`);
@@ -101,7 +102,6 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const { theme, mounted } = useTheme();
   const [text, setText] = useState(DEFAULTS.text);
   const [glyphs, setGlyphs] = useState(DEFAULTS.glyphs);
-  const [cellSize, setCellSize] = useState(DEFAULTS.cellSize);
   const [trailDuration, setTrailDuration] = useState(DEFAULTS.trailDuration);
   const [rippleDuration, setRippleDuration] = useState(DEFAULTS.rippleDuration);
   const [showColophon, setShowColophon] = useState(DEFAULTS.showColophon);
@@ -131,7 +131,6 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         copyright: DEFAULTS.copyright,
         backToTopLabel: DEFAULTS.backToTopLabel,
         glyphs,
-        cellSize,
         trailDuration,
         rippleDuration,
         showColophon,
@@ -141,7 +140,6 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       }),
     [
       accentColor,
-      cellSize,
       glyphs,
       inkColor,
       rippleDuration,
@@ -156,19 +154,18 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="w-full max-w-[330px] rounded-xl border border-black/[0.08] bg-white px-3.5 pt-3 pb-2.5 dark:border-white/[0.1] dark:bg-neutral-950">
+      <div className="w-full min-w-0 overflow-hidden rounded-xl border border-black/[0.08] bg-white px-3 pt-0 pb-0 dark:border-white/[0.1] dark:bg-black">
         <AsciiFooter
-          text="Kleos"
-          copyright="© 2026 Kleos"
-          backToTopLabel="Top"
-          canvasHeight={124}
-          cellSize={5}
+          text={DEFAULTS.text}
+          copyright={DEFAULTS.copyright}
+          backToTopLabel={DEFAULTS.backToTopLabel}
+          canvasHeight={120}
         />
       </div>
     );
   }
 
-  const defaultInkHex = mounted && theme === 'dark' ? '#f5f5f5' : '#0a0a0a';
+  const defaultInkHex = mounted && theme === 'dark' ? '#f5f5f5' : '#111111';
   const resolvedInkHex = inkColor ?? defaultInkHex;
   const resolvedAccentHex = accentColor ?? resolvedInkHex;
 
@@ -184,10 +181,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[640px] min-w-0 flex-col gap-5">
-      {/* Contained footer stage */}
+    <div className="mx-auto flex w-full max-w-[780px] min-w-0 flex-col gap-5">
+      {/* Contained footer stage matching the 765px portfolio column */}
       <div className="flex w-full min-w-0 flex-col gap-2.5">
-        <div className="w-full overflow-hidden rounded-2xl border border-black/[0.08] bg-white px-5 pt-5 pb-4 sm:px-6 dark:border-white/[0.1] dark:bg-neutral-950">
+        <div className="w-full overflow-hidden rounded-2xl border border-black/[0.08] bg-white px-4 pt-1 pb-0 sm:px-6 dark:border-white/[0.1] dark:bg-black">
           <AsciiFooter
             text={text}
             copyright={DEFAULTS.copyright}
@@ -195,10 +192,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             showColophon={showColophon}
             showBackToTop={showBackToTop}
             glyphs={glyphs}
-            cellSize={cellSize}
             trailDuration={trailDuration}
             rippleDuration={rippleDuration}
-            canvasHeight={168}
             inkColor={inkColor ?? undefined}
             accentColor={accentColor ?? undefined}
             onBackToTop={() => flashStatus('Scrolled back to top')}
@@ -230,7 +225,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 htmlFor="af-text"
                 className="text-xs font-medium text-neutral-600 dark:text-neutral-400"
               >
-                Brand word
+                Footer lettering
               </label>
               <div className="flex items-center gap-1">
                 {WORD_PRESETS.map((preset) => {
@@ -259,7 +254,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               maxLength={14}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Kleos"
+              placeholder={DEFAULTS.text}
               className="h-8 w-full rounded-lg border border-black/[0.12] bg-white px-2.5 text-xs text-neutral-950 transition-colors outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/15 dark:border-white/[0.12] dark:bg-neutral-950/80 dark:text-neutral-100 dark:focus:border-neutral-200 dark:focus:ring-white/15"
             />
           </div>
@@ -307,28 +302,6 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
           <div className="flex flex-col gap-1">
             <label
-              htmlFor="af-cell-size"
-              className="flex justify-between text-xs text-neutral-600 dark:text-neutral-300"
-            >
-              <span>Matrix cell size</span>
-              <span className="font-mono text-[11px] text-neutral-950 tabular-nums dark:text-neutral-100">
-                {cellSize}px
-              </span>
-            </label>
-            <input
-              id="af-cell-size"
-              type="range"
-              min={4}
-              max={10}
-              step={1}
-              value={cellSize}
-              onChange={(e) => setCellSize(Number(e.target.value))}
-              className="accent-neutral-950 dark:accent-white"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label
               htmlFor="af-trail"
               className="flex justify-between text-xs text-neutral-600 dark:text-neutral-300"
             >
@@ -363,7 +336,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               id="af-ripple"
               type="range"
               min={0.8}
-              max={3.2}
+              max={3.6}
               step={0.2}
               value={rippleDuration}
               onChange={(e) => setRippleDuration(Number(e.target.value))}
@@ -371,7 +344,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 self-end pb-0.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5 sm:col-span-2">
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300">
               <input
                 type="checkbox"
@@ -400,59 +373,64 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'Interactive brand footer that samples bold typography into a crisp halftone dot canvas with pointer glyph trails, tap and keyboard expanding ripples, copyright colophon, and smooth back-to-top navigation.',
+    'Interactive ASCII halftone footer with colophon copyright, back-to-top pill link, and bottom-cropped heavy lettering sampled onto a staggered dot canvas with pointer glyph trails, gravitational pull, and expanding click/keyboard ripples.',
   dependencies: [],
   usage: buildUsageCode(DEFAULTS),
   props: [
     {
       name: 'text',
       type: 'string',
-      default: "'Kleos'",
+      default: "'Cheers.'",
       description:
-        'Brand word or short display text sampled onto the interactive dot/glyph canvas.',
+        'Display word sampled onto the interactive dot/glyph canvas (a trailing period is kept for fallback/accessibility while the letters fit edge-to-edge).',
     },
     {
       name: 'copyright',
       type: 'React.ReactNode',
-      default: "'© 2026 Kleos Studio'",
-      description:
-        'Copyright notice or colophon text rendered above the interactive wordmark.',
+      default: "'© 2026 Eshaan Dogra'",
+      description: 'Copyright notice rendered on the left of the colophon bar.',
     },
     {
       name: 'backToTopLabel',
       type: 'string',
-      default: "'Back to top'",
-      description: 'Visible label for the smooth back-to-top button.',
+      default: "'back to top'",
+      description: 'Visible label for the back-to-top pill link.',
+    },
+    {
+      name: 'backToTopHref',
+      type: 'string',
+      default: "'#top'",
+      description: 'Anchor href for the back-to-top link.',
     },
     {
       name: 'showColophon',
       type: 'boolean',
       default: 'true',
-      description: 'Shows or hides the colophon bar above the ASCII canvas.',
+      description: 'Shows or hides the colophon row above the ASCII lettering.',
     },
     {
       name: 'showBackToTop',
       type: 'boolean',
       default: 'true',
-      description: 'Shows or hides the back-to-top button in the colophon bar.',
+      description: 'Shows or hides the back-to-top link in the colophon row.',
     },
     {
       name: 'scrollTarget',
       type: "'window' | React.RefObject<HTMLElement | null>",
       default: "'window'",
       description:
-        'Element or window scrolled smoothly to the top when activating Back to top.',
+        'Element or window scrolled smoothly to the top when activating back to top.',
     },
     {
       name: 'onBackToTop',
       type: '() => void',
-      description: 'Callback invoked when the back-to-top control is clicked.',
+      description: 'Callback invoked when the back-to-top link is activated.',
     },
     {
       name: 'onRipple',
       type: '(origin: { x: number; y: number }) => void',
       description:
-        'Callback invoked whenever a ripple is emitted via pointer or keyboard.',
+        'Callback invoked whenever a ripple ring is emitted via pointer or keyboard.',
     },
     {
       name: 'glyphs',
@@ -464,9 +442,9 @@ export const meta = {
     {
       name: 'cellSize',
       type: 'number',
-      default: '7',
+      default: 'responsive (width / 105, clamped 4–9)',
       description:
-        'Target grid cell size in CSS pixels controlling dot/glyph resolution (clamped 4–12).',
+        'Optional fixed grid cell size in CSS pixels (clamped 4–12).',
     },
     {
       name: 'trailDuration',
@@ -478,28 +456,30 @@ export const meta = {
     {
       name: 'rippleDuration',
       type: 'number',
-      default: '2.0',
+      default: '2.2',
       description:
-        'Expanding tap/keyboard shockwave duration in seconds (clamped 0.6–4).',
+        'Expanding click/tap/keyboard ripple duration in seconds (clamped 0.6–4).',
     },
     {
       name: 'pointerRadius',
       type: 'number',
+      default: 'responsive (width * 0.055, clamped 26–84)',
       description:
-        'Optional pointer trail influence radius in CSS pixels (scales with width when omitted).',
+        'Optional pointer trail influence radius in CSS pixels (clamped 18–180).',
     },
     {
       name: 'canvasHeight',
       type: 'number',
+      default: 'clamp(120px, 26cqw, 260px)',
       description:
-        'Optional fixed height in CSS pixels for the lettering stage (responsive when omitted).',
+        'Optional fixed height in CSS pixels for the lettering stage.',
     },
     {
       name: 'inkColor',
       type: 'string',
-      default: 'adaptive monochrome',
+      default: '#111111 / #f5f5f5',
       description:
-        'Custom color for resting halftone dots and glyphs. Adapts to light/dark monochrome when omitted.',
+        'Custom color for resting halftone dots and glyphs. Defaults to theme ink when omitted.',
     },
     {
       name: 'accentColor',
@@ -513,13 +493,13 @@ export const meta = {
       type: 'boolean',
       default: 'false',
       description:
-        'Disables pointer trails and ripple animations while keeping static typography rendered.',
+        'Disables pointer trails and ripple animations while keeping static lettering rendered.',
     },
     {
       name: 'ariaLabel',
       type: 'string',
-      description:
-        'Accessible label for the interactive lettering canvas button.',
+      default: "'Cheers. Animate the lettering'",
+      description: 'Accessible label for the interactive lettering canvas button.',
     },
   ],
 };

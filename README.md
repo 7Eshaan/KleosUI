@@ -76,7 +76,9 @@ Read the [contribution guide](./CONTRIBUTING.md) to add a component or see [how 
 
 ## Interaction references
 
-The [image reveal](https://skiper-ui.com/v1/skiper71), [member portraits](https://skiper-ui.com/v1/skiper6) and [perspective grid](https://skiper-ui.com/v1/skiper33) demos by Skiper UI inspired three independent implementations. The contribution map, dock, footer and listening card grew out of [Eshaan Dogra’s portfolio](https://eshaan-dev.vercel.app/).
+The [image reveal](https://skiper-ui.com/v1/skiper71), [member portraits](https://skiper-ui.com/v1/skiper6) and [perspective grid](https://skiper-ui.com/v1/skiper33) demos by Skiper UI inspired three independent implementations.
+
+The contribution map, dock, footer and listening card come from [Eshaan Dogra’s portfolio](https://eshaan-dev.vercel.app/). The demos use a [snapshot of public GitHub activity](./examples/portfolio-calendar.json) through December 27, 2026. Supply your own calendar to display current contributions. The listening card links to Spotify and displays track metadata. Replace the cover, link and track details when using it in your app.
 
 ## License
 

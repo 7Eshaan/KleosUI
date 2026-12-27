@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
+import { PlaygroundRangeScope } from "./playground-range-scope";
 
 import ScrollRevealDemo, {
   meta as scrollRevealMeta,
@@ -141,7 +142,9 @@ export function LiveComponentDemo({
   const Demo = COMPONENT_DEMOS[slug];
   return (
     <DemoErrorBoundary fallbackLabel={slug}>
-      <Demo compact={compact} />
+      <PlaygroundRangeScope>
+        <Demo compact={compact} />
+      </PlaygroundRangeScope>
     </DemoErrorBoundary>
   );
 }

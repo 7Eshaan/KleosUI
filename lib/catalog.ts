@@ -83,7 +83,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Controls",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "Tactile floating navigation dock with spring-driven item magnification and accessible keyboard controls.",
+      "Single-shell morphing portfolio navigation dock that expands from a compact pill into section panels with keyboard navigation.",
   },
   {
     slug: "member-spotlight",
@@ -99,7 +99,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Feedback",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "Interactive monochrome activity heatmap with responsive inspection, keyboard focus, and crisp intensity levels.",
+      "GitHub-style 53-week contribution calendar heatmap with adaptive light/dark intensity scales, day tooltips, and keyboard inspection.",
   },
   {
     slug: "perspective-grid",
@@ -115,7 +115,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Media",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "A listening card with album artwork, a scrolling track title and a pausable animated equalizer.",
+      "Portfolio Spotify listening card with album artwork, an animated equalizer, and a seamless edge-masked marquee that pauses on hover.",
   },
   {
     slug: "ascii-footer",
@@ -123,7 +123,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Text",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "Typographic ASCII display footer with responsive glyph framing and subtle kinetic motion.",
+      "Interactive ASCII halftone sign-off footer (such as Cheers) with pointer glyph trails, expanding ripples, colophon, and back-to-top link.",
   },
   {
     slug: "tilt-card",
@@ -147,7 +147,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Controls",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "Smooth pointer-and-touch signature canvas with velocity-weighted ink strokes, undo, and export.",
+      "Tactile paper signature slip with velocity- and pressure-sensitive SVG ink, reverse stroke rewind, typed fallback, and auto-fold confirmation.",
   },
   {
     slug: "image-accordion",

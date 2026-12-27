@@ -1,96 +1,197 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Activity,
-  Bookmark,
-  Check,
-  ChevronRight,
-  Compass,
-  Copy,
-  FolderKanban,
-  SlidersHorizontal,
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
 import {
   ExpandingDock,
-  type ExpandingDockItem,
-  type ExpandingDockSpring,
+  type ExpandingDockActivityBar,
+  type ExpandingDockActivityData,
+  type ExpandingDockMenuLink,
+  type ExpandingDockPrItem,
+  type ExpandingDockProjectItem,
+  type ExpandingDockSocialLink,
+  type ExpandingDockTabId,
 } from '@/components/kleos/expanding-dock';
 import { ColorField } from '@/components/site/color-field';
 import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
+import portfolioCalendar from './portfolio-calendar.json';
 
-type SpringKey = 'balanced' | 'snappy' | 'gentle';
-type CadenceWindow = '16w' | '8w';
+const PORTFOLIO_ORIGIN = 'https://eshaan-dev.vercel.app';
+const ACTIVITY_BAR_COUNT = 28;
 
-const SPRING_PRESETS: Record<
-  SpringKey,
-  { label: string; config: Required<ExpandingDockSpring> }
-> = {
-  balanced: {
-    label: 'Balanced',
-    config: { stiffness: 380, damping: 32, mass: 0.82 },
-  },
-  snappy: {
-    label: 'Snappy',
-    config: { stiffness: 480, damping: 34, mass: 0.72 },
-  },
-  gentle: {
-    label: 'Gentle',
-    config: { stiffness: 250, damping: 28, mass: 0.96 },
-  },
-};
+const PORTFOLIO_USERNAME = '7Eshaan';
+const PORTFOLIO_EMAIL = 'eshaandogra7@gmail.com';
+const PORTFOLIO_RESUME_HREF = `${PORTFOLIO_ORIGIN}/Eshaan_Dogra_Resume.pdf`;
 
-const CADENCE_BARS = [
-  0.24, 0.42, 0.35, 0.78, 0.56, 0.92, 0.64, 0.48, 0.85, 0.7, 0.3, 0.62, 0.95,
-  0.74, 0.52, 0.88,
+const PORTFOLIO_MENU_LINKS: readonly ExpandingDockMenuLink[] = [
+  { label: 'Home', href: `${PORTFOLIO_ORIGIN}/#top`, icon: 'home' },
+  { label: 'About', href: `${PORTFOLIO_ORIGIN}/#about`, icon: 'user' },
+  { label: 'Projects', href: `${PORTFOLIO_ORIGIN}/#projects`, icon: 'projects' },
+  {
+    label: 'Tech Stack',
+    href: `${PORTFOLIO_ORIGIN}/#tech-stack`,
+    icon: 'layers',
+  },
+  {
+    label: 'Contributions',
+    href: `${PORTFOLIO_ORIGIN}/#contributions`,
+    icon: 'sparkles',
+  },
+  {
+    label: 'Open Source',
+    href: `${PORTFOLIO_ORIGIN}/#open-source`,
+    icon: 'oss',
+  },
+  { label: 'Games', href: `${PORTFOLIO_ORIGIN}/#games`, icon: 'games' },
+  { label: 'Contact', href: `${PORTFOLIO_ORIGIN}/#contact`, icon: 'mail' },
 ] as const;
 
-const STUDIO_PROJECTS = [
-  { name: 'Monolith Grid', tag: 'v2.4', note: 'Layout tokens' },
-  { name: 'Kinetic Type', tag: 'v1.8', note: 'Motion system' },
-  { name: 'Field Notes', tag: 'v0.9', note: 'Archive index' },
+const PORTFOLIO_SOCIAL_LINKS: readonly ExpandingDockSocialLink[] = [
+  { label: 'Twitter / X', href: 'https://x.com/eshawwn' },
+  { label: 'Github', href: 'https://github.com/7Eshaan' },
+  { label: 'Linkedin', href: 'https://www.linkedin.com/in/eshaan-dogra' },
 ] as const;
 
-const INDEX_SECTIONS = [
-  { label: 'Overview', meta: '01' },
-  { label: 'Selected Work', meta: '02' },
-  { label: 'Motion Notes', meta: '03' },
-  { label: 'Colophon', meta: '04' },
+const PORTFOLIO_PROJECTS: readonly ExpandingDockProjectItem[] = [
+  {
+    title: 'Plewtus',
+    url: 'https://github.com/7Eshaan/plewtus',
+    language: 'Go',
+    stars: 1,
+  },
+  {
+    title: 'Denco',
+    url: 'https://github.com/7Eshaan/denco',
+    language: 'Go',
+    stars: 5,
+  },
+  {
+    title: 'Tabnaut',
+    url: 'https://github.com/7Eshaan/tabnaut',
+    language: 'TypeScript',
+    stars: 1,
+  },
+  {
+    title: 'Tew',
+    url: 'https://github.com/7Eshaan/tew',
+    language: 'Swift',
+    stars: 0,
+  },
 ] as const;
 
-const RELEASE_TOKEN = 'v2.4.0';
+const PORTFOLIO_PRS: readonly ExpandingDockPrItem[] = [
+  {
+    title:
+      'fix(cleaner): open on the start page again after a finished clean',
+    url: 'https://github.com/vorssaint/vorssaint-utils/pull/4681',
+    repo: 'vorssaint/vorssaint-utils',
+    mergedAt: '2026-12-13T07:34:42Z',
+    additions: 387,
+    deletions: 26,
+  },
+  {
+    title:
+      'fix(config): keep the ACL and extended attributes of config.yaml on macOS',
+    url: 'https://github.com/version-fox/vfox/pull/890',
+    repo: 'version-fox/vfox',
+    mergedAt: '2026-12-03T08:42:06Z',
+    additions: 770,
+    deletions: 15,
+  },
+  {
+    title:
+      'fix(admin): config summary shows the reverse proxy auth header when it is disabled',
+    url: 'https://github.com/go-gitea/gitea/pull/40618',
+    repo: 'go-gitea/gitea',
+    mergedAt: '2026-12-03T02:01:22Z',
+    additions: 0,
+    deletions: 3,
+  },
+] as const;
+
+interface CalendarDay {
+  count?: number;
+}
+
+function buildActivityFromCalendar(): ExpandingDockActivityData {
+  const rawWeeks = (portfolioCalendar.weeks ?? []) as Array<
+    Array<CalendarDay | null>
+  >;
+  const trailingWeeks = rawWeeks.slice(-ACTIVITY_BAR_COUNT);
+  const weekTotals = trailingWeeks.map((week) =>
+    week.reduce((sum, day) => sum + (day?.count ?? 0), 0),
+  );
+  const paddedTotals =
+    weekTotals.length < ACTIVITY_BAR_COUNT
+      ? [
+          ...Array.from(
+            { length: ACTIVITY_BAR_COUNT - weekTotals.length },
+            () => 0,
+          ),
+          ...weekTotals,
+        ]
+      : weekTotals;
+  const maxWeekTotal = Math.max(1, ...paddedTotals);
+  const weeklyBars: ExpandingDockActivityBar[] = paddedTotals.map((total) => ({
+    count: total,
+    intensity: Number((total / maxWeekTotal).toFixed(4)),
+  }));
+
+  const totalAdditions = PORTFOLIO_PRS.reduce(
+    (sum, pr) => sum + pr.additions,
+    0,
+  );
+  const totalDeletions = PORTFOLIO_PRS.reduce(
+    (sum, pr) => sum + pr.deletions,
+    0,
+  );
+
+  return {
+    totalContributions: portfolioCalendar.total ?? 0,
+    weeklyBars,
+    prCount: PORTFOLIO_PRS.length,
+    totalAdditions,
+    totalDeletions,
+  };
+}
+
+const PORTFOLIO_ACTIVITY: ExpandingDockActivityData =
+  buildActivityFromCalendar();
+
+const TAB_BUTTONS: ReadonlyArray<{
+  id: ExpandingDockTabId | null;
+  label: string;
+}> = [
+  { id: null, label: 'Collapsed' },
+  { id: 'menu', label: 'Menu' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'oss', label: 'OSS' },
+  { id: 'activity', label: 'Activity' },
+  { id: 'connect', label: 'Connect' },
+] as const;
 
 interface DockConfig {
-  springKey: SpringKey;
-  trayGap: number;
-  exitGraceMs: number;
+  position: 'fixed' | 'inline';
+  closeDelayMs: number;
   surfaceColor: string | null;
   accentColor: string | null;
 }
 
 const DEFAULTS: DockConfig = {
-  springKey: 'balanced',
-  trayGap: 10,
-  exitGraceMs: 160,
+  position: 'inline',
+  closeDelayMs: 120,
   surfaceColor: null,
   accentColor: null,
 };
 
 function buildUsageCode(cfg: DockConfig): string {
-  const springConfig = SPRING_PRESETS[cfg.springKey].config;
   const extraProps: string[] = [];
 
-  if (cfg.trayGap !== DEFAULTS.trayGap) {
-    extraProps.push(`      trayGap={${cfg.trayGap}}`);
+  if (cfg.position !== 'fixed') {
+    extraProps.push(`      position=${JSON.stringify(cfg.position)}`);
   }
-  if (cfg.exitGraceMs !== DEFAULTS.exitGraceMs) {
-    extraProps.push(`      exitGraceMs={${cfg.exitGraceMs}}`);
-  }
-  if (cfg.springKey !== DEFAULTS.springKey) {
-    extraProps.push(
-      `      spring={{ stiffness: ${springConfig.stiffness}, damping: ${springConfig.damping}, mass: ${springConfig.mass} }}`,
-    );
+  if (cfg.closeDelayMs !== DEFAULTS.closeDelayMs) {
+    extraProps.push(`      closeDelayMs={${cfg.closeDelayMs}}`);
   }
   if (cfg.surfaceColor) {
     extraProps.push(`      surfaceColor={${JSON.stringify(cfg.surfaceColor)}}`);
@@ -101,200 +202,68 @@ function buildUsageCode(cfg: DockConfig): string {
 
   const extraBlock = extraProps.length > 0 ? `\n${extraProps.join('\n')}` : '';
 
+  const weeklyTotals = PORTFOLIO_ACTIVITY.weeklyBars.map((bar) => bar.count);
+
   return `'use client';
 
-import { useState } from 'react';
-import {
-  Activity,
-  Bookmark,
-  Check,
-  Compass,
-  Copy,
-  FolderKanban,
-  SlidersHorizontal,
-} from 'lucide-react';
 import {
   ExpandingDock,
-  type ExpandingDockItem,
+  type ExpandingDockActivityData,
+  type ExpandingDockMenuLink,
+  type ExpandingDockPrItem,
+  type ExpandingDockProjectItem,
+  type ExpandingDockSocialLink,
 } from '@/components/kleos/expanding-dock';
 
-const cadenceBars = [
-  0.24, 0.42, 0.35, 0.78, 0.56, 0.92, 0.64, 0.48, 0.85, 0.7, 0.3, 0.62, 0.95,
-  0.74, 0.52, 0.88,
-];
+const menuLinks: readonly ExpandingDockMenuLink[] = ${JSON.stringify(
+    PORTFOLIO_MENU_LINKS,
+    null,
+    2,
+  )};
 
-const sections = ['Overview', 'Selected Work', 'Motion Notes', 'Colophon'];
+const socialLinks: readonly ExpandingDockSocialLink[] = ${JSON.stringify(
+    PORTFOLIO_SOCIAL_LINKS,
+    null,
+    2,
+  )};
 
-const projects = [
-  { name: 'Monolith Grid', tag: 'v2.4', note: 'Layout tokens' },
-  { name: 'Kinetic Type', tag: 'v1.8', note: 'Motion system' },
-  { name: 'Field Notes', tag: 'v0.9', note: 'Archive index' },
-];
+const projects: readonly ExpandingDockProjectItem[] = ${JSON.stringify(
+    PORTFOLIO_PROJECTS,
+    null,
+    2,
+  )};
 
-export function StudioDock() {
-  const [activeId, setActiveId] = useState<string | null>('work');
-  const [activeSection, setActiveSection] = useState('Overview');
-  const [selectedProject, setSelectedProject] = useState('Monolith Grid');
-  const [cadenceWindow, setCadenceWindow] = useState<'16w' | '8w'>('16w');
-  const [copiedToken, setCopiedToken] = useState(false);
-  const [bookmarked, setBookmarked] = useState(false);
+const prs: readonly ExpandingDockPrItem[] = ${JSON.stringify(
+    PORTFOLIO_PRS,
+    null,
+    2,
+  )};
 
-  const visibleBars =
-    cadenceWindow === '8w' ? cadenceBars.slice(-8) : cadenceBars;
+const weeklyCounts = ${JSON.stringify(weeklyTotals)};
+const maxWeekCount = Math.max(1, ...weeklyCounts);
 
-  const handleCopyRelease = () => {
-    void navigator.clipboard?.writeText('v2.4.0');
-    setCopiedToken(true);
-    window.setTimeout(() => setCopiedToken(false), 1500);
-  };
+const activity: ExpandingDockActivityData = {
+  totalContributions: ${PORTFOLIO_ACTIVITY.totalContributions},
+  weeklyBars: weeklyCounts.map((count) => ({
+    count,
+    intensity: count / maxWeekCount,
+  })),
+  prCount: prs.length,
+  totalAdditions: prs.reduce((sum, pr) => sum + pr.additions, 0),
+  totalDeletions: prs.reduce((sum, pr) => sum + pr.deletions, 0),
+};
 
-  const items: ExpandingDockItem[] = [
-    {
-      id: 'index',
-      label: 'Index',
-      icon: <Compass className="h-3.5 w-3.5" />,
-      panelWidth: 232,
-      content: (
-        <nav aria-label="Quick sections" className="flex flex-col gap-0.5">
-          {sections.map((section) => {
-            const isCurrent = activeSection === section;
-            return (
-              <button
-                key={section}
-                type="button"
-                aria-current={isCurrent ? 'page' : undefined}
-                onClick={() => setActiveSection(section)}
-                className={\`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors \${isCurrent ? 'bg-current/12 font-medium' : 'hover:bg-current/10'}\`}
-              >
-                <span>{section}</span>
-                {isCurrent ? (
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <span className="font-mono text-[10px] opacity-50">→</span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      ),
-    },
-    {
-      id: 'work',
-      label: 'Work',
-      icon: <FolderKanban className="h-3.5 w-3.5" />,
-      panelWidth: 274,
-      content: (
-        <div className="flex flex-col gap-0.5">
-          {projects.map((project) => {
-            const isSelected = selectedProject === project.name;
-            return (
-              <button
-                key={project.name}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setSelectedProject(project.name)}
-                className={\`flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left text-xs transition-colors \${isSelected ? 'bg-current/12' : 'hover:bg-current/10'}\`}
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{project.name}</span>
-                  <span className="block truncate text-[11px] opacity-55">
-                    {project.note}
-                  </span>
-                </span>
-                <span className="shrink-0 font-mono text-[10.5px] opacity-70">
-                  {isSelected ? 'active' : project.tag}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ),
-    },
-    {
-      id: 'cadence',
-      label: 'Cadence',
-      icon: <Activity className="h-3.5 w-3.5" />,
-      panelWidth: 258,
-      content: (
-        <div className="space-y-2.5 p-2">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-medium opacity-80">Release rhythm</span>
-            <button
-              type="button"
-              onClick={() =>
-                setCadenceWindow((prev) => (prev === '16w' ? '8w' : '16w'))
-              }
-              className="rounded-md border border-current/15 px-1.5 py-0.5 font-mono text-[10px] hover:bg-current/10"
-            >
-              {cadenceWindow === '16w' ? '16 wks' : '8 wks'}
-            </button>
-          </div>
-          <div className="flex h-9 items-end gap-[3px]" aria-hidden="true">
-            {visibleBars.map((level, i) => (
-              <span
-                key={i}
-                style={{
-                  height: \`\${Math.round(level * 100)}%\`,
-                  opacity: 0.22 + level * 0.78,
-                }}
-                className="flex-1 rounded-full bg-current"
-              />
-            ))}
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: 'actions',
-      label: 'Actions',
-      icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
-      panelWidth: 248,
-      content: (
-        <div className="flex flex-col gap-0.5 text-xs">
-          <button
-            type="button"
-            onClick={handleCopyRelease}
-            className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left hover:bg-current/10"
-          >
-            <span className="flex items-center gap-2 font-medium">
-              {copiedToken ? (
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 opacity-65" aria-hidden="true" />
-              )}
-              {copiedToken ? 'Copied v2.4.0' : 'Copy release v2.4.0'}
-            </span>
-            <span className="font-mono text-[10.5px] opacity-55">
-              {copiedToken ? 'done' : 'copy'}
-            </span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={bookmarked}
-            onClick={() => setBookmarked((prev) => !prev)}
-            className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left hover:bg-current/10"
-          >
-            <span className="flex items-center gap-2 font-medium">
-              <Bookmark
-                className={\`h-3.5 w-3.5 \${bookmarked ? 'fill-current' : 'opacity-65'}\`}
-                aria-hidden="true"
-              />
-              {bookmarked ? 'Saved to shelf' : 'Bookmark layout'}
-            </span>
-            <span className="font-mono text-[10.5px] opacity-55">
-              {bookmarked ? 'saved' : 'save'}
-            </span>
-          </button>
-        </div>
-      ),
-    },
-  ];
-
+export function PortfolioDock() {
   return (
     <ExpandingDock
-      items={items}
-      activeId={activeId}
-      onActiveIdChange={setActiveId}${extraBlock}
+      username={${JSON.stringify(PORTFOLIO_USERNAME)}}
+      email={${JSON.stringify(PORTFOLIO_EMAIL)}}
+      resumeHref={${JSON.stringify(PORTFOLIO_RESUME_HREF)}}
+      menuLinks={menuLinks}
+      socialLinks={socialLinks}
+      projects={projects}
+      prs={prs}
+      activity={activity}${extraBlock}
     />
   );
 }`;
@@ -302,462 +271,58 @@ export function StudioDock() {
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
   const { theme, mounted } = useTheme();
-  const [springKey, setSpringKey] = useState<SpringKey>(DEFAULTS.springKey);
-  const [trayGap, setTrayGap] = useState<number>(DEFAULTS.trayGap);
-  const [exitGraceMs, setExitGraceMs] = useState<number>(DEFAULTS.exitGraceMs);
+  const [position, setPosition] = useState<'fixed' | 'inline'>(
+    DEFAULTS.position,
+  );
+  const [closeDelayMs, setCloseDelayMs] = useState<number>(
+    DEFAULTS.closeDelayMs,
+  );
   const [surfaceColor, setSurfaceColor] = useState<string | null>(
     DEFAULTS.surfaceColor,
   );
   const [accentColor, setAccentColor] = useState<string | null>(
     DEFAULTS.accentColor,
   );
-
-  const [activeId, setActiveId] = useState<string | null>('work');
-  const [isPinned, setIsPinned] = useState<boolean>(true);
-  const [activeSection, setActiveSection] = useState<string>('Overview');
-  const [selectedProject, setSelectedProject] =
-    useState<string>('Monolith Grid');
-  const [cadenceWindow, setCadenceWindow] = useState<CadenceWindow>('16w');
-  const [bookmarked, setBookmarked] = useState<boolean>(false);
-  const [copiedToken, setCopiedToken] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<ExpandingDockTabId | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>(
-    'Hover icons to morph, tap to pin or dismiss',
+    'Hover icons to expand, tap to toggle, Escape or click outside to close',
   );
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   const isDark = mounted && theme === 'dark';
-  const defaultSurfaceHex = isDark ? '#161616' : '#111111';
-  const defaultAccentHex = '#2e2e2e';
+  const defaultSurfaceHex = isDark ? '#0a0a0a' : '#f4f4f5';
+  const defaultAccentHex = isDark ? '#7cb87c' : '#2f7d40';
 
   const code = useMemo(
     () =>
       compact
         ? ''
         : buildUsageCode({
-            springKey,
-            trayGap,
-            exitGraceMs,
+            position,
+            closeDelayMs,
             surfaceColor,
             accentColor,
           }),
-    [accentColor, compact, exitGraceMs, springKey, surfaceColor, trayGap],
+    [accentColor, closeDelayMs, compact, position, surfaceColor],
   );
 
   usePlaygroundCode(compact ? null : code);
-
-  const handleCopyRelease = useCallback(() => {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        void navigator.clipboard.writeText(RELEASE_TOKEN);
-      }
-    } catch {
-      // Clipboard unavailable in restricted contexts
-    }
-    setCopiedToken(true);
-    setStatusMessage(`Copied release ${RELEASE_TOKEN}`);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => {
-      setCopiedToken(false);
-      copyTimerRef.current = null;
-    }, 1500);
-  }, []);
-
-  const handleToggleCadence = useCallback(() => {
-    setCadenceWindow((prev) => {
-      const next: CadenceWindow = prev === '16w' ? '8w' : '16w';
-      setStatusMessage(
-        next === '8w'
-          ? 'Cadence window set to 8 weeks'
-          : 'Cadence window set to 16 weeks',
-      );
-      return next;
-    });
-  }, []);
-
-  const handleToggleBookmark = useCallback(() => {
-    setBookmarked((prev) => {
-      const next = !prev;
-      setStatusMessage(
-        next ? 'Saved layout to shelf' : 'Removed layout from shelf',
-      );
-      return next;
-    });
-  }, []);
-
-  const visibleBars = useMemo(
-    () => (cadenceWindow === '8w' ? CADENCE_BARS.slice(-8) : CADENCE_BARS),
-    [cadenceWindow],
-  );
-
-  const compactItems = useMemo<ExpandingDockItem[]>(
-    () => [
-      {
-        id: 'home',
-        label: 'Home',
-        icon: <Compass className="h-3.5 w-3.5" />,
-        panelWidth: 194,
-        content: (
-          <nav aria-label="Quick index" className="flex flex-col gap-0.5">
-            {INDEX_SECTIONS.slice(0, 3).map((section) => {
-              const isCurrent = activeSection === section.label;
-              return (
-                <button
-                  key={section.label}
-                  type="button"
-                  aria-current={isCurrent ? 'page' : undefined}
-                  onClick={() => setActiveSection(section.label)}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-left text-[11.5px] transition-colors focus-visible:outline-1 focus-visible:outline-current ${
-                    isCurrent ? 'bg-current/12' : 'hover:bg-current/10'
-                  }`}
-                >
-                  <span className="truncate font-medium">{section.label}</span>
-                  {isCurrent ? (
-                    <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <span className="font-mono text-[10px] opacity-50">
-                      {section.meta}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        ),
-      },
-      {
-        id: 'work',
-        label: 'Work',
-        icon: <FolderKanban className="h-3.5 w-3.5" />,
-        panelWidth: 212,
-        content: (
-          <div className="flex flex-col gap-0.5">
-            {STUDIO_PROJECTS.map((project) => {
-              const isSelected = selectedProject === project.name;
-              return (
-                <button
-                  key={project.name}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedProject(project.name)}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11.5px] transition-colors focus-visible:outline-1 focus-visible:outline-current ${
-                    isSelected ? 'bg-current/12' : 'hover:bg-current/10'
-                  }`}
-                >
-                  <span className="truncate font-medium">{project.name}</span>
-                  <span className="shrink-0 font-mono text-[10px] opacity-65">
-                    {isSelected ? 'active' : project.tag}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ),
-      },
-      {
-        id: 'logs',
-        label: 'Logs',
-        icon: <Activity className="h-3.5 w-3.5" />,
-        panelWidth: 204,
-        content: (
-          <div className="space-y-1.5 px-1.5 py-1">
-            <div className="flex items-center justify-between text-[10.5px]">
-              <span className="font-medium opacity-75">Cadence</span>
-              <button
-                type="button"
-                onClick={handleToggleCadence}
-                className="cursor-pointer rounded border border-current/15 px-1.5 py-0.5 font-mono text-[9.5px] opacity-75 transition-colors hover:bg-current/10 focus-visible:outline-1 focus-visible:outline-current"
-              >
-                {cadenceWindow === '16w' ? '16 wks' : '8 wks'}
-              </button>
-            </div>
-            <div className="flex h-7 items-end gap-[2.5px]" aria-hidden="true">
-              {visibleBars.map((level, index) => (
-                <span
-                  key={index}
-                  style={{
-                    height: `${Math.round(level * 100)}%`,
-                    opacity: 0.25 + level * 0.75,
-                  }}
-                  className="flex-1 rounded-full bg-current"
-                />
-              ))}
-            </div>
-          </div>
-        ),
-      },
-      {
-        id: 'pins',
-        label: 'Pins',
-        icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
-        panelWidth: 200,
-        content: (
-          <div className="flex flex-col gap-0.5">
-            <button
-              type="button"
-              onClick={handleCopyRelease}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] transition-colors hover:bg-current/10 focus-visible:outline-1 focus-visible:outline-current"
-            >
-              <span className="truncate font-medium">
-                {copiedToken ? `Copied ${RELEASE_TOKEN}` : `Copy ${RELEASE_TOKEN}`}
-              </span>
-              {copiedToken ? (
-                <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-              ) : (
-                <Copy
-                  className="h-3 w-3 shrink-0 opacity-60"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={bookmarked}
-              onClick={handleToggleBookmark}
-              className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] transition-colors focus-visible:outline-1 focus-visible:outline-current ${
-                bookmarked ? 'bg-current/12' : 'hover:bg-current/10'
-              }`}
-            >
-              <span className="truncate font-medium">
-                {bookmarked ? 'Saved to shelf' : 'Bookmark layout'}
-              </span>
-              <Bookmark
-                className={`h-3 w-3 shrink-0 ${bookmarked ? 'fill-current' : 'opacity-60'}`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        ),
-      },
-    ],
-    [
-      activeSection,
-      bookmarked,
-      cadenceWindow,
-      copiedToken,
-      handleCopyRelease,
-      handleToggleBookmark,
-      handleToggleCadence,
-      selectedProject,
-      visibleBars,
-    ],
-  );
-
-  const fullItems = useMemo<ExpandingDockItem[]>(
-    () => [
-      {
-        id: 'index',
-        label: 'Index',
-        icon: <Compass className="h-3.5 w-3.5" />,
-        panelWidth: 232,
-        content: (
-          <nav aria-label="Quick sections" className="flex flex-col gap-0.5">
-            {INDEX_SECTIONS.map((section) => {
-              const isCurrent = activeSection === section.label;
-              return (
-                <button
-                  key={section.label}
-                  type="button"
-                  aria-current={isCurrent ? 'page' : undefined}
-                  onClick={() => {
-                    setActiveSection(section.label);
-                    setStatusMessage(`Active section · ${section.label}`);
-                  }}
-                  className={`group flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-[12.5px] transition-colors focus-visible:outline-1 focus-visible:outline-current ${
-                    isCurrent ? 'bg-current/12' : 'hover:bg-current/10'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="font-mono text-[10.5px] opacity-45">
-                      {section.meta}
-                    </span>
-                    <span className="font-medium tracking-[-0.01em]">
-                      {section.label}
-                    </span>
-                  </span>
-                  {isCurrent ? (
-                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <ChevronRight
-                      className="h-3.5 w-3.5 opacity-45 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-80"
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        ),
-      },
-      {
-        id: 'work',
-        label: 'Work',
-        icon: <FolderKanban className="h-3.5 w-3.5" />,
-        panelWidth: 274,
-        content: (
-          <div className="flex flex-col gap-0.5">
-            {STUDIO_PROJECTS.map((project) => {
-              const isSelected = selectedProject === project.name;
-              return (
-                <button
-                  key={project.name}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    setSelectedProject(project.name);
-                    setStatusMessage(
-                      `Selected ${project.name} (${project.tag})`,
-                    );
-                  }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left transition-colors focus-visible:outline-1 focus-visible:outline-current ${
-                    isSelected ? 'bg-current/12' : 'hover:bg-current/10'
-                  }`}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-[12.5px] font-medium tracking-[-0.01em]">
-                      {project.name}
-                    </span>
-                    <span className="block truncate text-[11px] opacity-55">
-                      {project.note}
-                    </span>
-                  </span>
-                  <span className="shrink-0 rounded-md border border-current/15 px-1.5 py-0.5 font-mono text-[10.5px] opacity-75">
-                    {isSelected ? 'active' : project.tag}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ),
-      },
-      {
-        id: 'cadence',
-        label: 'Cadence',
-        icon: <Activity className="h-3.5 w-3.5" />,
-        panelWidth: 258,
-        content: (
-          <div className="space-y-3 p-2">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11.5px]">
-                <span className="font-medium opacity-80">Release rhythm</span>
-                <button
-                  type="button"
-                  onClick={handleToggleCadence}
-                  className="cursor-pointer rounded-md border border-current/15 px-1.5 py-0.5 font-mono text-[10.5px] opacity-75 transition-colors hover:bg-current/10 focus-visible:outline-1 focus-visible:outline-current"
-                >
-                  {cadenceWindow === '16w' ? '16 wks' : '8 wks'}
-                </button>
-              </div>
-              <div className="flex h-9 items-end gap-[3px]" aria-hidden="true">
-                {visibleBars.map((level, index) => (
-                  <span
-                    key={index}
-                    style={{
-                      height: `${Math.round(level * 100)}%`,
-                      opacity: 0.22 + level * 0.78,
-                    }}
-                    className="flex-1 rounded-full bg-current"
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-current/10 pt-2 text-[11px]">
-              <span className="opacity-60">Shipped snapshots</span>
-              <span className="font-mono font-medium">
-                {cadenceWindow === '16w' ? '24 builds' : '13 builds'}
-              </span>
-            </div>
-          </div>
-        ),
-      },
-      {
-        id: 'actions',
-        label: 'Actions',
-        icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
-        panelWidth: 248,
-        content: (
-          <div className="flex flex-col gap-0.5">
-            <button
-              type="button"
-              onClick={handleCopyRelease}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[12px] transition-colors hover:bg-current/10 focus-visible:outline-1 focus-visible:outline-current"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                {copiedToken ? (
-                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                ) : (
-                  <Copy
-                    className="h-3.5 w-3.5 shrink-0 opacity-65"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="truncate font-medium">
-                  {copiedToken
-                    ? `Copied ${RELEASE_TOKEN}`
-                    : `Copy release ${RELEASE_TOKEN}`}
-                </span>
-              </span>
-              <span className="shrink-0 font-mono text-[10.5px] opacity-55">
-                {copiedToken ? 'done' : 'copy'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={bookmarked}
-              onClick={handleToggleBookmark}
-              className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[12px] transition-colors focus-visible:outline-1 focus-visible:outline-current ${
-                bookmarked ? 'bg-current/12' : 'hover:bg-current/10'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <Bookmark
-                  className={`h-3.5 w-3.5 shrink-0 ${bookmarked ? 'fill-current' : 'opacity-65'}`}
-                  aria-hidden="true"
-                />
-                <span className="font-medium">
-                  {bookmarked ? 'Saved to shelf' : 'Bookmark layout'}
-                </span>
-              </span>
-              <span className="shrink-0 font-mono text-[10.5px] opacity-55">
-                {bookmarked ? 'saved' : 'save'}
-              </span>
-            </button>
-          </div>
-        ),
-      },
-    ],
-    [
-      activeSection,
-      bookmarked,
-      cadenceWindow,
-      copiedToken,
-      handleCopyRelease,
-      handleToggleBookmark,
-      handleToggleCadence,
-      selectedProject,
-      visibleBars,
-    ],
-  );
 
   if (compact) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-end pb-0.5">
         <ExpandingDock
-          items={compactItems}
-          defaultActiveId="work"
-          panelWidth={210}
-          panelMaxHeight={148}
-          trayGap={8}
-          exitGraceMs={150}
-          aria-label="Compact expanding dock preview"
+          username={PORTFOLIO_USERNAME}
+          email={PORTFOLIO_EMAIL}
+          resumeHref={PORTFOLIO_RESUME_HREF}
+          menuLinks={PORTFOLIO_MENU_LINKS}
+          socialLinks={PORTFOLIO_SOCIAL_LINKS}
+          projects={PORTFOLIO_PROJECTS}
+          prs={PORTFOLIO_PRS}
+          activity={PORTFOLIO_ACTIVITY}
+          position="inline"
+          defaultActiveTab={null}
+          panelMaxHeight={164}
+          aria-label="Quick dock preview"
         />
       </div>
     );
@@ -765,58 +330,124 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 text-[var(--ink,#000000)]">
-      {/* Stage with generous headroom above the dock for morphing trays */}
-      <div className="relative flex min-h-[300px] w-full flex-col items-center justify-end gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 px-4 pt-12 pb-6 dark:border-neutral-800 dark:bg-neutral-900/60 sm:min-h-[320px] sm:px-6">
-        <div className="absolute top-3.5 right-4 left-4 flex flex-wrap items-center justify-between gap-2">
+      {/* Stage matching portfolio light (#ffffff) / dark (#000000) canvas with fixed headroom so dock icons stay anchored */}
+      <div className="relative flex h-[430px] w-full flex-col items-center justify-end gap-3 rounded-2xl border border-neutral-200 bg-white px-2 pt-14 pb-5 dark:border-neutral-800 dark:bg-black sm:h-[420px] sm:px-6 sm:pb-6">
+        <div className="absolute top-3 right-3 left-3 flex flex-wrap items-center justify-between gap-1.5 sm:top-3.5 sm:right-4 sm:left-4 sm:gap-2">
           <span className="rounded-full border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--surface,#ffffff)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted,#666666)]">
-            {activeId
-              ? `${isPinned ? 'Pinned' : 'Previewing'} · ${activeId}`
-              : 'Collapsed'}
+            {activeTab ? `Open · ${activeTab}` : 'Collapsed · 186×44'}
           </span>
           <span className="rounded-full border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--surface,#ffffff)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted,#666666)]">
-            {activeSection} · {selectedProject}
+            {position === 'fixed' ? 'Fixed to viewport' : 'Inline stage'}
           </span>
         </div>
 
+        {position === 'fixed' && (
+          <div className="my-auto flex flex-col items-center gap-2 text-center">
+            <p className="max-w-xs text-xs text-[var(--ink-muted,#666666)]">
+              The dock is currently anchored to the bottom of your viewport,
+              just like on the live portfolio.
+            </p>
+            <button
+              type="button"
+              onClick={() => setPosition('inline')}
+              className="cursor-pointer rounded-md bg-[var(--surface,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink,#000000)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.12))] transition-colors hover:bg-[var(--panel,#f4f4f4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)]"
+            >
+              Return dock to stage
+            </button>
+          </div>
+        )}
+
         <ExpandingDock
-          items={fullItems}
-          activeId={activeId}
-          onActiveIdChange={setActiveId}
-          onPinnedChange={setIsPinned}
-          onItemSelect={(id) => setStatusMessage(`Pinned ${id} section`)}
-          trayGap={trayGap}
-          exitGraceMs={exitGraceMs}
-          spring={SPRING_PRESETS[springKey].config}
+          username={PORTFOLIO_USERNAME}
+          email={PORTFOLIO_EMAIL}
+          resumeHref={PORTFOLIO_RESUME_HREF}
+          menuLinks={PORTFOLIO_MENU_LINKS}
+          socialLinks={PORTFOLIO_SOCIAL_LINKS}
+          projects={PORTFOLIO_PROJECTS}
+          prs={PORTFOLIO_PRS}
+          activity={PORTFOLIO_ACTIVITY}
+          position={position}
+          activeTab={activeTab}
+          onActiveTabChange={(tab) => {
+            setActiveTab(tab);
+            setStatusMessage(
+              tab
+                ? `Active panel · ${tab}`
+                : 'Collapsed · hover or tap an icon to expand',
+            );
+          }}
+          onEmailCopy={(copiedEmail) =>
+            setStatusMessage(`Copied ${copiedEmail} to clipboard`)
+          }
+          closeDelayMs={closeDelayMs}
           surfaceColor={surfaceColor ?? undefined}
           accentColor={accentColor ?? undefined}
-          aria-label="Studio navigation dock"
+          aria-label="Quick dock"
         />
 
-        <span className="text-center font-mono text-[11px] text-[var(--ink-muted,#666666)]">
+        <span className="h-4 max-w-full shrink-0 truncate text-center font-mono text-[11px] leading-4 text-[var(--ink-muted,#666666)]">
           {statusMessage}
         </span>
       </div>
 
       {/* Controls */}
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--panel,#fafafa)] p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="flex flex-col gap-2">
+      <div
+        onPointerDown={(event) => event.stopPropagation()}
+        className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--panel,#fafafa)] p-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3">
           <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
-            Spring Feel
+            Preview Panel
           </span>
           <div className="flex flex-wrap gap-1.5">
-            {(['balanced', 'snappy', 'gentle'] as const).map((key) => (
+            {TAB_BUTTONS.map((btn) => (
               <button
-                key={key}
+                key={btn.label}
                 type="button"
-                aria-pressed={springKey === key}
-                onClick={() => setSpringKey(key)}
+                aria-pressed={activeTab === btn.id}
+                onClick={() => {
+                  setActiveTab(btn.id);
+                  setStatusMessage(
+                    btn.id
+                      ? `Active panel · ${btn.id}`
+                      : 'Collapsed · hover or focus a tab to expand',
+                  );
+                }}
                 className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
-                  springKey === key
+                  activeTab === btn.id
                     ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
                     : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
                 }`}
               >
-                {SPRING_PRESETS[key].label}
+                {btn.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
+            Position
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { value: 'inline', label: 'Inline' },
+                { value: 'fixed', label: 'Fixed bottom' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={position === opt.value}
+                onClick={() => setPosition(opt.value)}
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
+                  position === opt.value
+                    ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
+                }`}
+              >
+                {opt.label}
               </button>
             ))}
           </div>
@@ -825,47 +456,23 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <label
-              htmlFor="dock-tray-gap"
+              htmlFor="dock-close-delay"
               className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase"
             >
-              Tray Gap
+              Close Delay
             </label>
             <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#666666)]">
-              {trayGap}px
+              {closeDelayMs}ms
             </span>
           </div>
           <input
-            id="dock-tray-gap"
-            type="range"
-            min={4}
-            max={20}
-            step={2}
-            value={trayGap}
-            onChange={(e) => setTrayGap(Number(e.target.value))}
-            className="accent-[var(--ink,#000000)]"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="dock-exit-grace"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase"
-            >
-              Exit Grace
-            </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#666666)]">
-              {exitGraceMs}ms
-            </span>
-          </div>
-          <input
-            id="dock-exit-grace"
+            id="dock-close-delay"
             type="range"
             min={0}
             max={400}
             step={20}
-            value={exitGraceMs}
-            onChange={(e) => setExitGraceMs(Number(e.target.value))}
+            value={closeDelayMs}
+            onChange={(e) => setCloseDelayMs(Number(e.target.value))}
             className="accent-[var(--ink,#000000)]"
           />
         </div>
@@ -877,35 +484,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         />
 
         <ColorField
-          label="Active pill"
+          label="Accent"
           value={accentColor ?? defaultAccentHex}
           onChange={setAccentColor}
         />
-
-        <div className="flex flex-col justify-end gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
-            Tray State
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                if (activeId) {
-                  setActiveId(null);
-                  setIsPinned(false);
-                  setStatusMessage('Dismissed tray');
-                } else {
-                  setActiveId('work');
-                  setIsPinned(true);
-                  setStatusMessage('Opened work section');
-                }
-              }}
-              className="cursor-pointer rounded-md bg-[var(--surface,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] transition-colors hover:text-[var(--ink,#000000)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] dark:hover:bg-white/[0.06]"
-            >
-              {activeId ? 'Dismiss tray' : 'Open tray'}
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );
@@ -913,96 +495,135 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'A tactile dark pill dock whose active icon expands to show its label while a floating tray above morphs width and height per section. Includes gap and exit grace, tap-to-pin dismissal, Escape focus restoration, and arrow-key navigation.',
+    'A single-shell morphing bottom dock ported directly from the portfolio: expands from a 186×44 pill into five directional-blur panels (Menu, Projects, OSS timeline, Activity meters, and Connect with email copy) with shared-layout active pill, hover/click dismissal, Escape focus restoration, and keyboard navigation.',
   dependencies: ['lucide-react', 'motion'],
-  usage: buildUsageCode(DEFAULTS),
+  usage: buildUsageCode({ ...DEFAULTS, position: 'fixed' }),
   props: [
     {
-      name: 'items',
-      type: 'readonly ExpandingDockItem[]',
+      name: 'username',
+      type: 'string',
+      default: "''",
       description:
-        'Dock sections with id, label, icon, optional custom tray content, optional per-section panelWidth, and disabled flag.',
+        'GitHub username used to build the "View all repositories" link in the Projects panel when `repositoriesHref` is omitted.',
     },
     {
-      name: 'activeId',
-      type: 'string | null',
-      description: 'Controlled active section ID (`null` when collapsed).',
+      name: 'email',
+      type: 'string',
+      default: "''",
+      description:
+        'Contact email displayed and copied to the clipboard in the Connect panel.',
     },
     {
-      name: 'defaultActiveId',
-      type: 'string | null',
+      name: 'resumeHref',
+      type: 'string',
+      default: "''",
+      description:
+        'URL for the resume PDF link in the Connect panel. Leave empty to omit the row.',
+    },
+    {
+      name: 'resumeLabel',
+      type: 'string',
+      default: "'Resume (PDF)'",
+      description: 'Text label rendered for the resume row in the Connect panel.',
+    },
+    {
+      name: 'repositoriesHref',
+      type: 'string',
+      description:
+        'Optional explicit URL for the "View all repositories" row in the Projects panel.',
+    },
+    {
+      name: 'menuLinks',
+      type: 'readonly ExpandingDockMenuLink[]',
+      description:
+        'Section links rendered in the Menu panel with preset icon keys or custom React nodes.',
+    },
+    {
+      name: 'socialLinks',
+      type: 'readonly ExpandingDockSocialLink[]',
+      default: '[]',
+      description:
+        'Social links rendered in the Connect panel with automatic GitHub, LinkedIn, and X glyphs.',
+    },
+    {
+      name: 'projects',
+      type: 'readonly ExpandingDockProjectItem[]',
+      default: '[]',
+      description:
+        'Pinned repositories rendered in the Projects panel with star counts or language badges and live pulse dots.',
+    },
+    {
+      name: 'prs',
+      type: 'readonly ExpandingDockPrItem[]',
+      default: '[]',
+      description:
+        'Merged pull requests rendered in the OSS panel as a vertical timeline with merged dates.',
+    },
+    {
+      name: 'activity',
+      type: 'ExpandingDockActivityData',
+      description:
+        'Annual contribution count, 28 trailing weekly bars, and merged PR additions/deletions for the Activity panel.',
+    },
+    {
+      name: 'position',
+      type: "'fixed' | 'inline'",
+      default: "'fixed'",
+      description:
+        "Anchors the dock to the bottom of the viewport (`'fixed'`) or renders it inline inside a stage (`'inline'`).",
+    },
+    {
+      name: 'activeTab',
+      type: 'ExpandingDockTabId | null',
+      description: 'Controlled active tab ID (`null` when collapsed).',
+    },
+    {
+      name: 'defaultActiveTab',
+      type: 'ExpandingDockTabId | null',
       default: 'null',
-      description: 'Initial active section ID when uncontrolled.',
+      description: 'Initial active tab ID when uncontrolled.',
     },
     {
-      name: 'onActiveIdChange',
-      type: '(id: string | null) => void',
-      description: 'Fired whenever the active dock section changes or closes.',
+      name: 'onActiveTabChange',
+      type: '(tab: ExpandingDockTabId | null) => void',
+      description: 'Fired whenever the active tab changes or collapses.',
     },
     {
-      name: 'onItemSelect',
-      type: '(id: string) => void',
+      name: 'onEmailCopy',
+      type: '(email: string) => void',
       description:
-        'Fired when a user clicks, taps, or activates a tab via Enter/Space.',
+        'Fired when the user copies the email address from the Connect panel.',
     },
     {
-      name: 'onPinnedChange',
-      type: '(pinned: boolean) => void',
-      description:
-        'Fired when the tray is pinned by tap/click or unpinned on dismiss.',
-    },
-    {
-      name: 'panelWidth',
+      name: 'closeDelayMs',
       type: 'number',
-      default: '264',
+      default: '120',
       description:
-        'Fallback tray width in pixels when an item omits `panelWidth`.',
+        'Delay in milliseconds before the dock collapses after pointer leave.',
     },
     {
       name: 'panelMaxHeight',
       type: 'number',
-      default: '260',
       description:
-        'Maximum tray content height in pixels before vertical scrolling.',
-    },
-    {
-      name: 'trayGap',
-      type: 'number',
-      default: '10',
-      description:
-        'Vertical gap in pixels between the dock pill bar and floating tray (covered by an invisible pointer bridge).',
-    },
-    {
-      name: 'exitGraceMs',
-      type: 'number',
-      default: '160',
-      description:
-        'Grace period in milliseconds before an unpinned tray dismisses on pointer leave.',
-    },
-    {
-      name: 'spring',
-      type: '{ stiffness?: number; damping?: number; mass?: number }',
-      default: '{ stiffness: 380, damping: 32, mass: 0.82 }',
-      description:
-        'Spring physics applied to tab pill expansion and tray dimension morphing.',
+        'Optional cap on panel content height in pixels for compact embedded containers.',
     },
     {
       name: 'surfaceColor',
       type: 'string',
       description:
-        'Optional hex surface color for the dock pill and tray; automatically computes contrasting foreground tones.',
+        'Optional custom hex background color for the dock shell; automatically adapts foreground and pill contrast.',
     },
     {
       name: 'accentColor',
       type: 'string',
       description:
-        'Optional hex background color for the active tab pill highlight with automatic ink contrast.',
+        'Optional custom hex accent color for active pulse dots, copy confirmation icon, and contribution bars.',
     },
     {
       name: 'aria-label',
       type: 'string',
-      default: "'Expanding dock'",
-      description: 'Accessible label for the underlying tablist.',
+      default: "'Quick dock'",
+      description: 'Accessible label for the dock tablist.',
     },
   ],
 };

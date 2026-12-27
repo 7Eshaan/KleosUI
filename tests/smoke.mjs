@@ -492,6 +492,185 @@ async function checkTiltCardColorCustomization(browser, errors) {
   console.log('PASS Tilt Card color customization, AI prompt sync, and playground reset');
 }
 
+async function checkPlaygroundRangeInputs(browser, errors) {
+  const { ctx, page } = await openContext(
+    browser,
+    { viewport: { width: 1440, height: 900 }, colorScheme: 'dark' },
+    errors,
+  );
+  try {
+    await gotoOk(page, '/components/scroll-reveal');
+    await waitForTheme(page, 'dark', 'scroll-reveal dark theme');
+
+    const progressSlider = page.locator('#sr-progress');
+    const bloomSlider = page.locator('#sr-bloom');
+    await bloomSlider.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(bloomSlider);
+
+    const normalizeHexColor = (raw) => {
+      const value = String(raw ?? '').trim().toLowerCase();
+      const shortHex = /^#([0-9a-f]{3})$/.exec(value);
+      if (shortHex) {
+        const [r, g, b] = shortHex[1];
+        return `#${r}${r}${g}${g}${b}${b}`;
+      }
+      const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(value);
+      if (rgb) {
+        return `#${rgb.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+      }
+      return value;
+    };
+
+    const inspectRange = async (loc) => {
+      const raw = await loc.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return {
+          value: Number(el.value),
+          appearance: style.appearance || style.webkitAppearance,
+          height: rect.height,
+          fillToken: style.getPropertyValue('--kleos-range-fill'),
+          trackToken: style.getPropertyValue('--kleos-range-track'),
+          progressVar: el.style.getPropertyValue('--kleos-range-progress').trim(),
+          stopVar: el.style.getPropertyValue('--kleos-range-stop').trim(),
+          outlineStyle: style.outlineStyle,
+          outlineWidth: parseFloat(style.outlineWidth) || 0,
+        };
+      });
+      return {
+        ...raw,
+        fillToken: normalizeHexColor(raw.fillToken),
+        trackToken: normalizeHexColor(raw.trackToken),
+      };
+    };
+
+    const sampleRangeTrackPixels = async (loc) => {
+      const b64 = (await loc.screenshot()).toString('base64');
+      return page.evaluate(async (encoded) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${encoded}`;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx2d = canvas.getContext('2d');
+        ctx2d.drawImage(img, 0, 0);
+        const y = Math.floor(img.height / 2);
+        const left = [...ctx2d.getImageData(Math.round(img.width * 0.25), y, 1, 1).data.slice(0, 3)];
+        const right = [...ctx2d.getImageData(Math.round(img.width * 0.75), y, 1, 1).data.slice(0, 3)];
+        return { left, right };
+      }, b64);
+    };
+
+    const bloomDark = await inspectRange(bloomSlider);
+    assert.equal(bloomDark.appearance, 'none', 'Playground range input must override native appearance');
+    assert(bloomDark.height >= 20, `Expected comfortable range hit target >= 20px, got ${bloomDark.height}px`);
+    assert.equal(bloomDark.fillToken, '#ffffff', `Dark range fill token mismatch: ${bloomDark.fillToken}`);
+    assert.equal(bloomDark.trackToken, '#404040', `Dark range empty track token mismatch: ${bloomDark.trackToken}`);
+    assert.equal(bloomDark.progressVar, '50.00%', `Initial #sr-bloom progress mismatch: ${bloomDark.progressVar}`);
+
+    const darkPixels = await sampleRangeTrackPixels(bloomSlider);
+    assert(
+      darkPixels.left[0] > 230 && darkPixels.left[1] > 230 && darkPixels.left[2] > 230,
+      `Dark filled track should render bright white, got rgb(${darkPixels.left.join(', ')})`,
+    );
+    assert(
+      darkPixels.right[0] < 95 && darkPixels.right[1] < 95 && darkPixels.right[2] < 95,
+      `Dark empty track should render subdued #404040 (not white), got rgb(${darkPixels.right.join(', ')})`,
+    );
+
+    const progressInitial = await inspectRange(progressSlider);
+    assert.equal(progressInitial.progressVar, '0.00%', `Initial #sr-progress progress mismatch: ${progressInitial.progressVar}`);
+    assert.equal(progressInitial.stopVar, '0%', `Initial #sr-progress stop should be 0% without bleed, got: ${progressInitial.stopVar}`);
+
+    // Keyboard interaction updates value, synced progress variable, and shows focus-visible outline
+    await bloomSlider.focus();
+    await page.keyboard.press('ArrowRight');
+    await waitUntil(async () => {
+      const next = await inspectRange(bloomSlider);
+      return next.value > bloomDark.value && parseFloat(next.progressVar) > 50;
+    }, 'range keyboard ArrowRight progress sync');
+    const bloomFocused = await inspectRange(bloomSlider);
+    assert(
+      bloomFocused.outlineStyle !== 'none' && bloomFocused.outlineWidth >= 2,
+      `Range input missing visible keyboard focus outline (${bloomFocused.outlineStyle} ${bloomFocused.outlineWidth}px)`,
+    );
+
+    // Programmatic update via scene button updates #sr-progress filled track
+    const scene03Btn = page
+      .getByRole('group', { name: 'Jump to scene' })
+      .getByRole('button', { name: '03', exact: true });
+    await centerInView(scene03Btn);
+    await scene03Btn.click();
+    await waitUntil(async () => {
+      const next = await inspectRange(progressSlider);
+      return next.value > 0.6 && parseFloat(next.progressVar) > 60;
+    }, 'programmatic scene jump range progress sync');
+
+    // Playground Reset restores range values and progress variables
+    const resetBtn = page.getByRole('button', { name: 'Reset playground', exact: true }).first();
+    await centerInView(resetBtn);
+    await resetBtn.click();
+    await waitUntil(async () => {
+      const [prog, bloom] = await Promise.all([
+        inspectRange(progressSlider),
+        inspectRange(bloomSlider),
+      ]);
+      return (
+        prog.value === 0 &&
+        prog.progressVar === '0.00%' &&
+        bloom.value === 0.5 &&
+        bloom.progressVar === '50.00%'
+      );
+    }, 'playground reset range progress sync');
+
+    // Light mode reverses filled/empty track polarity
+    const lightBtn = headerThemeButton(page, 'light');
+    await lightBtn.click();
+    await waitForTheme(page, 'light', 'scroll-reveal light theme');
+    await waitUntil(async () => {
+      const next = await inspectRange(bloomSlider);
+      return next.fillToken === '#0a0a0a' && next.trackToken === '#d4d4d4';
+    }, 'light mode range token reversal');
+    await centerInView(bloomSlider);
+    const lightPixels = await sampleRangeTrackPixels(bloomSlider);
+    assert(
+      lightPixels.left[0] < 35 && lightPixels.left[1] < 35 && lightPixels.left[2] < 35,
+      `Light filled track should render dark ink, got rgb(${lightPixels.left.join(', ')})`,
+    );
+    assert(
+      lightPixels.right[0] > 180 && lightPixels.right[0] < 235,
+      `Light empty track should render subdued gray, got rgb(${lightPixels.right.join(', ')})`,
+    );
+
+    // Compact gallery preview with native range input (perspective-grid) also gets styled & synced
+    await gotoOk(page, '/');
+    const pgStage = stage(page, 'perspective-grid');
+    await centerInView(pgStage);
+    const pgRange = pgStage.locator('input[type="range"]').first();
+    await pgRange.waitFor({ state: 'visible', timeout: 5000 });
+    const pgBefore = await inspectRange(pgRange);
+    assert.equal(pgBefore.appearance, 'none', 'Compact preview range input must override native appearance');
+    assert(pgBefore.height >= 20, `Compact range hit target should be >= 20px, got ${pgBefore.height}px`);
+    assert.equal(
+      pgBefore.progressVar,
+      `${(pgBefore.value * 100).toFixed(2)}%`,
+      `Compact perspective-grid range initial progress mismatch: ${pgBefore.progressVar} for value ${pgBefore.value}`,
+    );
+    await pgStage.getByRole('button', { name: /unfurl|fold 3d/i }).first().click();
+    await waitUntil(async () => {
+      const next = await inspectRange(pgRange);
+      return (
+        Math.abs(next.value - pgBefore.value) > 0.2 &&
+        next.progressVar === `${(next.value * 100).toFixed(2)}%`
+      );
+    }, 'compact preview programmatic Unfurl range progress sync');
+  } finally {
+    await ctx.close();
+  }
+  console.log('PASS playground & compact range input styling, contrast, keyboard, programmatic & reset sync');
+}
+
 async function checkReducedMotionAndMobile(browser, errors, tested) {
   const rm = await openContext(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, errors);
   await gotoOk(rm.page, '/');
@@ -569,6 +748,7 @@ try {
   await checkTheme(browser, errors);
   await checkLiquidTogglePlaygroundCopy(browser, errors);
   await checkTiltCardColorCustomization(browser, errors);
+  await checkPlaygroundRangeInputs(browser, errors);
   await checkReducedMotionAndMobile(browser, errors, tested);
   assert.equal(errors.length, 0, `Runtime/hydration errors detected:\n${errors.join('\n')}`);
   console.log('ALL SMOKE CHECKS PASSED');

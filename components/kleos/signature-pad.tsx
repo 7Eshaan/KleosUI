@@ -46,7 +46,7 @@ export interface SignaturePadProps {
   autoFoldDelay?: number;
   /** Corner radius of the signing slip in pixels. */
   radius?: number;
-  /** Baseline prompt text displayed when empty. */
+  /** Subtle bottom-left prompt text displayed when empty. */
   placeholder?: string;
   /** Confirmation text shown inside the folded pill. */
   signedLabel?: string;
@@ -909,7 +909,7 @@ export function SignaturePad({
                 {/* Drawing / Typing Surface */}
                 {typedMode ? (
                   <div
-                    className="relative flex w-full flex-col justify-end px-5 pb-6 pt-8"
+                    className="relative flex w-full flex-col justify-center px-5 py-6"
                     style={{ height: `${safeHeight - 38}px` }}
                   >
                     <label htmlFor={`${baseId}-typed`} className="sr-only">
@@ -933,7 +933,7 @@ export function SignaturePad({
                         }
                       }}
                       placeholder={placeholder}
-                      className="w-full border-b border-dashed border-black/[0.22] bg-transparent pb-1.5 text-center font-serif text-[28px] italic tracking-[-0.01em] outline-none placeholder:font-sans placeholder:text-[13px] placeholder:not-italic placeholder:text-neutral-500 focus:border-neutral-950 dark:border-white/[0.22] dark:placeholder:text-neutral-400 dark:focus:border-white"
+                      className="w-full border-0 bg-transparent text-center font-serif text-[28px] italic tracking-[-0.01em] outline-none placeholder:font-sans placeholder:text-[11px] placeholder:not-italic placeholder:text-neutral-500 dark:placeholder:text-neutral-400"
                       style={{
                         color: isAutoInk ? undefined : inkColor,
                       }}
@@ -967,13 +967,7 @@ export function SignaturePad({
                       WebkitTapHighlightColor: 'transparent',
                     }}
                   >
-                    {/* Understated ruled signing baseline */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-5 bottom-[28%] border-b border-black/[0.12] dark:border-white/[0.14]"
-                    />
-
-                    {/* Tiny pen nib & whisper-quiet Sign here prompt */}
+                    {/* Small bottom-left Sign here prompt */}
                     <motion.div
                       aria-hidden="true"
                       initial={false}
@@ -986,10 +980,10 @@ export function SignaturePad({
                           ? { duration: 0 }
                           : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
                       }
-                      className="pointer-events-none absolute bottom-[calc(28%+7px)] left-5 flex items-center gap-1.5 text-neutral-500 dark:text-neutral-400"
+                      className="pointer-events-none absolute bottom-[14px] left-[14px] flex items-center gap-1 text-neutral-600 dark:text-neutral-400"
                     >
-                      <FountainNibIcon className="h-3.5 w-3.5 shrink-0 opacity-85" />
-                      <span className="text-[12px] font-normal tracking-[0.01em]">
+                      <FountainNibIcon className="h-3 w-3 shrink-0" />
+                      <span className="text-[10.5px] leading-none font-normal tracking-[0.02em]">
                         {placeholder}
                       </span>
                     </motion.div>

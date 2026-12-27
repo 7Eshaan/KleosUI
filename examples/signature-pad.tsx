@@ -390,7 +390,7 @@ export const meta = {
       name: 'placeholder',
       type: 'string',
       default: "'Sign here'",
-      description: 'Understated baseline prompt shown before ink is added.',
+      description: 'Small bottom-left prompt shown before ink is added.',
     },
     {
       name: 'signedLabel',
