@@ -15,6 +15,7 @@ Write an original implementation. When an existing interaction inspires you, des
 3. Document dependencies, a runnable usage snippet, defaults, callbacks and accessibility behavior in the example's `meta` export. Mention any assets the consumer needs to supply.
 4. Register the example in the catalog and demo map. Regenerate the registry with `npm run generate`. Edit the original component when making changes so the demo and downloaded file stay in sync.
 5. Call `usePlaygroundCode` from `@/lib/playground` in the demo before any early returns. Pass `null` in compact mode and a complete TSX example in the playground. Build the example from the same values that drive the preview. Serialize editable strings safely and keep transient input such as signature strokes out of the snippet.
+6. Start with neutral colors in both themes. Use `ColorField` from `@/components/site/color-field` in the playground for each editable color. Label the part it changes, such as “Card background” or “Ink”. Include the chosen value in the copied example and keep the picker itself in the demo.
 
 ## Review before submitting
 

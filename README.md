@@ -8,7 +8,9 @@ KleosUI is a free collection of animated React components. Try a gesture, tune t
 
 The collection includes 21 components and 17 loader variants. Try scattering the dots in [Particles](https://kleosui.vercel.app/components/particles), drawing on the [Signature Pad](https://kleosui.vercel.app/components/signature-pad), or dragging the [Elastic Slider](https://kleosui.vercel.app/components/elastic-slider) past its limit.
 
-Each component page has a playground. Change a setting, then choose **Copy code** for a TSX example with those settings. **Source** contains the reusable implementation. The sun and moon button in the header switches between light and dark themes. The site follows your device until you choose a theme.
+Open a playground and click a color swatch or paste a hex value. Try changing the background and lettering on the [Tilt Card](https://kleosui.vercel.app/components/tilt-card). **Copy code** gives you a TSX example with your settings. **Copy AI prompt** includes the same example and installation steps. **Source** contains the reusable component.
+
+The sun and moon button in the header switches between light and dark themes. The site follows your device until you choose a theme.
 
 ## Quick Start
 
