@@ -267,13 +267,16 @@ export function ChromaticText({
     >
       <span className="sr-only">{accessibleText}</span>
 
-      <span aria-hidden="true" className="inline-flex flex-wrap items-baseline">
-        {prefix ? <span className="whitespace-pre">{prefix}</span> : null}
+      <span
+        aria-hidden="true"
+        className="inline-flex max-w-full flex-wrap items-baseline [justify-content:inherit]"
+      >
+        {prefix ? <span className="whitespace-break-spaces">{prefix}</span> : null}
 
         {sanitizedWords.length > 0 ? (
           <span
             className={cx(
-              'relative inline-grid items-baseline align-baseline',
+              'relative inline-grid max-w-full items-baseline justify-items-start align-baseline text-start',
               wordClassName,
             )}
           >
@@ -294,7 +297,7 @@ export function ChromaticText({
                     ? 'static'
                     : `${wordsKey}-${safeIndex}-${hasRevealed ? 'in' : 'wait'}`
                 }
-                className="relative col-start-1 row-start-1 inline-grid whitespace-pre"
+                className="relative col-start-1 row-start-1 inline-grid items-baseline justify-items-start text-start whitespace-pre"
                 initial={{ opacity: 1 }}
                 animate={{ opacity: 1 }}
                 exit={
@@ -437,7 +440,7 @@ export function ChromaticText({
           </span>
         ) : null}
 
-        {suffix ? <span className="whitespace-pre">{suffix}</span> : null}
+        {suffix ? <span className="whitespace-break-spaces">{suffix}</span> : null}
       </span>
     </Tag>
   );
