@@ -2,6 +2,8 @@
 
 import React, { useId, useMemo, useState } from 'react';
 import { RangeHistogramSlider } from '@/components/kleos/range-histogram-slider';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
 
 /**
@@ -35,6 +37,7 @@ const DEFAULTS = {
   minStepsBetweenThumbs: 1,
   snapToBins: false,
   showLabels: true,
+  accentColor: null as string | null,
   disabled: false,
 };
 
@@ -49,6 +52,7 @@ function buildPlaygroundCode(cfg: {
   minStepsBetweenThumbs: number;
   snapToBins: boolean;
   showLabels: boolean;
+  accentColor: string | null;
   disabled: boolean;
 }): string {
   const propsLines: string[] = [
@@ -60,6 +64,9 @@ function buildPlaygroundCode(cfg: {
     `        minStepsBetweenThumbs={${cfg.minStepsBetweenThumbs}}`,
   ];
 
+  if (cfg.accentColor !== null) {
+    propsLines.push(`        accentColor={${JSON.stringify(cfg.accentColor)}}`);
+  }
   if (cfg.snapToBins) {
     propsLines.push('        snapToBins');
   }
@@ -113,6 +120,7 @@ ${propsLines.join('\n')}
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted } = useTheme();
   const compactHeadingId = useId();
   const fullHeadingId = useId();
   const [compactRange, setCompactRange] = useState<[number, number]>([140, 340]);
@@ -127,6 +135,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   );
   const [snapToBins, setSnapToBins] = useState(DEFAULTS.snapToBins);
   const [showLabels, setShowLabels] = useState(DEFAULTS.showLabels);
+  const [customAccentColor, setCustomAccentColor] = useState<string | null>(
+    DEFAULTS.accentColor,
+  );
   const [disabled, setDisabled] = useState(DEFAULTS.disabled);
 
   const code = useMemo(
@@ -138,9 +149,19 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         minStepsBetweenThumbs,
         snapToBins,
         showLabels,
+        accentColor: customAccentColor,
         disabled,
       }),
-    [bins, disabled, minStepsBetweenThumbs, range, showLabels, snapToBins, step],
+    [
+      bins,
+      customAccentColor,
+      disabled,
+      minStepsBetweenThumbs,
+      range,
+      showLabels,
+      snapToBins,
+      step,
+    ],
   );
 
   usePlaygroundCode(compact ? null : code);
@@ -176,11 +197,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         <div className="mb-1 flex items-baseline justify-between gap-2 px-0.5">
           <span
             id={compactHeadingId}
-            className="text-[11.5px] font-medium tracking-[-0.01em] text-[#171715] dark:text-[#f5f4ef]"
+            className="text-[11.5px] font-medium tracking-[-0.01em] text-[var(--ink)]"
           >
             Nightly rate
           </span>
-          <span className="font-mono text-[10.5px] text-[#5c5b56] tabular-nums dark:text-[#b0b6ca]">
+          <span className="font-mono text-[10.5px] text-neutral-600 dark:text-neutral-400 tabular-nums">
             {compactMatches} stays
           </span>
         </div>
@@ -199,19 +220,21 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     );
   }
 
+  const resolvedDefaultAccent = mounted && theme === 'dark' ? '#ffffff' : '#0a0a0a';
+
   return (
     <div className="mx-auto flex w-full max-w-[540px] flex-col gap-5">
       {/* Live tactile histogram card */}
-      <div className="flex w-full flex-col rounded-2xl border border-[#171715]/[0.08] bg-[#fbfaf7] px-6 py-6 shadow-[0_1px_2px_rgba(23,23,21,0.04)] dark:border-white/[0.11] dark:bg-[#171b26] sm:px-7">
+      <div className="flex w-full flex-col rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] px-6 py-6 sm:px-7">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <div
               id={fullHeadingId}
-              className="text-[13.5px] font-medium tracking-[-0.015em] text-[#171715] dark:text-[#f5f4ef]"
+              className="text-[13.5px] font-medium tracking-[-0.015em] text-[var(--ink)]"
             >
               Nightly Rate
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-[#6c6b65] tabular-nums dark:text-[#a4aac0]">
+            <div className="mt-0.5 font-mono text-[11px] text-neutral-600 dark:text-neutral-400 tabular-nums">
               {stats.average !== null
                 ? `Avg $${stats.average} / night`
                 : 'No stays in range'}{' '}
@@ -220,9 +243,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#243df5]/20 bg-[#243df5]/[0.07] px-2.5 py-1 font-mono text-[11px] font-medium text-[#243df5] tabular-nums dark:border-[#7890ff]/30 dark:bg-[#3855ff]/18 dark:text-[#9cb0ff]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--panel)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--ink)] tabular-nums">
             <span>{stats.count}</span>
-            <span className="opacity-70">/ {stats.total} stays</span>
+            <span className="text-neutral-600 dark:text-neutral-400">/ {stats.total} stays</span>
           </div>
         </div>
 
@@ -235,6 +258,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           step={step}
           minStepsBetweenThumbs={minStepsBetweenThumbs}
           snapToBins={snapToBins}
+          accentColor={customAccentColor ?? undefined}
           height={96}
           showLabels={showLabels}
           disabled={disabled}
@@ -246,24 +270,32 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Live configuration controls */}
-      <div className="rounded-2xl border border-[#171715]/[0.08] bg-[#fbfaf7]/90 p-4 dark:border-white/[0.11] dark:bg-[#171b26]/90">
+      <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--panel)] p-4">
         <div className="mb-3.5 flex items-center justify-between">
-          <span className="font-mono text-[10.5px] font-medium tracking-[0.08em] text-[#5c5b56] uppercase dark:text-[#a6a49c]">
+          <span className="font-mono text-[10.5px] font-medium tracking-[0.08em] text-neutral-600 dark:text-neutral-400 uppercase">
             Controls
           </span>
-          <span className="font-mono text-[10.5px] text-[#6c6b65] dark:text-[#8f8d85]">
+          <span className="font-mono text-[10.5px] text-neutral-600 dark:text-neutral-400">
             Live code synced
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <ColorField
+              label="Histogram fill"
+              value={customAccentColor ?? resolvedDefaultAccent}
+              onChange={setCustomAccentColor}
+            />
+          </div>
+
           <div className="flex flex-col gap-1 sm:col-span-2">
             <label
               htmlFor="rhs-bins"
-              className="flex justify-between text-[12px] text-[#5c5b56] dark:text-[#a6a49c]"
+              className="flex justify-between text-[12px] text-neutral-600 dark:text-neutral-400"
             >
               <span>Histogram bins</span>
-              <span className="font-mono text-[11px] text-[#171715] tabular-nums dark:text-[#f5f4ef]">
+              <span className="font-mono text-[11px] text-[var(--ink)] tabular-nums">
                 {bins} columns
               </span>
             </label>
@@ -275,15 +307,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={2}
               value={bins}
               onChange={(e) => setBins(Number(e.target.value))}
-              className="accent-[#243df5]"
+              className="accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-[#5c5b56] dark:text-[#a6a49c]">
+            <span className="text-[12px] font-medium text-neutral-600 dark:text-neutral-400">
               Step size
             </span>
-            <div className="inline-flex rounded-[9px] border border-[#171715]/[0.09] bg-[#f3f1eb] p-0.5 dark:border-white/[0.11] dark:bg-[#222736]">
+            <div className="inline-flex rounded-[9px] border border-[var(--hairline)] bg-[var(--surface)] p-0.5">
               {[5, 10, 25].map((opt) => {
                 const active = step === opt;
                 return (
@@ -292,10 +324,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setStep(opt)}
-                    className={`flex-1 cursor-pointer rounded-[7px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] ${
+                    className={`flex-1 cursor-pointer rounded-[7px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] ${
                       active
-                        ? 'bg-[#171715] text-[#fbfaf7] dark:bg-[#f5f4ef] dark:text-[#171715]'
-                        : 'text-[#5c5b56] hover:text-[#171715] dark:text-[#a6a49c] dark:hover:text-[#f5f4ef]'
+                        ? 'bg-[var(--ink)] text-[var(--paper)]'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-[var(--ink)]'
                     }`}
                   >
                     ${opt}
@@ -306,10 +338,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-[#5c5b56] dark:text-[#a6a49c]">
+            <span className="text-[12px] font-medium text-neutral-600 dark:text-neutral-400">
               Min thumb gap (steps)
             </span>
-            <div className="inline-flex rounded-[9px] border border-[#171715]/[0.09] bg-[#f3f1eb] p-0.5 dark:border-white/[0.11] dark:bg-[#222736]">
+            <div className="inline-flex rounded-[9px] border border-[var(--hairline)] bg-[var(--surface)] p-0.5">
               {[0, 1, 2, 4].map((opt) => {
                 const active = minStepsBetweenThumbs === opt;
                 return (
@@ -318,10 +350,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setMinStepsBetweenThumbs(opt)}
-                    className={`flex-1 cursor-pointer rounded-[7px] px-2 py-1 font-mono text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] ${
+                    className={`flex-1 cursor-pointer rounded-[7px] px-2 py-1 font-mono text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] ${
                       active
-                        ? 'bg-[#171715] text-[#fbfaf7] dark:bg-[#f5f4ef] dark:text-[#171715]'
-                        : 'text-[#5c5b56] hover:text-[#171715] dark:text-[#a6a49c] dark:hover:text-[#f5f4ef]'
+                        ? 'bg-[var(--ink)] text-[var(--paper)]'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-[var(--ink)]'
                     }`}
                   >
                     {opt}
@@ -332,30 +364,30 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5 sm:col-span-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[#171715] dark:text-[#e6e4dc]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={snapToBins}
                 onChange={(e) => setSnapToBins(e.target.checked)}
-                className="accent-[#243df5]"
+                className="accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
               />
               Snap to bin edges
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[#171715] dark:text-[#e6e4dc]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={showLabels}
                 onChange={(e) => setShowLabels(e.target.checked)}
-                className="accent-[#243df5]"
+                className="accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
               />
               Axis labels
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[#171715] dark:text-[#e6e4dc]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={disabled}
                 onChange={(e) => setDisabled(e.target.checked)}
-                className="accent-[#243df5]"
+                className="accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
               />
               Disabled
             </label>
@@ -368,14 +400,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'Dual non-crossing range slider over a live histogram skyline with cobalt range clipping, vertical grab guides, and velocity-aware bin settling.',
+    'Dual non-crossing range slider over a live histogram skyline with monochrome range clipping, vertical grab guides, and velocity-aware bin settling.',
   dependencies: ['motion'],
   usage: buildPlaygroundCode(DEFAULTS),
   props: [
     {
       name: 'data',
       type: 'readonly number[]',
-      description: 'Raw numeric distribution binned into the histogram skyline (filters invalid/non-finite entries and includes max in the final bin).',
+      description:
+        'Raw numeric distribution binned into the histogram skyline (filters invalid/non-finite entries and includes max in the final bin).',
     },
     {
       name: 'value',
@@ -396,19 +429,22 @@ export const meta = {
     {
       name: 'onValueCommit',
       type: '(value: [number, number]) => void',
-      description: 'Called once when a pointer drag finishes or a keyboard step commits.',
+      description:
+        'Called once when a pointer drag finishes or a keyboard step commits.',
     },
     {
       name: 'min',
       type: 'number',
       default: 'inferred from data',
-      description: 'Optional lower bound override; defaults to the minimum finite value in data.',
+      description:
+        'Optional lower bound override; defaults to the minimum finite value in data.',
     },
     {
       name: 'max',
       type: 'number',
       default: 'inferred from data',
-      description: 'Optional upper bound override; defaults to the maximum finite value in data.',
+      description:
+        'Optional upper bound override; defaults to the maximum finite value in data.',
     },
     {
       name: 'bins',
@@ -420,42 +456,49 @@ export const meta = {
       name: 'step',
       type: 'number',
       default: '1',
-      description: 'Increment step for dragging and keyboard arrows (supports decimals).',
+      description:
+        'Increment step for dragging and keyboard arrows (supports decimals).',
     },
     {
       name: 'minStepsBetweenThumbs',
       type: 'number',
       default: '1',
-      description: 'Minimum separation between lower and upper thumbs in multiples of step (0 allows overlap).',
+      description:
+        'Minimum separation between lower and upper thumbs in multiples of step (0 allows overlap).',
     },
     {
       name: 'snapToBins',
       type: 'boolean',
       default: 'false',
-      description: 'Snaps thumbs and velocity-aware release settling to histogram bin edges.',
+      description:
+        'Snaps thumbs and velocity-aware release settling to histogram bin edges.',
     },
     {
       name: 'formatValue',
       type: '(value: number) => string',
       default: 'String',
-      description: 'Formats values for dynamic grab guides, axis labels, and aria-valuetext.',
+      description:
+        'Formats values for dynamic grab guides, axis labels, and aria-valuetext.',
     },
     {
       name: 'thumbLabels',
       type: 'readonly [string, string]',
       default: "['Minimum value', 'Maximum value']",
-      description: 'Accessible aria-label names for the lower and upper slider thumbs.',
+      description:
+        'Accessible aria-label names for the lower and upper slider thumbs.',
     },
     {
       name: 'ariaLabel',
       type: 'string',
       default: "'Range histogram slider'",
-      description: 'Accessible label for the outer slider group when ariaLabelledBy is not provided.',
+      description:
+        'Accessible label for the outer slider group when ariaLabelledBy is not provided.',
     },
     {
       name: 'ariaLabelledBy',
       type: 'string',
-      description: 'References an external heading or label element for the slider group.',
+      description:
+        'References an external heading or label element for the slider group.',
     },
     {
       name: 'name',
@@ -472,13 +515,22 @@ export const meta = {
       name: 'showLabels',
       type: 'boolean',
       default: 'true',
-      description: 'Displays finely spaced min, active range, and max axis labels beneath the rail.',
+      description:
+        'Displays finely spaced min, active range, and max axis labels beneath the rail.',
+    },
+    {
+      name: 'accentColor',
+      type: 'string',
+      default: 'adaptive monochrome',
+      description:
+        'Custom fill and accent color for active histogram bars, range rail, and guide lines. Adapts to light/dark monochrome when omitted and automatically contrasts the thumbs.',
     },
     {
       name: 'disabled',
       type: 'boolean',
       default: 'false',
-      description: 'Disables pointer, keyboard, and hidden form input interaction.',
+      description:
+        'Disables pointer, keyboard, and hidden form input interaction.',
     },
   ],
 };

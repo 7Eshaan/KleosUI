@@ -31,6 +31,8 @@ export interface CheckboxProps {
   description?: React.ReactNode;
   /** Visual size preset. */
   size?: CheckboxSize;
+  /** Custom fill color when checked or indeterminate. Defaults to adaptive monochrome. */
+  accentColor?: string;
   /** Error state styling. */
   invalid?: boolean;
   /** Accessible label when no visible label is provided. */
@@ -49,6 +51,48 @@ export interface CheckboxProps {
 
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
+}
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, n));
+}
+
+function getRelativeLuminance(color: string | undefined): number | null {
+  if (!color) return null;
+  const trimmed = color.trim();
+  let r: number;
+  let g: number;
+  let b: number;
+
+  if (trimmed.startsWith('#')) {
+    const hex = trimmed.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+      r = Number.parseInt(hex[0] + hex[0], 16);
+      g = Number.parseInt(hex[1] + hex[1], 16);
+      b = Number.parseInt(hex[2] + hex[2], 16);
+    } else if (hex.length === 6 || hex.length === 8) {
+      r = Number.parseInt(hex.slice(0, 2), 16);
+      g = Number.parseInt(hex.slice(2, 4), 16);
+      b = Number.parseInt(hex.slice(4, 6), 16);
+    } else {
+      return null;
+    }
+  } else {
+    const match = trimmed.match(
+      /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)/i,
+    );
+    if (!match) return null;
+    r = Number(match[1]);
+    g = Number(match[2]);
+    b = Number(match[3]);
+  }
+
+  if ([r, g, b].some((v) => Number.isNaN(v))) return null;
+  const toLinear = (c: number) => {
+    const s = clamp(c / 255, 0, 1);
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
 
 const BOX_SIZE: Record<CheckboxSize, string> = {
@@ -98,6 +142,7 @@ export function Checkbox({
   label,
   description,
   size = 'md',
+  accentColor,
   invalid = false,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
@@ -121,6 +166,13 @@ export function Checkbox({
   const isChecked = state === true;
   const isIndeterminate = state === 'indeterminate';
   const isActive = isChecked || isIndeterminate;
+
+  const hasCustomAccent = Boolean(accentColor?.trim());
+  const accentLuminance = hasCustomAccent
+    ? getRelativeLuminance(accentColor)
+    : null;
+  const customAccentIsLight =
+    accentLuminance !== null ? accentLuminance > 0.22 : false;
 
   // Keep native DOM indeterminate property synced
   useEffect(() => {
@@ -156,6 +208,21 @@ export function Checkbox({
     [description ? descriptionId : undefined, externalDescribedBy]
       .filter(Boolean)
       .join(' ') || undefined;
+
+  const customActiveStyle: React.CSSProperties | undefined =
+    isActive && hasCustomAccent
+      ? {
+          backgroundColor: accentColor,
+          borderColor: accentColor,
+          boxShadow:
+            accentLuminance !== null && accentLuminance > 0.78
+              ? 'inset 0 0 0 1px rgba(0, 0, 0, 0.2)'
+              : accentLuminance !== null && accentLuminance < 0.04
+                ? '0 0 0 1px rgba(255, 255, 255, 0.14)'
+                : undefined,
+          color: customAccentIsLight ? '#0A0A0A' : '#FFFFFF',
+        }
+      : undefined;
 
   const boxControl = (
     <span className="relative inline-flex shrink-0 items-center justify-center">
@@ -196,17 +263,20 @@ export function Checkbox({
               }
         }
         transition={{ type: 'spring', stiffness: 560, damping: 28 }}
+        style={customActiveStyle}
         className={cx(
           'relative inline-flex items-center justify-center border transition-colors duration-150',
-          'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#243df5]',
+          invalid &&
+            'outline-1 outline-dashed outline-offset-2 outline-neutral-950 dark:outline-white',
+          'peer-focus-visible:outline-2 peer-focus-visible:outline-solid peer-focus-visible:outline-offset-2 peer-focus-visible:outline-neutral-950 dark:peer-focus-visible:outline-white',
           BOX_SIZE[size],
           isActive
-            ? invalid
-              ? 'border-[#dc2626] bg-[#dc2626] text-white'
-              : 'border-[#243df5] bg-[#243df5] text-white shadow-[0_1px_4px_rgba(36,61,245,0.28)]'
+            ? hasCustomAccent
+              ? ''
+              : 'border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-neutral-950'
             : invalid
-              ? 'border-[#dc2626]/70 bg-white'
-              : 'border-[#171715]/24 bg-white peer-hover:border-[#243df5]/65',
+              ? 'border-neutral-950 bg-white dark:border-white dark:bg-neutral-950'
+              : 'border-neutral-300 bg-white peer-hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:peer-hover:border-neutral-300',
           disabled && 'opacity-45',
         )}
       >
@@ -303,7 +373,7 @@ export function Checkbox({
           <label
             htmlFor={inputId}
             className={cx(
-              'font-medium text-[#171715] select-none',
+              'font-medium text-neutral-950 select-none dark:text-neutral-50',
               LABEL_TEXT_SIZE[size],
               disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
             )}
@@ -315,7 +385,7 @@ export function Checkbox({
           <p
             id={descriptionId}
             className={cx(
-              'text-xs text-[#171715]/58',
+              'text-xs text-neutral-600 dark:text-neutral-400',
               disabled && 'opacity-50',
             )}
           >

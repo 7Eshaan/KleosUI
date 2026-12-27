@@ -56,6 +56,8 @@ export interface RangeHistogramSliderProps {
   height?: number;
   /** Displays subtle min/max range axis labels beneath the rail. */
   showLabels?: boolean;
+  /** Custom fill and accent color for active bars and rail. Defaults to adaptive monochrome. */
+  accentColor?: string;
   /** Disables pointer, keyboard, and form interaction. */
   disabled?: boolean;
   id?: string;
@@ -65,6 +67,49 @@ export interface RangeHistogramSliderProps {
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
+}
+
+function getRelativeLuminance(color: string | undefined): number | null {
+  if (!color) return null;
+  const trimmed = color.trim();
+  let r: number;
+  let g: number;
+  let b: number;
+
+  if (trimmed.startsWith('#')) {
+    const hex = trimmed.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+      r = Number.parseInt(hex[0] + hex[0], 16);
+      g = Number.parseInt(hex[1] + hex[1], 16);
+      b = Number.parseInt(hex[2] + hex[2], 16);
+    } else if (hex.length === 6 || hex.length === 8) {
+      r = Number.parseInt(hex.slice(0, 2), 16);
+      g = Number.parseInt(hex.slice(2, 4), 16);
+      b = Number.parseInt(hex.slice(4, 6), 16);
+    } else {
+      return null;
+    }
+  } else {
+    const match = trimmed.match(
+      /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)/i,
+    );
+    if (!match) return null;
+    r = Number(match[1]);
+    g = Number(match[2]);
+    b = Number(match[3]);
+  }
+
+  if ([r, g, b].some((v) => Number.isNaN(v))) return null;
+  const toLinear = (c: number) => {
+    const s = clamp(c / 255, 0, 1);
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function isLightColor(color: string | undefined): boolean | null {
+  const lum = getRelativeLuminance(color);
+  return lum === null ? null : lum > 0.22;
 }
 
 function countDecimals(n: number): number {
@@ -195,6 +240,7 @@ export function RangeHistogramSlider({
   name,
   height = 92,
   showLabels = true,
+  accentColor,
   disabled = false,
   id,
   className = '',
@@ -549,7 +595,7 @@ export function RangeHistogramSlider({
     };
   }, [stopAnim]);
 
-  // Clipped lit cobalt skyline and active rail geometry driven directly by MotionValues.
+  // Clipped active skyline and rail geometry driven directly by MotionValues.
   const skylineClipPath = useTransform([lowPctMV, highPctMV], (values: number[]) => {
     const lo = clamp(values[0] ?? 0, 0, 100);
     const hi = clamp(values[1] ?? 100, lo, 100);
@@ -1174,6 +1220,24 @@ export function RangeHistogramSlider({
 
   const showGuideLow = activeThumb === 0 || focusedThumb === 0;
   const showGuideHigh = activeThumb === 1 || focusedThumb === 1;
+  const hasCustomAccent = Boolean(accentColor?.trim());
+  const customAccentIsLight = isLightColor(accentColor);
+
+  const thumbShellClass = (isActiveThumb: boolean): string => {
+    if (hasCustomAccent) {
+      if (customAccentIsLight) {
+        return isActiveThumb
+          ? 'border-white/55 bg-gradient-to-b from-neutral-800 via-neutral-900 to-neutral-950 shadow-[0_6px_16px_-2px_rgba(0,0,0,0.45),0_2px_4px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.2)]'
+          : 'border-white/30 bg-gradient-to-b from-neutral-800 via-neutral-900 to-neutral-950 shadow-[0_3px_10px_-1px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.18)]';
+      }
+      return isActiveThumb
+        ? 'border-black/45 bg-gradient-to-b from-white via-neutral-50 to-neutral-200 shadow-[0_6px_14px_-2px_rgba(0,0,0,0.28),0_2px_4px_rgba(0,0,0,0.14),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
+        : 'border-black/20 bg-gradient-to-b from-white via-neutral-50 to-neutral-200 shadow-[0_3px_8px_-1px_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.12),inset_0_1.5px_1px_rgba(255,255,255,0.95)]';
+    }
+    return isActiveThumb
+      ? 'border-neutral-950/60 bg-gradient-to-b from-white via-neutral-50 to-neutral-200 shadow-[0_6px_14px_-2px_rgba(0,0,0,0.28),0_2px_4px_rgba(0,0,0,0.14),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-white/70 dark:from-neutral-800 dark:via-neutral-900 dark:to-neutral-950 dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.22)]'
+      : 'border-black/20 bg-gradient-to-b from-white via-neutral-50 to-neutral-200 shadow-[0_3px_8px_-1px_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.12),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-white/35 dark:from-neutral-800 dark:via-neutral-900 dark:to-neutral-950 dark:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.18)]';
+  };
 
   return (
     <div
@@ -1219,7 +1283,7 @@ export function RangeHistogramSlider({
           style={{ height: safeHeight }}
           className="relative w-full"
         >
-          {/* Base layer: soft warm neutral skyline outside selected range */}
+          {/* Base layer: neutral monochrome skyline outside selected range */}
           <div className="flex h-full w-full items-end gap-[2.5px]">
             {barHeights.map((ratio, idx) => (
               <div
@@ -1227,14 +1291,14 @@ export function RangeHistogramSlider({
                 style={{ height: `${(ratio * 100).toFixed(2)}%` }}
                 className={`flex-1 rounded-t-[3px] transition-[height] duration-300 ${
                   hasValidData
-                    ? 'bg-[#d8d4ca] dark:bg-[#555c70] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                    : 'bg-[#e2dfd6] dark:bg-[#4b5164]/90'
+                    ? 'bg-neutral-200 dark:bg-neutral-800'
+                    : 'bg-neutral-200/70 dark:bg-neutral-800/70'
                 }`}
               />
             ))}
           </div>
 
-          {/* Lit cobalt enamel skyline clipped precisely to both thumb handles */}
+          {/* Active skyline clipped precisely to both thumb handles */}
           <motion.div
             style={{ clipPath: skylineClipPath }}
             className="pointer-events-none absolute inset-0 flex h-full w-full items-end gap-[2.5px]"
@@ -1242,11 +1306,21 @@ export function RangeHistogramSlider({
             {barHeights.map((ratio, idx) => (
               <div
                 key={idx}
-                style={{ height: `${(ratio * 100).toFixed(2)}%` }}
+                style={{
+                  height: `${(ratio * 100).toFixed(2)}%`,
+                  ...(hasCustomAccent
+                    ? {
+                        backgroundColor: accentColor,
+                        opacity: hasValidData ? 1 : 0.45,
+                      }
+                    : undefined),
+                }}
                 className={`flex-1 rounded-t-[3px] transition-[height] duration-300 ${
-                  hasValidData
-                    ? 'bg-gradient-to-t from-[#243df5] via-[#3450ff] to-[#5874ff] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] dark:from-[#2b4bff] dark:via-[#4967ff] dark:to-[#8098ff] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.34)]'
-                    : 'bg-[#243df5]/45 dark:bg-[#5572ff]/60'
+                  hasCustomAccent
+                    ? ''
+                    : hasValidData
+                      ? 'bg-neutral-950 dark:bg-white'
+                      : 'bg-neutral-950/45 dark:bg-white/45'
                 }`}
               />
             ))}
@@ -1264,8 +1338,25 @@ export function RangeHistogramSlider({
                 transition={{ duration: reducedMotion ? 0 : 0.14 }}
                 className="pointer-events-none absolute inset-y-0 z-10 -translate-x-1/2"
               >
-                <div className="h-full w-px bg-gradient-to-t from-[#243df5]/85 via-[#243df5]/45 to-[#243df5]/10 dark:from-[#6d85ff]/90 dark:via-[#6d85ff]/45 dark:to-transparent" />
-                <div className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-[#171715] px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-[-0.01em] text-[#fbfaf7] tabular-nums shadow-sm dark:bg-[#f5f4ef] dark:text-[#171715]">
+                <div
+                  style={
+                    hasCustomAccent
+                      ? {
+                          backgroundColor: accentColor,
+                          maskImage:
+                            'linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.35) 55%, transparent)',
+                          WebkitMaskImage:
+                            'linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.35) 55%, transparent)',
+                        }
+                      : undefined
+                  }
+                  className={`h-full w-px ${
+                    hasCustomAccent
+                      ? ''
+                      : 'bg-gradient-to-t from-neutral-950/80 via-neutral-950/35 to-transparent dark:from-white/85 dark:via-white/35 dark:to-transparent'
+                  }`}
+                />
+                <div className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-[6px] bg-neutral-950 px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-[-0.01em] whitespace-nowrap text-white tabular-nums shadow-sm dark:bg-white dark:text-neutral-950">
                   {lowFormatted}
                 </div>
               </motion.div>
@@ -1284,8 +1375,25 @@ export function RangeHistogramSlider({
                 transition={{ duration: reducedMotion ? 0 : 0.14 }}
                 className="pointer-events-none absolute inset-y-0 z-10 -translate-x-1/2"
               >
-                <div className="h-full w-px bg-gradient-to-t from-[#243df5]/85 via-[#243df5]/45 to-[#243df5]/10 dark:from-[#6d85ff]/90 dark:via-[#6d85ff]/45 dark:to-transparent" />
-                <div className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-[#171715] px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-[-0.01em] text-[#fbfaf7] tabular-nums shadow-sm dark:bg-[#f5f4ef] dark:text-[#171715]">
+                <div
+                  style={
+                    hasCustomAccent
+                      ? {
+                          backgroundColor: accentColor,
+                          maskImage:
+                            'linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.35) 55%, transparent)',
+                          WebkitMaskImage:
+                            'linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.35) 55%, transparent)',
+                        }
+                      : undefined
+                  }
+                  className={`h-full w-px ${
+                    hasCustomAccent
+                      ? ''
+                      : 'bg-gradient-to-t from-neutral-950/80 via-neutral-950/35 to-transparent dark:from-white/85 dark:via-white/35 dark:to-transparent'
+                  }`}
+                />
+                <div className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-[6px] bg-neutral-950 px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-[-0.01em] whitespace-nowrap text-white tabular-nums shadow-sm dark:bg-white dark:text-neutral-950">
                   {highFormatted}
                 </div>
               </motion.div>
@@ -1293,14 +1401,22 @@ export function RangeHistogramSlider({
           </AnimatePresence>
         </div>
 
-        {/* Baseline rail & dual pearl thumbs */}
+        {/* Baseline rail & dual thumbs */}
         <div ref={railRef} className="relative mt-[3px] flex h-7 w-full items-center">
           {/* Recessed rail track */}
-          <div className="relative h-[6px] w-full overflow-hidden rounded-full bg-[#d8d4ca] shadow-[inset_0_1px_1.5px_rgba(23,23,21,0.14)] ring-1 ring-[#171715]/[0.07] dark:bg-[#51576a] dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.42)] dark:ring-white/[0.14]">
-            {/* Lit cobalt enamel active range segment */}
+          <div className="relative h-[6px] w-full overflow-hidden rounded-full bg-neutral-200 shadow-[inset_0_1px_1.5px_rgba(0,0,0,0.12)] ring-1 ring-black/[0.06] dark:bg-neutral-800 dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] dark:ring-white/[0.1]">
+            {/* Active range segment */}
             <motion.div
-              style={{ left: activeRailLeft, width: activeRailWidth }}
-              className="absolute inset-y-0 rounded-full bg-gradient-to-b from-[#3954ff] via-[#243df5] to-[#1a30d6] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.34)] dark:from-[#627dff] dark:via-[#4260ff] dark:to-[#2845f5]"
+              style={{
+                left: activeRailLeft,
+                width: activeRailWidth,
+                ...(hasCustomAccent
+                  ? { backgroundColor: accentColor }
+                  : undefined),
+              }}
+              className={`absolute inset-y-0 rounded-full ${
+                hasCustomAccent ? '' : 'bg-neutral-950 dark:bg-white'
+              }`}
             />
           </div>
 
@@ -1328,21 +1444,24 @@ export function RangeHistogramSlider({
                 setLastInteractedThumb(0);
               }}
               onBlur={() => setFocusedThumb((prev) => (prev === 0 ? null : prev))}
-              className={`pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf7] dark:focus-visible:ring-[#6d85ff] dark:focus-visible:ring-offset-[#171715] ${
+              className={`pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950 ${
                 disabled ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'
               }`}
             >
               <motion.span
                 style={{ scale: lowScale }}
-                className={`relative block h-[22px] w-[22px] rounded-full border transition-shadow duration-150 ${
-                  activeThumb === 0
-                    ? 'border-[#243df5]/55 bg-gradient-to-b from-white via-[#faf9f6] to-[#eae6dc] shadow-[0_6px_14px_-2px_rgba(23,23,21,0.28),0_2px_4px_rgba(36,61,245,0.2),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-[#6d85ff]/70 dark:from-[#ffffff] dark:via-[#f4f2ec] dark:to-[#dcd8ce] dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
-                    : 'border-[#171715]/18 bg-gradient-to-b from-white via-[#faf8f4] to-[#ece9e0] shadow-[0_3px_8px_-1px_rgba(23,23,21,0.22),0_1px_2px_rgba(23,23,21,0.12),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-white/25 dark:from-[#fcfbf8] dark:via-[#efede6] dark:to-[#d8d4ca] dark:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.58),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
-                }`}
+                className={`relative block h-[22px] w-[22px] rounded-full border transition-shadow duration-150 ${thumbShellClass(activeThumb === 0)}`}
               >
                 <span
                   aria-hidden="true"
-                  className="absolute left-1/2 top-1/2 h-[6px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#243df5]/80 dark:bg-[#243df5]"
+                  style={
+                    hasCustomAccent
+                      ? { backgroundColor: accentColor }
+                      : undefined
+                  }
+                  className={`absolute top-1/2 left-1/2 h-[6px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full ${
+                    hasCustomAccent ? '' : 'bg-neutral-950 dark:bg-white'
+                  }`}
                 />
               </motion.span>
             </div>
@@ -1372,21 +1491,24 @@ export function RangeHistogramSlider({
                 setLastInteractedThumb(1);
               }}
               onBlur={() => setFocusedThumb((prev) => (prev === 1 ? null : prev))}
-              className={`pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf7] dark:focus-visible:ring-[#6d85ff] dark:focus-visible:ring-offset-[#171715] ${
+              className={`pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950 ${
                 disabled ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'
               }`}
             >
               <motion.span
                 style={{ scale: highScale }}
-                className={`relative block h-[22px] w-[22px] rounded-full border transition-shadow duration-150 ${
-                  activeThumb === 1
-                    ? 'border-[#243df5]/55 bg-gradient-to-b from-white via-[#faf9f6] to-[#eae6dc] shadow-[0_6px_14px_-2px_rgba(23,23,21,0.28),0_2px_4px_rgba(36,61,245,0.2),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-[#6d85ff]/70 dark:from-[#ffffff] dark:via-[#f4f2ec] dark:to-[#dcd8ce] dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
-                    : 'border-[#171715]/18 bg-gradient-to-b from-white via-[#faf8f4] to-[#ece9e0] shadow-[0_3px_8px_-1px_rgba(23,23,21,0.22),0_1px_2px_rgba(23,23,21,0.12),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-white/25 dark:from-[#fcfbf8] dark:via-[#efede6] dark:to-[#d8d4ca] dark:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.58),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
-                }`}
+                className={`relative block h-[22px] w-[22px] rounded-full border transition-shadow duration-150 ${thumbShellClass(activeThumb === 1)}`}
               >
                 <span
                   aria-hidden="true"
-                  className="absolute left-1/2 top-1/2 h-[6px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#243df5]/80 dark:bg-[#243df5]"
+                  style={
+                    hasCustomAccent
+                      ? { backgroundColor: accentColor }
+                      : undefined
+                  }
+                  className={`absolute top-1/2 left-1/2 h-[6px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full ${
+                    hasCustomAccent ? '' : 'bg-neutral-950 dark:bg-white'
+                  }`}
                 />
               </motion.span>
             </div>
@@ -1398,10 +1520,10 @@ export function RangeHistogramSlider({
       {showLabels ? (
         <div
           aria-hidden="true"
-          className="mt-1.5 flex items-center justify-between font-mono text-[10.5px] tracking-[-0.01em] text-[#6c6b65] tabular-nums dark:text-[#a4aac0]"
+          className="mt-1.5 flex items-center justify-between font-mono text-[10.5px] tracking-[-0.01em] text-neutral-600 tabular-nums dark:text-neutral-400"
         >
           <span>{minAxisLabel}</span>
-          <span className="text-[#171715] dark:text-[#f5f4ef]">
+          <span className="text-neutral-950 dark:text-white">
             {lowFormatted} – {highFormatted}
           </span>
           <span>{maxAxisLabel}</span>

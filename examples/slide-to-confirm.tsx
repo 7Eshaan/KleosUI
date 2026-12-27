@@ -2,14 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import { SlideToConfirm } from '@/components/kleos/slide-to-confirm';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
-
-const FILL_PRESETS = [
-  { name: 'Cobalt', value: '#1D4ED8' },
-  { name: 'Emerald', value: '#059669' },
-  { name: 'Amber', value: '#D97706' },
-  { name: 'Slate', value: '#3F3F46' },
-] as const;
 
 const RADIUS_PRESETS = [
   { name: 'Pill', value: 9999 },
@@ -20,7 +15,7 @@ const RADIUS_PRESETS = [
 interface SlideConfig {
   label: string;
   confirmedLabel: string;
-  fillColor: string;
+  fillColor: string | null;
   radius: number;
   width: number;
   threshold: number;
@@ -32,7 +27,7 @@ interface SlideConfig {
 const DEFAULTS: SlideConfig = {
   label: 'Slide to confirm',
   confirmedLabel: 'Confirmed',
-  fillColor: '#1D4ED8',
+  fillColor: null,
   radius: 9999,
   width: 300,
   threshold: 0.78,
@@ -48,7 +43,7 @@ function buildUsageCode(config: SlideConfig): string {
     `      width={${config.width}}`,
   ];
 
-  if (config.fillColor !== DEFAULTS.fillColor) {
+  if (config.fillColor !== null) {
     propLines.push(`      fillColor={${JSON.stringify(config.fillColor)}}`);
   }
   if (config.radius !== DEFAULTS.radius) {
@@ -82,10 +77,13 @@ ${propLines.join('\n')}
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted } = useTheme();
   const [count, setCount] = useState(0);
   const [label, setLabel] = useState(DEFAULTS.label);
   const [confirmedLabel, setConfirmedLabel] = useState(DEFAULTS.confirmedLabel);
-  const [fillColor, setFillColor] = useState<string>(DEFAULTS.fillColor);
+  const [customFillColor, setCustomFillColor] = useState<string | null>(
+    DEFAULTS.fillColor,
+  );
   const [radius, setRadius] = useState(DEFAULTS.radius);
   const [width, setWidth] = useState(DEFAULTS.width);
   const [threshold, setThreshold] = useState(DEFAULTS.threshold);
@@ -100,7 +98,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         : buildUsageCode({
             label,
             confirmedLabel,
-            fillColor,
+            fillColor: customFillColor,
             radius,
             width,
             threshold,
@@ -111,8 +109,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     [
       compact,
       confirmedLabel,
+      customFillColor,
       disabled,
-      fillColor,
       label,
       radius,
       resetDelay,
@@ -138,13 +136,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     );
   }
 
+  const resolvedDefaultFill = mounted && theme === 'dark' ? '#ffffff' : '#0a0a0a';
+
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
-      <div className="flex min-h-[160px] w-full min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border border-black/[0.06] bg-[#F5F4F0] px-3 py-8 dark:border-white/[0.08] dark:bg-[#23252b] sm:px-6 sm:py-10">
+      <div className="flex min-h-[160px] w-full min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] px-3 py-8 sm:px-6 sm:py-10">
         <SlideToConfirm
           label={label}
           confirmedLabel={confirmedLabel}
-          fillColor={fillColor}
+          fillColor={customFillColor ?? undefined}
           radius={radius}
           width={width}
           threshold={threshold}
@@ -153,74 +153,47 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           disabled={disabled}
           onConfirm={() => setCount((c) => c + 1)}
         />
-        <span className="font-mono text-[11px] tabular-nums text-[var(--ink-muted)]">
+        <span className="font-mono text-[11px] text-neutral-600 dark:text-neutral-400 tabular-nums">
           Confirmations: {count}
         </span>
       </div>
 
       <div className="rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+          <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-600 dark:text-neutral-400 uppercase">
             Parameters
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs text-[var(--ink-muted)]">Prompt label</span>
+            <span className="text-xs text-neutral-600 dark:text-neutral-400">Prompt label</span>
             <input
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--cobalt)] focus:ring-2 focus:ring-[var(--cobalt)]/25"
+              className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--ink)] focus:ring-2 focus:ring-[var(--ink)]/20"
             />
           </label>
 
           <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs text-[var(--ink-muted)]">
+            <span className="text-xs text-neutral-600 dark:text-neutral-400">
               Confirmed label
             </span>
             <input
               type="text"
               value={confirmedLabel}
               onChange={(e) => setConfirmedLabel(e.target.value)}
-              className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--cobalt)] focus:ring-2 focus:ring-[var(--cobalt)]/25"
+              className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--ink)] focus:ring-2 focus:ring-[var(--ink)]/20"
             />
           </label>
 
-          <div
-            role="group"
-            aria-labelledby="stc-fill-label"
-            className="flex min-w-0 flex-col gap-1.5"
-          >
-            <span id="stc-fill-label" className="text-xs text-[var(--ink-muted)]">
-              Drag fill
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {FILL_PRESETS.map((preset) => {
-                const active = fillColor === preset.value;
-                return (
-                  <button
-                    key={preset.name}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setFillColor(preset.value)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
-                      active
-                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                        : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 shrink-0 rounded-full border border-black/15 dark:border-white/25"
-                      style={{ backgroundColor: preset.value }}
-                    />
-                    {preset.name}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="flex min-w-0 flex-col justify-end">
+            <ColorField
+              label="Fill color"
+              value={customFillColor ?? resolvedDefaultFill}
+              onChange={setCustomFillColor}
+            />
           </div>
 
           <div
@@ -228,7 +201,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             aria-labelledby="stc-radius-label"
             className="flex min-w-0 flex-col gap-1.5"
           >
-            <span id="stc-radius-label" className="text-xs text-[var(--ink-muted)]">
+            <span id="stc-radius-label" className="text-xs text-neutral-600 dark:text-neutral-400">
               Corner geometry
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -240,10 +213,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setRadius(opt.value)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                       active
-                        ? 'border-transparent bg-[var(--primary)] text-white'
-                        : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                        : 'border-[var(--hairline)] bg-[var(--surface)] text-neutral-600 dark:text-neutral-400 hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                     }`}
                   >
                     {opt.name}
@@ -256,10 +229,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="stc-width"
-              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
+              className="flex items-center justify-between gap-2 text-xs text-neutral-600 dark:text-neutral-400"
             >
               <span>Track width</span>
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
+              <span className="shrink-0 font-mono text-[11px] text-[var(--ink)] tabular-nums">
                 {width}px
               </span>
             </label>
@@ -271,17 +244,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={10}
               value={width}
               onChange={(e) => setWidth(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
           <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="stc-threshold"
-              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
+              className="flex items-center justify-between gap-2 text-xs text-neutral-600 dark:text-neutral-400"
             >
               <span>Confirm threshold</span>
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
+              <span className="shrink-0 font-mono text-[11px] text-[var(--ink)] tabular-nums">
                 {Math.round(threshold * 100)}%
               </span>
             </label>
@@ -293,17 +266,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.01}
               value={threshold}
               onChange={(e) => setThreshold(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
           <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="stc-speed"
-              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
+              className="flex items-center justify-between gap-2 text-xs text-neutral-600 dark:text-neutral-400"
             >
               <span>Speed</span>
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
+              <span className="shrink-0 font-mono text-[11px] text-[var(--ink)] tabular-nums">
                 {speed.toFixed(1)}x
               </span>
             </label>
@@ -315,17 +288,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.1}
               value={speed}
               onChange={(e) => setSpeed(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
           <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="stc-reset"
-              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
+              className="flex items-center justify-between gap-2 text-xs text-neutral-600 dark:text-neutral-400"
             >
               <span>Reset delay</span>
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
+              <span className="shrink-0 font-mono text-[11px] text-[var(--ink)] tabular-nums">
                 {(resetDelay / 1000).toFixed(1)}s
               </span>
             </label>
@@ -337,7 +310,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={200}
               value={resetDelay}
               onChange={(e) => setResetDelay(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
@@ -347,7 +320,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={disabled}
                 onChange={(e) => setDisabled(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+                className="h-3.5 w-3.5 cursor-pointer accent-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
               />
               Disabled
             </label>
@@ -410,30 +383,32 @@ export const meta = {
       name: 'confirmedLabel',
       type: 'string',
       default: "'Confirmed'",
-      description: 'Success label displayed beside the drawn checkmark.',
+      description: 'Confirmation label displayed beside the drawn checkmark.',
     },
     {
       name: 'fillColor',
       type: 'string',
-      default: "'#1D4ED8'",
-      description: 'Progress fill color swept behind the grip during drag.',
+      default: 'adaptive monochrome',
+      description:
+        'Progress fill color swept behind the grip during drag. Adapts to light/dark monochrome when omitted and automatically contrasts the grip.',
     },
     {
       name: 'successColor',
       type: 'string',
-      default: "'#059669'",
-      description: 'Full-track emerald confirmation color.',
+      default: 'fillColor or adaptive monochrome',
+      description:
+        'Full-track confirmation color. Inherits fillColor or adaptive monochrome when omitted and automatically contrasts the checkmark and label.',
     },
     {
       name: 'trackColor',
       type: 'string',
-      default: "'#14161B'",
+      default: 'adaptive monochrome',
       description: 'Background color of the recessed pill track.',
     },
     {
       name: 'strokeColor',
       type: 'string',
-      default: "'rgba(255, 255, 255, 0.09)'",
+      default: 'adaptive monochrome',
       description: 'Outer hairline border color of the track.',
     },
     {

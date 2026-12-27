@@ -72,6 +72,8 @@ export interface ElasticSliderProps {
   showValue?: boolean | 'always' | 'dragging';
   /** Elastic rubber physics configuration. */
   physics?: ElasticSliderPhysics;
+  /** Custom fill and accent color (e.g. '#0a0a0a'). Defaults to adaptive monochrome. */
+  accentColor?: string;
   /** Disables pointer, keyboard, and form interaction. */
   disabled?: boolean;
   /** Hidden input name for native HTML form submission. */
@@ -89,6 +91,49 @@ export interface ElasticSliderProps {
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
+}
+
+function getRelativeLuminance(color: string | undefined): number | null {
+  if (!color) return null;
+  const trimmed = color.trim();
+  let r: number;
+  let g: number;
+  let b: number;
+
+  if (trimmed.startsWith('#')) {
+    const hex = trimmed.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+      r = Number.parseInt(hex[0] + hex[0], 16);
+      g = Number.parseInt(hex[1] + hex[1], 16);
+      b = Number.parseInt(hex[2] + hex[2], 16);
+    } else if (hex.length === 6 || hex.length === 8) {
+      r = Number.parseInt(hex.slice(0, 2), 16);
+      g = Number.parseInt(hex.slice(2, 4), 16);
+      b = Number.parseInt(hex.slice(4, 6), 16);
+    } else {
+      return null;
+    }
+  } else {
+    const match = trimmed.match(
+      /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)/i,
+    );
+    if (!match) return null;
+    r = Number(match[1]);
+    g = Number(match[2]);
+    b = Number(match[3]);
+  }
+
+  if ([r, g, b].some((v) => Number.isNaN(v))) return null;
+  const toLinear = (c: number) => {
+    const s = clamp(c / 255, 0, 1);
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function isLightColor(color: string | undefined): boolean | null {
+  const lum = getRelativeLuminance(color);
+  return lum === null ? null : lum > 0.22;
 }
 
 function countDecimals(n: number): number {
@@ -208,6 +253,7 @@ export function ElasticSlider({
   formatValue = DEFAULT_FORMAT,
   showValue = true,
   physics,
+  accentColor,
   disabled = false,
   name,
   ariaLabel = 'Slider',
@@ -908,6 +954,8 @@ export function ElasticSlider({
     (showValue === 'dragging' && (isDragging || isFocused));
 
   const hasMarkLabels = normalizedMarks.some((m) => Boolean(m.label));
+  const hasCustomAccent = Boolean(accentColor?.trim());
+  const customAccentIsLight = isLightColor(accentColor);
 
   return (
     <div
@@ -936,7 +984,7 @@ export function ElasticSlider({
           <motion.span
             aria-hidden="true"
             style={{ x: leftIconX, scale: leftIconScale }}
-            className="flex shrink-0 items-center justify-center text-[#5c5b56] transition-colors dark:text-[#b2b8cc]"
+            className="flex shrink-0 items-center justify-center text-neutral-600 transition-colors dark:text-neutral-400"
           >
             {leftIcon}
           </motion.span>
@@ -964,12 +1012,21 @@ export function ElasticSlider({
               scaleX: railScaleX,
               scaleY: railScaleY,
             }}
-            className="relative h-[8px] w-full overflow-hidden rounded-full bg-[#dcd8ce] shadow-[inset_0_1px_2px_rgba(23,23,21,0.14)] ring-1 ring-[#171715]/[0.07] dark:bg-[#51576a] dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.42)] dark:ring-white/[0.14]"
+            className="relative h-[8px] w-full overflow-hidden rounded-full bg-neutral-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)] ring-1 ring-black/[0.06] dark:bg-neutral-800 dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] dark:ring-white/[0.1]"
           >
-            {/* Lit cobalt enamel active fill */}
+            {/* Active rail fill */}
             <motion.div
-              style={{ width: fillWidth }}
-              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-b from-[#3954ff] via-[#243df5] to-[#1a30d6] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.34)] dark:from-[#5c77ff] dark:via-[#3d5aff] dark:to-[#2945f5]"
+              style={{
+                width: fillWidth,
+                ...(hasCustomAccent
+                  ? { backgroundColor: accentColor }
+                  : undefined),
+              }}
+              className={`absolute inset-y-0 left-0 rounded-full ${
+                hasCustomAccent
+                  ? ''
+                  : 'bg-neutral-950 dark:bg-white'
+              }`}
             />
 
             {/* Detent dots embedded along the rail */}
@@ -979,11 +1036,22 @@ export function ElasticSlider({
                 <span
                   key={mark.value}
                   aria-hidden="true"
-                  style={{ left: `${mark.ratio * 100}%` }}
+                  style={{
+                    left: `${mark.ratio * 100}%`,
+                    ...(active && hasCustomAccent
+                      ? {
+                          backgroundColor: customAccentIsLight
+                            ? 'rgba(10, 10, 10, 0.72)'
+                            : 'rgba(255, 255, 255, 0.88)',
+                        }
+                      : undefined),
+                  }}
                   className={`pointer-events-none absolute top-1/2 h-[4px] w-[4px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-150 ${
                     active
-                      ? 'bg-white/85 dark:bg-white/95'
-                      : 'bg-[#171715]/30 dark:bg-white/55'
+                      ? hasCustomAccent
+                        ? ''
+                        : 'bg-white/85 dark:bg-neutral-950/75'
+                      : 'bg-neutral-950/28 dark:bg-white/35'
                   }`}
                 />
               );
@@ -1002,17 +1070,24 @@ export function ElasticSlider({
                       ? clamp((pulsingMark.value - safeMin) / span, 0, 1) * 100
                       : 0
                   }%`,
+                  ...(hasCustomAccent
+                    ? { borderColor: accentColor }
+                    : undefined),
                 }}
                 initial={{ opacity: 0.72, scale: 0.45 }}
                 animate={{ opacity: 0, scale: 2.3 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-[#243df5] dark:border-[#667eff]"
+                className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] ${
+                  hasCustomAccent
+                    ? ''
+                    : 'border-neutral-950 dark:border-white'
+                }`}
               />
             ) : null}
           </AnimatePresence>
 
-          {/* Thumb anchor layer (follows stretched edge without distorting pearl geometry) */}
+          {/* Thumb anchor layer (follows stretched edge without distorting thumb geometry) */}
           <motion.div
             style={{ left: thumbLeft, x: overflowMV }}
             className="pointer-events-none absolute top-1/2 z-20 -translate-x-1/2 -translate-y-1/2"
@@ -1046,9 +1121,9 @@ export function ElasticSlider({
                   }}
                   className="pointer-events-none absolute bottom-[calc(100%+9px)] left-1/2 -translate-x-1/2 whitespace-nowrap"
                 >
-                  <div className="relative rounded-[8px] border border-[#171715]/10 bg-[#171715] px-2 py-0.5 font-mono text-[11px] font-medium tracking-[-0.01em] text-[#fbfaf7] tabular-nums shadow-[0_6px_14px_-4px_rgba(23,23,21,0.32)] dark:border-white/15 dark:bg-[#f5f4ef] dark:text-[#171715] dark:shadow-[0_6px_16px_-4px_rgba(0,0,0,0.6)]">
+                  <div className="relative rounded-[8px] border border-black/10 bg-neutral-950 px-2 py-0.5 font-mono text-[11px] font-medium tracking-[-0.01em] text-white tabular-nums shadow-[0_6px_14px_-4px_rgba(0,0,0,0.3)] dark:border-white/15 dark:bg-white dark:text-neutral-950 dark:shadow-[0_6px_16px_-4px_rgba(0,0,0,0.6)]">
                     {formattedValue}
-                    <span className="absolute -bottom-[3px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 bg-[#171715] dark:bg-[#f5f4ef]" />
+                    <span className="absolute -bottom-[3px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 bg-neutral-950 dark:bg-white" />
                   </div>
                 </motion.div>
               ) : null}
@@ -1072,24 +1147,37 @@ export function ElasticSlider({
               onKeyDown={handleKeyDown}
               onFocus={() => setIsFocused(true)}
               onBlur={() => setIsFocused(false)}
-              className="pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf7] dark:focus-visible:ring-[#667eff] dark:focus-visible:ring-offset-[#171715]"
+              className="pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950"
             >
-              {/* Pearl dimensional thumb */}
+              {/* Tactile neutral thumb contrasting against the fill */}
               <motion.span
                 style={{ scale: thumbScale }}
                 className={`relative block h-[22px] w-[22px] rounded-full border transition-shadow duration-150 ${
-                  isDragging
-                    ? 'border-[#243df5]/55 bg-gradient-to-b from-white via-[#faf9f6] to-[#eae6dc] shadow-[0_6px_16px_-2px_rgba(23,23,21,0.28),0_2px_4px_rgba(36,61,245,0.18),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-[#667eff]/70 dark:from-[#ffffff] dark:via-[#f4f2ec] dark:to-[#dcd8ce] dark:shadow-[0_6px_18px_-2px_rgba(0,0,0,0.65),0_0_0_2px_rgba(82,109,255,0.22),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
-                    : 'border-[#171715]/18 bg-gradient-to-b from-white via-[#faf8f4] to-[#ece9e0] shadow-[0_3px_8px_-1px_rgba(23,23,21,0.2),0_1px_2px_rgba(23,23,21,0.12),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-white/25 dark:from-[#fcfbf8] dark:via-[#efede6] dark:to-[#d8d4ca] dark:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.58),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
+                  hasCustomAccent
+                    ? customAccentIsLight
+                      ? isDragging
+                        ? 'border-white/55 bg-gradient-to-b from-neutral-800 via-neutral-900 to-neutral-950 shadow-[0_6px_16px_-2px_rgba(0,0,0,0.45),0_2px_4px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.2)]'
+                        : 'border-white/30 bg-gradient-to-b from-neutral-800 via-neutral-900 to-neutral-950 shadow-[0_3px_10px_-1px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.18)]'
+                      : isDragging
+                        ? 'border-black/45 bg-gradient-to-b from-white via-neutral-50 to-neutral-200 shadow-[0_6px_16px_-2px_rgba(0,0,0,0.28),0_2px_4px_rgba(0,0,0,0.14),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
+                        : 'border-black/20 bg-gradient-to-b from-white via-neutral-50 to-neutral-200 shadow-[0_3px_8px_-1px_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.12),inset_0_1.5px_1px_rgba(255,255,255,0.95)]'
+                    : isDragging
+                      ? 'border-neutral-950/60 bg-gradient-to-b from-white via-neutral-50 to-neutral-200 shadow-[0_6px_16px_-2px_rgba(0,0,0,0.28),0_2px_4px_rgba(0,0,0,0.14),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-white/70 dark:from-neutral-800 dark:via-neutral-900 dark:to-neutral-950 dark:shadow-[0_6px_18px_-2px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.22)]'
+                      : 'border-black/20 bg-gradient-to-b from-white via-neutral-50 to-neutral-200 shadow-[0_3px_8px_-1px_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.12),inset_0_1.5px_1px_rgba(255,255,255,0.95)] dark:border-white/35 dark:from-neutral-800 dark:via-neutral-900 dark:to-neutral-950 dark:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.18)]'
                 }`}
               >
-                {/* Precision cobalt enamel core */}
+                {/* Precision center indicator dot */}
                 <span
                   aria-hidden="true"
-                  className={`absolute left-1/2 top-1/2 h-[6px] w-[6px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-150 ${
-                    isDragging
-                      ? 'bg-[#243df5] shadow-[0_0_6px_rgba(36,61,245,0.5)] dark:bg-[#3652ff]'
-                      : 'bg-[#243df5]/75 dark:bg-[#243df5]'
+                  style={
+                    hasCustomAccent
+                      ? { backgroundColor: accentColor }
+                      : undefined
+                  }
+                  className={`absolute top-1/2 left-1/2 h-[6px] w-[6px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-150 ${
+                    hasCustomAccent
+                      ? ''
+                      : 'bg-neutral-950 dark:bg-white'
                   }`}
                 />
               </motion.span>
@@ -1119,8 +1207,8 @@ export function ElasticSlider({
                     style={{ left: `${mark.ratio * 100}%` }}
                     className={`pointer-events-auto absolute top-0 ${edgeAlign} rounded px-1 py-0.5 font-mono text-[10.5px] leading-none tracking-[-0.01em] tabular-nums transition-colors ${
                       isAtMark
-                        ? 'font-semibold text-[#243df5] dark:text-[#849bff]'
-                        : 'text-[#6c6b65] hover:text-[#171715] dark:text-[#a8aec4] dark:hover:text-[#f5f4ef]'
+                        ? 'font-semibold text-neutral-950 dark:text-white'
+                        : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
                     } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                   >
                     {mark.label}
@@ -1135,7 +1223,7 @@ export function ElasticSlider({
           <motion.span
             aria-hidden="true"
             style={{ x: rightIconX, scale: rightIconScale }}
-            className="flex shrink-0 items-center justify-center text-[#5c5b56] transition-colors dark:text-[#b2b8cc]"
+            className="flex shrink-0 items-center justify-center text-neutral-600 transition-colors dark:text-neutral-400"
           >
             {rightIcon}
           </motion.span>

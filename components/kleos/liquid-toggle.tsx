@@ -24,9 +24,9 @@ export interface LiquidToggleProps {
   stretch?: number;
   /** Perimeter bevel stroke width in pixels. */
   stroke?: number;
-  /** Active track enamel color (hex or rgb). */
+  /** Active track fill color (hex or rgb). Defaults to adaptive monochrome. */
   color?: string;
-  /** Inactive track enamel color. */
+  /** Inactive track fill color (hex or rgb). Defaults to adaptive monochrome. */
   offColor?: string;
   /** Track width in pixels. */
   width?: number;
@@ -48,6 +48,49 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
 
+function getRelativeLuminance(color: string | undefined): number | null {
+  if (!color) return null;
+  const trimmed = color.trim();
+  let r: number;
+  let g: number;
+  let b: number;
+
+  if (trimmed.startsWith('#')) {
+    const hex = trimmed.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+      r = Number.parseInt(hex[0] + hex[0], 16);
+      g = Number.parseInt(hex[1] + hex[1], 16);
+      b = Number.parseInt(hex[2] + hex[2], 16);
+    } else if (hex.length === 6 || hex.length === 8) {
+      r = Number.parseInt(hex.slice(0, 2), 16);
+      g = Number.parseInt(hex.slice(2, 4), 16);
+      b = Number.parseInt(hex.slice(4, 6), 16);
+    } else {
+      return null;
+    }
+  } else {
+    const match = trimmed.match(
+      /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)/i,
+    );
+    if (!match) return null;
+    r = Number(match[1]);
+    g = Number(match[2]);
+    b = Number(match[3]);
+  }
+
+  if ([r, g, b].some((v) => Number.isNaN(v))) return null;
+  const toLinear = (c: number) => {
+    const s = clamp(c / 255, 0, 1);
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function isLightColor(color: string | undefined): boolean | null {
+  const lum = getRelativeLuminance(color);
+  return lum === null ? null : lum > 0.22;
+}
+
 export function LiquidToggle({
   checked,
   defaultChecked = false,
@@ -56,8 +99,8 @@ export function LiquidToggle({
   speed = 1,
   stretch = 0.68,
   stroke = 1.5,
-  color = '#1D4FFF',
-  offColor = '#C8D2E6',
+  color,
+  offColor,
   width = 100,
   height = 54,
   label = 'Toggle setting',
@@ -203,12 +246,22 @@ export function LiquidToggle({
       : clamp(((values[0] ?? 0) + (values[1] ?? 0)) * 0.5, 0, 1),
   );
 
-  const trackBg = useTransform(visualProgress, [0, 1], [offColor, color]);
-  const onGlyphOpacity = useTransform(visualProgress, [0.15, 0.75], [0, 0.78]);
+  const onGlyphOpacity = useTransform(visualProgress, [0.15, 0.75], [0, 0.85]);
   const onGlyphX = useTransform(visualProgress, [0, 1], [-4, 0]);
-  const offGlyphOpacity = useTransform(visualProgress, [0.25, 0.85], [0.45, 0]);
+  const offGlyphOpacity = useTransform(visualProgress, [0.25, 0.85], [0.55, 0]);
   const offGlyphX = useTransform(visualProgress, [0, 1], [0, 4]);
-  const pearlTintOpacity = useTransform(visualProgress, [0, 1], [0.06, 0.34]);
+
+  const hasCustomColor = Boolean(color?.trim());
+  const hasCustomOffColor = Boolean(offColor?.trim());
+  const customActiveIsLight = isLightColor(color);
+  const customOffIsLight = isLightColor(offColor);
+
+  const darkThumbOverlayOpacity = useTransform(visualProgress, (p: number) => {
+    if (hasCustomColor) {
+      return customActiveIsLight ? p : 0;
+    }
+    return p;
+  });
 
   const dragStateRef = useRef<{
     pointerId: number;
@@ -343,12 +396,16 @@ export function LiquidToggle({
   const glyphLineHeight = Math.max(9, Math.round(safeHeight * 0.24));
   const glyphCircleSize = Math.max(9, Math.round(safeHeight * 0.24));
 
+  const showDarkThumbOverlay = hasCustomColor ? Boolean(customActiveIsLight) : true;
+
   return (
     <div className={`inline-flex items-center gap-3 select-none ${className}`}>
       {showLabels ? (
         <span
           className={`text-xs font-medium tracking-[0.02em] transition-colors ${
-            !isChecked ? 'text-neutral-900' : 'text-neutral-400'
+            !isChecked
+              ? 'text-neutral-950 dark:text-white'
+              : 'text-neutral-600 dark:text-neutral-400'
           }`}
         >
           {offLabel}
@@ -369,7 +426,7 @@ export function LiquidToggle({
         onPointerCancel={handlePointerCancel}
         onLostPointerCapture={handleLostPointerCapture}
         onClick={handleClick}
-        className={`relative inline-flex shrink-0 items-center rounded-full p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-3 focus-visible:ring-offset-[#FAF9F6] ${
+        className={`relative inline-flex shrink-0 items-center rounded-full p-0 outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950 ${
           disabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer'
         }`}
         style={{
@@ -379,26 +436,38 @@ export function LiquidToggle({
           WebkitTapHighlightColor: 'transparent',
         }}
       >
-        {/* Recessed Tactile Enamel Track */}
-        <motion.span
+        {/* Recessed Tactile Track */}
+        <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+          className={`pointer-events-none absolute inset-0 overflow-hidden rounded-full ${
+            hasCustomOffColor ? '' : 'bg-neutral-200 dark:bg-neutral-800'
+          }`}
           style={{
-            backgroundColor: trackBg,
+            ...(hasCustomOffColor ? { backgroundColor: offColor } : undefined),
             boxShadow: `
-              inset 0 2.5px 6px rgba(8, 17, 52, 0.34),
-              inset 0 1px 2px rgba(8, 17, 52, 0.26),
-              inset 0 -1.5px 2px rgba(255, 255, 255, 0.28),
-              0 1px 0 rgba(255, 255, 255, 0.85),
-              0 8px 20px -8px rgba(29, 79, 255, 0.32)
+              inset 0 2px 5px rgba(0, 0, 0, 0.16),
+              inset 0 1px 1.5px rgba(0, 0, 0, 0.12),
+              inset 0 -1px 1px rgba(255, 255, 255, 0.16)
             `,
           }}
         >
+          {/* Active Track Fill Layer */}
+          <motion.span
+            className={`absolute inset-0 rounded-full ${
+              hasCustomColor ? '' : 'bg-neutral-950 dark:bg-white'
+            }`}
+            style={{
+              opacity: visualProgress,
+              ...(hasCustomColor ? { backgroundColor: color } : undefined),
+            }}
+          />
+
+          {/* Subtle Neutral Specular Depth */}
           <span
             className="absolute inset-0 rounded-full"
             style={{
               background:
-                'linear-gradient(180deg, rgba(6, 15, 48, 0.18) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.22) 100%)',
+                'linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.1) 100%)',
             }}
           />
 
@@ -406,39 +475,57 @@ export function LiquidToggle({
             <span
               className="absolute inset-0 rounded-full"
               style={{
-                boxShadow: `inset 0 0 0 ${safeStroke}px rgba(255, 255, 255, 0.28)`,
+                boxShadow: `inset 0 0 0 ${safeStroke}px rgba(128, 128, 128, 0.24)`,
               }}
             />
           ) : null}
 
+          {/* Active State Glyph (|) */}
           <motion.span
-            className="absolute top-1/2 -translate-y-1/2 rounded-full"
+            className={`absolute top-1/2 -translate-y-1/2 rounded-full ${
+              hasCustomColor ? '' : 'bg-white/90 dark:bg-neutral-950/85'
+            }`}
             style={{
               left: `${Math.round(safeWidth * 0.21)}px`,
               width: '2px',
               height: `${glyphLineHeight}px`,
               opacity: onGlyphOpacity,
               x: onGlyphX,
-              backgroundColor: 'rgba(255, 255, 255, 0.92)',
-              boxShadow: '0 1px 2px rgba(8, 22, 74, 0.35)',
+              ...(hasCustomColor
+                ? {
+                    backgroundColor: customActiveIsLight
+                      ? 'rgba(10, 10, 10, 0.85)'
+                      : 'rgba(255, 255, 255, 0.92)',
+                  }
+                : undefined),
             }}
           />
 
+          {/* Inactive State Glyph (O) */}
           <motion.span
-            className="absolute top-1/2 -translate-y-1/2 rounded-full"
+            className={`absolute top-1/2 -translate-y-1/2 rounded-full border-2 ${
+              hasCustomOffColor
+                ? ''
+                : 'border-neutral-600/65 dark:border-neutral-400/70'
+            }`}
             style={{
               right: `${Math.round(safeWidth * 0.18)}px`,
               width: `${glyphCircleSize}px`,
               height: `${glyphCircleSize}px`,
               opacity: offGlyphOpacity,
               x: offGlyphX,
-              border: '2px solid rgba(30, 41, 59, 0.42)',
-              boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.5)',
+              ...(hasCustomOffColor
+                ? {
+                    borderColor: customOffIsLight
+                      ? 'rgba(10, 10, 10, 0.45)'
+                      : 'rgba(255, 255, 255, 0.65)',
+                  }
+                : undefined),
             }}
           />
-        </motion.span>
+        </span>
 
-        {/* Glistening Pearl Raised Thumb */}
+        {/* Raised Liquid Thumb */}
         <span
           aria-hidden="true"
           className="pointer-events-none relative block"
@@ -449,7 +536,7 @@ export function LiquidToggle({
           }}
         >
           <motion.span
-            className="absolute top-0 left-0 block rounded-full"
+            className="absolute top-0 left-0 block overflow-hidden rounded-full"
             style={{
               x: thumbX,
               width: thumbW,
@@ -457,27 +544,36 @@ export function LiquidToggle({
               scaleY: thumbScaleY,
               transformOrigin: 'center center',
               background:
-                'radial-gradient(125% 125% at 32% 18%, #FFFFFF 0%, #F7F9FD 52%, #E3E9F5 100%)',
+                'radial-gradient(125% 125% at 32% 18%, #FFFFFF 0%, #FAFAFA 58%, #ECECEC 100%)',
               boxShadow: `
-                0 3px 8px rgba(9, 20, 56, 0.28),
-                0 1px 2px rgba(9, 20, 56, 0.22),
-                inset 0 2px 3px rgba(255, 255, 255, 0.98),
-                inset 0 -2px 4px rgba(148, 163, 184, 0.36)
+                0 2px 7px rgba(0, 0, 0, 0.24),
+                0 1px 2px rgba(0, 0, 0, 0.16),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+                inset 0 -1.5px 3px rgba(0, 0, 0, 0.08)
               `,
             }}
           >
+            {/* Light-fill contrasting obsidian thumb overlay */}
+            {showDarkThumbOverlay ? (
+              <motion.span
+                className={`absolute inset-0 rounded-full ${
+                  hasCustomColor ? 'block' : 'hidden dark:block'
+                }`}
+                style={{
+                  opacity: darkThumbOverlayOpacity,
+                  background:
+                    'radial-gradient(125% 125% at 32% 18%, #262626 0%, #121212 58%, #0A0A0A 100%)',
+                  boxShadow:
+                    'inset 0 1px 1.5px rgba(255, 255, 255, 0.22), inset 0 -1.5px 3px rgba(0, 0, 0, 0.5)',
+                }}
+              />
+            ) : null}
+
             <span
-              className="absolute inset-x-[18%] top-[7%] h-[34%] rounded-full"
+              className="absolute inset-x-[18%] top-[7%] h-[30%] rounded-full"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 100%)',
-              }}
-            />
-            <motion.span
-              className="absolute inset-x-[14%] bottom-[6%] h-[28%] rounded-full blur-[2px]"
-              style={{
-                opacity: pearlTintOpacity,
-                backgroundColor: color,
+                  'linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 100%)',
               }}
             />
           </motion.span>
@@ -487,7 +583,9 @@ export function LiquidToggle({
       {showLabels ? (
         <span
           className={`text-xs font-medium tracking-[0.02em] transition-colors ${
-            isChecked ? 'text-neutral-900' : 'text-neutral-400'
+            isChecked
+              ? 'text-neutral-950 dark:text-white'
+              : 'text-neutral-600 dark:text-neutral-400'
           }`}
         >
           {onLabel}

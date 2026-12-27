@@ -34,13 +34,13 @@ export interface SlideToConfirmProps {
   label?: string;
   /** Status text shown once confirmed. */
   confirmedLabel?: string;
-  /** Fill color swept behind the grip while sliding. */
+  /** Fill color swept behind the grip while sliding. Defaults to adaptive monochrome. */
   fillColor?: string;
-  /** Full-track emerald color applied upon confirmation. */
+  /** Full-track confirmation color. Defaults to fillColor or adaptive monochrome. */
   successColor?: string;
-  /** Dark recessed track base color. */
+  /** Recessed track base color. Defaults to adaptive monochrome. */
   trackColor?: string;
-  /** Track border stroke color. */
+  /** Track border stroke color. Defaults to adaptive monochrome hairline. */
   strokeColor?: string;
   /** Track border stroke thickness in pixels. */
   strokeWidth?: number;
@@ -62,6 +62,49 @@ export interface SlideToConfirmProps {
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
+}
+
+function getRelativeLuminance(color: string | undefined): number | null {
+  if (!color) return null;
+  const trimmed = color.trim();
+  let r: number;
+  let g: number;
+  let b: number;
+
+  if (trimmed.startsWith('#')) {
+    const hex = trimmed.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+      r = Number.parseInt(hex[0] + hex[0], 16);
+      g = Number.parseInt(hex[1] + hex[1], 16);
+      b = Number.parseInt(hex[2] + hex[2], 16);
+    } else if (hex.length === 6 || hex.length === 8) {
+      r = Number.parseInt(hex.slice(0, 2), 16);
+      g = Number.parseInt(hex.slice(2, 4), 16);
+      b = Number.parseInt(hex.slice(4, 6), 16);
+    } else {
+      return null;
+    }
+  } else {
+    const match = trimmed.match(
+      /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)/i,
+    );
+    if (!match) return null;
+    r = Number(match[1]);
+    g = Number(match[2]);
+    b = Number(match[3]);
+  }
+
+  if ([r, g, b].some((v) => Number.isNaN(v))) return null;
+  const toLinear = (c: number) => {
+    const s = clamp(c / 255, 0, 1);
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function isLightColor(color: string | undefined): boolean | null {
+  const lum = getRelativeLuminance(color);
+  return lum === null ? null : lum > 0.22;
 }
 
 function subscribeReducedMotion(cb: () => void): () => void {
@@ -95,10 +138,10 @@ export function SlideToConfirm({
   disabled = false,
   label = 'Slide to confirm',
   confirmedLabel = 'Confirmed',
-  fillColor = '#1D4ED8',
-  successColor = '#059669',
-  trackColor = '#14161B',
-  strokeColor = 'rgba(255, 255, 255, 0.09)',
+  fillColor,
+  successColor,
+  trackColor,
+  strokeColor,
   strokeWidth = 1,
   width = 280,
   height = 54,
@@ -166,9 +209,10 @@ export function SlideToConfirm({
     (values: number[]) =>
       pad + clamp(values[0] ?? 0, 0, 1) * (values[1] ?? 0) + thumbSize,
   );
-  const fillOpacity = useTransform(progress, [0, 0.04, 1], [0, 0.92, 1]);
+  const fillOpacity = useTransform(progress, [0, 0.04, 1], [0, 0.96, 1]);
   const promptOpacity = useTransform(progress, [0, 0.42], [1, 0]);
   const chevronOpacity = useTransform(progress, [0, 0.65, 0.85], [0.55, 0.85, 0]);
+  const darkThumbInvertOpacity = useTransform(progress, [0, 0.06], [0, 1]);
 
   const pointerRef = useRef<{
     id: number;
@@ -385,44 +429,69 @@ export function SlideToConfirm({
   const resolvedWidth =
     typeof width === 'number' ? `${clamp(width, 180, 640)}px` : width;
 
+  const hasCustomFill = Boolean(fillColor?.trim());
+  const resolvedSuccessColor = successColor?.trim() || (hasCustomFill ? fillColor : undefined);
+  const hasCustomSuccess = Boolean(resolvedSuccessColor);
+  const hasCustomTrack = Boolean(trackColor?.trim());
+  const hasCustomStroke = Boolean(strokeColor?.trim());
+
+  const customFillIsLight = isLightColor(fillColor);
+  const customSuccessIsLight = isLightColor(resolvedSuccessColor);
+  const customTrackIsLight = isLightColor(trackColor);
+
+  const showDarkThumbOnFill = hasCustomFill ? Boolean(customFillIsLight) : true;
+
   return (
     <div
       ref={trackRef}
-      className={`relative overflow-hidden select-none ${
-        disabled ? 'opacity-55' : ''
-      } ${className}`}
+      className={`relative overflow-hidden border select-none ${
+        hasCustomTrack ? '' : 'bg-neutral-100 dark:bg-neutral-900'
+      } ${
+        hasCustomStroke ? '' : 'border-black/10 dark:border-white/12'
+      } ${disabled ? 'opacity-55' : ''} ${className}`}
       style={{
         width: resolvedWidth,
         maxWidth: '100%',
         height: `${safeHeight}px`,
         borderRadius: `${safeRadius}px`,
-        backgroundColor: trackColor,
-        boxShadow: `
-          inset 0 2px 6px rgba(0, 0, 0, 0.58),
-          inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-          0 1px 0 rgba(255, 255, 255, 0.7)
-        `,
-        border: `${safeStroke}px solid ${strokeColor}`,
+        borderWidth: `${safeStroke}px`,
+        ...(hasCustomTrack ? { backgroundColor: trackColor } : undefined),
+        ...(hasCustomStroke ? { borderColor: strokeColor } : undefined),
+        boxShadow:
+          'inset 0 1.5px 4px rgba(0, 0, 0, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.06)',
         touchAction: 'pan-y',
       }}
     >
       {/* Dynamic Drag Fill */}
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0"
+        className={`pointer-events-none absolute inset-y-0 left-0 ${
+          isConfirmed
+            ? hasCustomSuccess
+              ? ''
+              : 'bg-neutral-950 dark:bg-white'
+            : hasCustomFill
+              ? ''
+              : 'bg-neutral-950 dark:bg-white'
+        }`}
         style={{
           width: isConfirmed ? '100%' : fillWidth,
           opacity: isConfirmed ? 1 : fillOpacity,
           borderRadius: `${safeRadius}px`,
-          backgroundColor: isConfirmed ? successColor : fillColor,
+          ...(isConfirmed
+            ? hasCustomSuccess
+              ? { backgroundColor: resolvedSuccessColor }
+              : undefined
+            : hasCustomFill
+              ? { backgroundColor: fillColor }
+              : undefined),
           transition: prefersReducedMotion
             ? 'none'
             : 'background-color 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-          boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.22)',
         }}
       />
 
-      {/* Emerald Success Bloom Layer */}
+      {/* Confirmation Bloom Layer */}
       <motion.div
         aria-hidden="true"
         initial={false}
@@ -432,12 +501,14 @@ export function SlideToConfirm({
             ? { duration: 0 }
             : { duration: 0.32 / safeSpeed, ease: [0.22, 1, 0.36, 1] }
         }
-        className="pointer-events-none absolute inset-0"
+        className={`pointer-events-none absolute inset-0 ${
+          hasCustomSuccess ? '' : 'bg-neutral-950 dark:bg-white'
+        }`}
         style={{
           borderRadius: `${safeRadius}px`,
-          backgroundColor: successColor,
-          boxShadow:
-            'inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 -2px 6px rgba(0, 0, 0, 0.18)',
+          ...(hasCustomSuccess
+            ? { backgroundColor: resolvedSuccessColor }
+            : undefined),
         }}
       />
 
@@ -448,28 +519,69 @@ export function SlideToConfirm({
           className="pointer-events-none absolute inset-0 flex items-center justify-center pr-6 pl-12"
           style={{ opacity: promptOpacity }}
         >
-          <span className="relative truncate text-[13px] font-medium tracking-[0.015em] text-white/55">
+          <span
+            className={`relative truncate text-[13px] font-medium tracking-[0.015em] ${
+              hasCustomTrack
+                ? customTrackIsLight
+                  ? 'text-neutral-950/70'
+                  : 'text-white/70'
+                : 'text-neutral-600 dark:text-neutral-400'
+            }`}
+          >
             {label}
             {!prefersReducedMotion && !disabled ? (
-              <motion.span
-                aria-hidden="true"
-                initial={{ backgroundPositionX: '180%' }}
-                animate={{ backgroundPositionX: '-80%' }}
-                transition={{
-                  repeat: Infinity,
-                  repeatDelay: 0.9,
-                  duration: 2.1 / safeSpeed,
-                  ease: 'easeInOut',
-                }}
-                className="pointer-events-none absolute inset-0 bg-clip-text text-transparent motion-reduce:hidden"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(105deg, transparent 25%, rgba(255,255,255,0.92) 50%, transparent 75%)',
-                  backgroundSize: '220% 100%',
-                }}
-              >
-                {label}
-              </motion.span>
+              <>
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ backgroundPositionX: '180%' }}
+                  animate={{ backgroundPositionX: '-80%' }}
+                  transition={{
+                    repeat: Infinity,
+                    repeatDelay: 0.9,
+                    duration: 2.1 / safeSpeed,
+                    ease: 'easeInOut',
+                  }}
+                  className={`pointer-events-none absolute inset-0 bg-clip-text text-transparent motion-reduce:hidden ${
+                    hasCustomTrack
+                      ? customTrackIsLight
+                        ? 'block'
+                        : 'hidden'
+                      : 'block dark:hidden'
+                  }`}
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(105deg, transparent 25%, rgba(10,10,10,0.92) 50%, transparent 75%)',
+                    backgroundSize: '220% 100%',
+                  }}
+                >
+                  {label}
+                </motion.span>
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ backgroundPositionX: '180%' }}
+                  animate={{ backgroundPositionX: '-80%' }}
+                  transition={{
+                    repeat: Infinity,
+                    repeatDelay: 0.9,
+                    duration: 2.1 / safeSpeed,
+                    ease: 'easeInOut',
+                  }}
+                  className={`pointer-events-none absolute inset-0 bg-clip-text text-transparent motion-reduce:hidden ${
+                    hasCustomTrack
+                      ? customTrackIsLight
+                        ? 'hidden'
+                        : 'block'
+                      : 'hidden dark:block'
+                  }`}
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(105deg, transparent 25%, rgba(255,255,255,0.94) 50%, transparent 75%)',
+                    backgroundSize: '220% 100%',
+                  }}
+                >
+                  {label}
+                </motion.span>
+              </>
             ) : null}
           </span>
         </motion.div>
@@ -479,7 +591,13 @@ export function SlideToConfirm({
       {!isConfirmed ? (
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-4 flex -translate-y-1/2 items-center -space-x-2 text-white"
+          className={`pointer-events-none absolute top-1/2 right-4 flex -translate-y-1/2 items-center -space-x-2 ${
+            hasCustomTrack
+              ? customTrackIsLight
+                ? 'text-neutral-950'
+                : 'text-white'
+              : 'text-neutral-950 dark:text-white'
+          }`}
           style={{ opacity: chevronOpacity }}
         >
           {[0, 1, 2].map((idx) => (
@@ -524,7 +642,13 @@ export function SlideToConfirm({
                 ? { duration: 0 }
                 : { duration: 0.26 / safeSpeed, ease: [0.22, 1, 0.36, 1] }
             }
-            className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-white"
+            className={`pointer-events-none absolute inset-0 flex items-center justify-center gap-2 ${
+              hasCustomSuccess
+                ? customSuccessIsLight
+                  ? 'text-neutral-950'
+                  : 'text-white'
+                : 'text-white dark:text-neutral-950'
+            }`}
           >
             <svg
               width="18"
@@ -592,7 +716,7 @@ export function SlideToConfirm({
             ? { duration: 0 }
             : { duration: 0.22 / safeSpeed, ease: [0.22, 1, 0.36, 1] }
         }
-        className={`absolute top-1 left-1 flex items-center justify-center border-0 p-0 text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-1 focus-visible:ring-offset-[#14161B] ${
+        className={`absolute top-1 left-1 flex items-center justify-center overflow-hidden border border-black/12 p-0 text-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-1 focus-visible:ring-offset-neutral-100 dark:border-white/15 dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-900 ${
           disabled || isConfirmed
             ? 'cursor-default'
             : isDragging
@@ -605,19 +729,41 @@ export function SlideToConfirm({
           height: `${thumbSize}px`,
           borderRadius: `${effectiveThumbRadius}px`,
           background:
-            'linear-gradient(180deg, #FFFFFF 0%, #F1F3F8 58%, #E2E6EF 100%)',
+            'linear-gradient(180deg, #FFFFFF 0%, #F7F7F7 60%, #EDEDED 100%)',
           boxShadow: `
-            0 3px 10px rgba(0, 0, 0, 0.42),
-            0 1px 2px rgba(0, 0, 0, 0.28),
-            inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-            inset 0 -1.5px 2px rgba(15, 23, 42, 0.12)
+            0 2px 8px rgba(0, 0, 0, 0.18),
+            0 1px 2px rgba(0, 0, 0, 0.12),
+            inset 0 1px 0 rgba(255, 255, 255, 0.95)
           `,
           touchAction: 'none',
           pointerEvents: isConfirmed ? 'none' : 'auto',
           WebkitTapHighlightColor: 'transparent',
         }}
       >
-        <ArrowRight aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} />
+        <ArrowRight
+          aria-hidden="true"
+          className="h-[18px] w-[18px]"
+          strokeWidth={2.2}
+        />
+
+        {/* Contrasting obsidian grip overlay when sweeping across a light fill */}
+        {showDarkThumbOnFill ? (
+          <motion.span
+            aria-hidden="true"
+            style={{
+              opacity: darkThumbInvertOpacity,
+              borderRadius: `${effectiveThumbRadius}px`,
+              background:
+                'linear-gradient(180deg, #262626 0%, #141414 60%, #0A0A0A 100%)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+            }}
+            className={`pointer-events-none absolute inset-0 items-center justify-center text-white ${
+              hasCustomFill ? 'flex' : 'hidden dark:flex'
+            }`}
+          >
+            <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.2} />
+          </motion.span>
+        ) : null}
       </motion.button>
     </div>
   );
