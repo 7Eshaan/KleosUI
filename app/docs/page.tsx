@@ -112,16 +112,16 @@ export default async function DocsPage() {
           className="hidden lg:block lg:w-[210px] lg:shrink-0"
         >
           <div className="sticky top-[102px]">
-            <h2 className="mb-3 font-mono text-[10.5px] uppercase tracking-[0.09em] text-[#63625d]">
+            <h2 className="mb-3 font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
               On this page
             </h2>
             <nav>
-              <ul className="space-y-1 border-l border-[#171715]/[0.09]">
+              <ul className="space-y-1 border-l border-ink/[0.09]">
                 {TOC.map((item) => (
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="-ml-px block border-l border-transparent py-1.5 pl-3.5 text-[13.5px] text-[#5c5b56] transition-colors hover:border-[#243df5] hover:text-[#171715]"
+                      className="-ml-px block border-l border-transparent py-1.5 pl-3.5 text-[13.5px] text-ink-muted transition-colors hover:border-cobalt hover:text-ink"
                     >
                       {item.label}
                     </a>
@@ -130,17 +130,17 @@ export default async function DocsPage() {
               </ul>
             </nav>
 
-            <div className="mt-8 border-t border-[#171715]/[0.08] pt-5">
-              <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.09em] text-[#63625d]">
+            <div className="mt-8 border-t border-ink/[0.08] pt-5">
+              <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
                 Endpoints
               </p>
-              <ul className="space-y-1 font-mono text-[12px] text-[#5c5b56]">
+              <ul className="space-y-1 font-mono text-[12px] text-ink-muted">
                 <li>
                   <a
                     href="/llms.txt"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 py-1 hover:text-[#243df5]"
+                    className="inline-flex items-center gap-1 py-1 transition-colors hover:text-cobalt"
                   >
                     <span>/llms.txt</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -151,7 +151,7 @@ export default async function DocsPage() {
                     href="/registry.json"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 py-1 hover:text-[#243df5]"
+                    className="inline-flex items-center gap-1 py-1 transition-colors hover:text-cobalt"
                   >
                     <span>/registry.json</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -165,15 +165,15 @@ export default async function DocsPage() {
         {/* Main editorial documentation content */}
         <article className="min-w-0 max-w-[780px] flex-1">
           {/* Header */}
-          <header className="border-b border-[#171715]/[0.09] pb-8">
-            <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-[#243df5]">
+          <header className="border-b border-ink/[0.09] pb-8">
+            <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-cobalt">
               Documentation
             </p>
-            <h1 className="mt-2.5 font-serif text-[clamp(44px,6.5vw,68px)] font-normal leading-[0.94] tracking-[-0.025em] text-[#171715]">
+            <h1 className="mt-2.5 font-serif text-[clamp(44px,6.5vw,68px)] font-normal leading-[0.94] tracking-[-0.025em] text-ink">
               Built to copy,{" "}
-              <span className="italic text-[#243df5]">built to own.</span>
+              <span className="italic text-cobalt">built to own.</span>
             </h1>
-            <p className="mt-4 max-w-[58ch] text-[16.5px] leading-[1.6] text-[#575651]">
+            <p className="mt-4 max-w-[58ch] text-[16.5px] leading-[1.6] text-ink-muted">
               KleosUI is an open-source collection of {CATALOG.length}{" "}
               standalone React motion components. There is no opaque runtime
               package to lock you in — install any component straight into your
@@ -189,7 +189,7 @@ export default async function DocsPage() {
                 <a
                   key={item.id}
                   href={`#${item.id}`}
-                  className="rounded-full border border-[#171715]/[0.11] bg-[#f6f5f0] px-3 py-1 text-[12.5px] font-medium text-[#4a4944] transition-colors hover:border-[#171715]/30 hover:text-[#171715]"
+                  className="rounded-full border border-ink/[0.11] bg-surface px-3 py-1 text-[12.5px] font-medium text-ink/80 transition-colors hover:border-ink/30 hover:text-ink"
                 >
                   {item.label}
                 </a>
@@ -201,21 +201,21 @@ export default async function DocsPage() {
           <section
             id="quick-start"
             aria-labelledby="quick-start-heading"
-            className="scroll-mt-[96px] py-10 border-b border-[#171715]/[0.08]"
+            className="scroll-mt-[96px] border-b border-ink/[0.08] py-10"
           >
             <h2
               id="quick-start-heading"
-              className="text-[23px] font-semibold tracking-[-0.025em] text-[#171715]"
+              className="text-[23px] font-semibold tracking-[-0.025em] text-ink"
             >
               Quick Start
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.65] text-[#575651]">
+            <p className="mt-3 text-[15px] leading-[1.65] text-ink-muted">
               Add any component directly with the{" "}
-              <code className="rounded bg-[#171715]/[0.05] px-1.5 py-0.5 font-mono text-[13px] text-[#171715]">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-ink">
                 shadcn
               </code>{" "}
               CLI. It writes the standalone component to{" "}
-              <code className="rounded bg-[#171715]/[0.05] px-1.5 py-0.5 font-mono text-[13px] text-[#171715]">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-ink">
                 components/kleos/&#123;slug&#125;.tsx
               </code>{" "}
               and installs only the npm packages that component uses.
@@ -225,16 +225,25 @@ export default async function DocsPage() {
               <DocsCliQuickstart />
             </div>
 
-            <p className="mt-4 text-[14.5px] leading-[1.65] text-[#575651]">
+            <p className="mt-4 text-[14.5px] leading-[1.65] text-ink-muted">
+              Once installed, open the playground, adjust the controls, and
+              choose{" "}
+              <strong className="font-medium text-ink">Copy code</strong>. This
+              copies a ready-to-use example with your settings.{" "}
+              <strong className="font-medium text-ink">Source</strong> contains
+              the reusable component itself.
+            </p>
+
+            <p className="mt-3 text-[14.5px] leading-[1.65] text-ink-muted">
               Prefer manual installation? Open any component in the{" "}
               <Link
                 href="/#components"
-                className="font-medium text-[#171715] underline decoration-[#171715]/30 underline-offset-4 hover:text-[#243df5] hover:decoration-[#243df5]"
+                className="font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:text-cobalt hover:decoration-cobalt"
               >
                 catalog
               </Link>{" "}
               and copy its full source directly, or fetch raw TypeScript at{" "}
-              <code className="rounded bg-[#171715]/[0.05] px-1.5 py-0.5 font-mono text-[12.5px] text-[#243df5]">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[12.5px] text-cobalt">
                 /source/&#123;slug&#125;.tsx
               </code>
               .
@@ -245,35 +254,35 @@ export default async function DocsPage() {
           <section
             id="tailwind"
             aria-labelledby="tailwind-heading"
-            className="scroll-mt-[96px] py-10 border-b border-[#171715]/[0.08]"
+            className="scroll-mt-[96px] border-b border-ink/[0.08] py-10"
           >
             <h2
               id="tailwind-heading"
-              className="text-[23px] font-semibold tracking-[-0.025em] text-[#171715]"
+              className="text-[23px] font-semibold tracking-[-0.025em] text-ink"
             >
               Tailwind CSS v4 &amp; Motion Setup
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.65] text-[#575651]">
+            <p className="mt-3 text-[15px] leading-[1.65] text-ink-muted">
               KleosUI components target React 19, TypeScript (strict mode),
               Tailwind CSS v4, and{" "}
-              <code className="rounded bg-[#171715]/[0.05] px-1.5 py-0.5 font-mono text-[13px] text-[#171715]">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-ink">
                 motion
               </code>{" "}
               (imported from{" "}
-              <code className="rounded bg-[#171715]/[0.05] px-1.5 py-0.5 font-mono text-[13px] text-[#171715]">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-ink">
                 motion/react
               </code>
               ). Components with accessible overlays or primitives also use
               focused Radix UI packages (
-              <code className="font-mono text-[12.5px] text-[#171715]">
+              <code className="font-mono text-[12.5px] text-ink">
                 @radix-ui/react-tabs
               </code>
               ,{" "}
-              <code className="font-mono text-[12.5px] text-[#171715]">
+              <code className="font-mono text-[12.5px] text-ink">
                 @radix-ui/react-dialog
               </code>
               , or{" "}
-              <code className="font-mono text-[12.5px] text-[#171715]">
+              <code className="font-mono text-[12.5px] text-ink">
                 @radix-ui/react-tooltip
               </code>
               ) listed explicitly in each component&apos;s metadata.
@@ -297,9 +306,9 @@ export default async function DocsPage() {
               />
             </div>
 
-            <p className="mt-4 text-[14px] leading-[1.65] text-[#63625d]">
+            <p className="mt-4 text-[14px] leading-[1.65] text-ink-muted">
               Wrapping your application in{" "}
-              <code className="rounded bg-[#171715]/[0.05] px-1.5 py-0.5 font-mono text-[12.5px] text-[#171715]">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[12.5px] text-ink">
                 &lt;MotionConfig reducedMotion=&quot;user&quot;&gt;
               </code>{" "}
               ensures every spring transition respects the visitor&apos;s
@@ -311,17 +320,17 @@ export default async function DocsPage() {
           <section
             id="registry"
             aria-labelledby="registry-heading"
-            className="scroll-mt-[96px] py-10 border-b border-[#171715]/[0.08]"
+            className="scroll-mt-[96px] border-b border-ink/[0.08] py-10"
           >
             <h2
               id="registry-heading"
-              className="text-[23px] font-semibold tracking-[-0.025em] text-[#171715]"
+              className="text-[23px] font-semibold tracking-[-0.025em] text-ink"
             >
               Shadcn-Compatible Registry
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.65] text-[#575651]">
+            <p className="mt-3 text-[15px] leading-[1.65] text-ink-muted">
               Every KleosUI component is published as a static{" "}
-              <code className="rounded bg-[#171715]/[0.05] px-1.5 py-0.5 font-mono text-[13px] text-[#171715]">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-ink">
                 registry:ui
               </code>{" "}
               JSON item generated directly from the real repository source
@@ -329,45 +338,45 @@ export default async function DocsPage() {
               code.
             </p>
 
-            <div className="mt-5 overflow-hidden rounded-[14px] border border-[#171715]/[0.09] bg-[#fbfaf7]">
+            <div className="mt-5 overflow-hidden rounded-[14px] border border-ink/[0.09] bg-paper">
               <table className="w-full border-collapse text-left text-[13.5px]">
                 <thead>
-                  <tr className="border-b border-[#171715]/[0.08] bg-[#f6f5f0] font-mono text-[11px] uppercase tracking-[0.07em] text-[#5c5b56]">
+                  <tr className="border-b border-ink/[0.08] bg-surface font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted">
                     <th className="px-4 py-3 font-medium">Endpoint</th>
                     <th className="px-4 py-3 font-medium">Purpose</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#171715]/[0.07]">
+                <tbody className="divide-y divide-ink/[0.07]">
                   <tr>
                     <td className="px-4 py-3 font-mono text-[12.5px]">
                       <a
                         href="/registry.json"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#243df5] hover:underline"
+                        className="text-cobalt hover:underline"
                       >
                         /registry.json
                       </a>
                     </td>
-                    <td className="px-4 py-3 text-[#4e4d48]">
+                    <td className="px-4 py-3 text-ink/80">
                       Shadcn registry manifest indexing all {CATALOG.length}{" "}
                       components
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-4 py-3 font-mono text-[12.5px] text-[#171715]">
+                    <td className="px-4 py-3 font-mono text-[12.5px] text-ink">
                       /r/&#123;slug&#125;.json
                     </td>
-                    <td className="px-4 py-3 text-[#4e4d48]">
+                    <td className="px-4 py-3 text-ink/80">
                       Installable registry item with exact TSX source and npm
                       dependencies
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-4 py-3 font-mono text-[12.5px] text-[#171715]">
+                    <td className="px-4 py-3 font-mono text-[12.5px] text-ink">
                       /source/&#123;slug&#125;.tsx
                     </td>
-                    <td className="px-4 py-3 text-[#4e4d48]">
+                    <td className="px-4 py-3 text-ink/80">
                       Raw standalone TypeScript source served as plain text
                     </td>
                   </tr>
@@ -377,12 +386,12 @@ export default async function DocsPage() {
                         href="/llms.txt"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#243df5] hover:underline"
+                        className="text-cobalt hover:underline"
                       >
                         /llms.txt
                       </a>
                     </td>
-                    <td className="px-4 py-3 text-[#4e4d48]">
+                    <td className="px-4 py-3 text-ink/80">
                       Concise markdown index tailored for AI coding agents
                     </td>
                   </tr>
@@ -403,17 +412,17 @@ export default async function DocsPage() {
           <section
             id="usage"
             aria-labelledby="usage-heading"
-            className="scroll-mt-[96px] py-10 border-b border-[#171715]/[0.08]"
+            className="scroll-mt-[96px] border-b border-ink/[0.08] py-10"
           >
             <h2
               id="usage-heading"
-              className="text-[23px] font-semibold tracking-[-0.025em] text-[#171715]"
+              className="text-[23px] font-semibold tracking-[-0.025em] text-ink"
             >
               Usage &amp; Customization
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.65] text-[#575651]">
+            <p className="mt-3 text-[15px] leading-[1.65] text-ink-muted">
               Each component lives in a single self-contained file under{" "}
-              <code className="rounded bg-[#171715]/[0.05] px-1.5 py-0.5 font-mono text-[13px] text-[#171715]">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-ink">
                 components/kleos/
               </code>
               . Once copied into your repository, it belongs to you: adjust
@@ -434,19 +443,19 @@ export default async function DocsPage() {
           <section
             id="agents"
             aria-labelledby="agents-heading"
-            className="scroll-mt-[96px] py-10 border-b border-[#171715]/[0.08]"
+            className="scroll-mt-[96px] border-b border-ink/[0.08] py-10"
           >
             <h2
               id="agents-heading"
-              className="text-[23px] font-semibold tracking-[-0.025em] text-[#171715]"
+              className="text-[23px] font-semibold tracking-[-0.025em] text-ink"
             >
               For AI Agents
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.65] text-[#575651]">
+            <p className="mt-3 text-[15px] leading-[1.65] text-ink-muted">
               KleosUI exposes clean, zero-HTML endpoints so coding agents can
               discover, inspect, and install components accurately in a single
               fetch. Copy the master prompt below or use the per-component{" "}
-              <strong className="font-medium text-[#171715]">
+              <strong className="font-medium text-ink">
                 Copy AI prompt
               </strong>{" "}
               action on any detail page.
@@ -465,18 +474,18 @@ export default async function DocsPage() {
           >
             <h2
               id="license-heading"
-              className="text-[23px] font-semibold tracking-[-0.025em] text-[#171715]"
+              className="text-[23px] font-semibold tracking-[-0.025em] text-ink"
             >
               MIT License
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.65] text-[#575651]">
+            <p className="mt-3 text-[15px] leading-[1.65] text-ink-muted">
               KleosUI is free and open-source software released under the MIT
               License, copyright{" "}
               <a
                 href="https://github.com/7Eshaan/KleosUI"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-[#171715] underline decoration-[#171715]/30 underline-offset-4 hover:text-[#243df5] hover:decoration-[#243df5]"
+                className="font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:text-cobalt hover:decoration-cobalt"
               >
                 7Eshaan
               </a>

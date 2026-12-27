@@ -1,10 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ImageAccordion,
   type ImageAccordionItem,
 } from '@/components/kleos/image-accordion';
+import { usePlaygroundCode } from '@/lib/playground';
+
+const SITE_ORIGIN = 'https://kleosui.vercel.app';
+
+type CaptionVisibility = 'active' | 'always' | 'never';
 
 const GALLERY_ITEMS: ImageAccordionItem[] = [
   {
@@ -29,26 +34,138 @@ const GALLERY_ITEMS: ImageAccordionItem[] = [
   },
 ];
 
-const DEFAULTS = {
+const CAPTION_MODES: { label: string; value: CaptionVisibility }[] = [
+  { label: 'Active', value: 'active' },
+  { label: 'Always', value: 'always' },
+  { label: 'Never', value: 'never' },
+];
+
+interface AccordionConfig {
+  selected: number;
+  expansion: number;
+  reach: number;
+  gap: number;
+  bounce: number;
+  duration: number;
+  radius: number;
+  height: number;
+  captionVisibility: CaptionVisibility;
+}
+
+const DEFAULTS: AccordionConfig = {
+  selected: 0,
   expansion: 3.8,
   reach: 0.45,
   gap: 8,
   bounce: 0.18,
+  duration: 0.52,
   radius: 16,
+  height: 300,
+  captionVisibility: 'active',
 };
 
+function buildUsageCode(config: AccordionConfig): string {
+  const slidesLines = GALLERY_ITEMS.map((item) => {
+    const src = `${SITE_ORIGIN}${item.src}`;
+    return `  { src: ${JSON.stringify(src)}, alt: ${JSON.stringify(item.alt)}, caption: ${JSON.stringify(item.caption ?? '')} },`;
+  }).join('\n');
+
+  const propLines: string[] = [
+    '      items={slides}',
+    '      value={selected}',
+    '      onValueChange={setSelected}',
+    `      height={${config.height}}`,
+    `      expansion={${Number(config.expansion.toFixed(1))}}`,
+    `      reach={${Number(config.reach.toFixed(2))}}`,
+    `      gap={${config.gap}}`,
+  ];
+
+  if (config.bounce !== DEFAULTS.bounce) {
+    propLines.push(`      bounce={${Number(config.bounce.toFixed(2))}}`);
+  }
+  if (config.duration !== DEFAULTS.duration) {
+    propLines.push(`      duration={${Number(config.duration.toFixed(2))}}`);
+  }
+  if (config.radius !== DEFAULTS.radius) {
+    propLines.push(`      radius={${config.radius}}`);
+  }
+  if (config.captionVisibility !== DEFAULTS.captionVisibility) {
+    propLines.push(
+      `      captionVisibility=${JSON.stringify(config.captionVisibility)}`,
+    );
+  }
+
+  return `'use client';
+
+import { useState } from 'react';
+import {
+  ImageAccordion,
+  type ImageAccordionItem,
+} from '@/components/kleos/image-accordion';
+
+const slides: ImageAccordionItem[] = [
+${slidesLines}
+];
+
+export function PhotoStrip() {
+  const [selected, setSelected] = useState(${config.selected});
+
+  return (
+    <ImageAccordion
+${propLines.join('\n')}
+    />
+  );
+}`;
+}
+
 export default function Demo({ compact = false }: { compact?: boolean }) {
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(DEFAULTS.selected);
   const [expansion, setExpansion] = useState(DEFAULTS.expansion);
   const [reach, setReach] = useState(DEFAULTS.reach);
   const [gap, setGap] = useState(DEFAULTS.gap);
   const [bounce, setBounce] = useState(DEFAULTS.bounce);
+  const [duration, setDuration] = useState(DEFAULTS.duration);
   const [radius, setRadius] = useState(DEFAULTS.radius);
+  const [height, setHeight] = useState(DEFAULTS.height);
+  const [captionVisibility, setCaptionVisibility] = useState<CaptionVisibility>(
+    DEFAULTS.captionVisibility,
+  );
+
+  const code = useMemo(
+    () =>
+      compact
+        ? ''
+        : buildUsageCode({
+            selected,
+            expansion,
+            reach,
+            gap,
+            bounce,
+            duration,
+            radius,
+            height,
+            captionVisibility,
+          }),
+    [
+      bounce,
+      captionVisibility,
+      compact,
+      duration,
+      expansion,
+      gap,
+      height,
+      radius,
+      reach,
+      selected,
+    ],
+  );
+
+  usePlaygroundCode(compact ? null : code);
 
   if (compact) {
     return (
-      <div className="flex w-full items-center justify-center">
-        <div className="w-[86%] max-w-[310px]">
+      <div className="flex w-full min-w-0 items-center justify-center px-1">
+        <div className="w-full max-w-[310px]">
           <ImageAccordion
             items={GALLERY_ITEMS}
             defaultValue={0}
@@ -64,55 +181,76 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     );
   }
 
-  const reset = () => {
-    setSelected(0);
-    setExpansion(DEFAULTS.expansion);
-    setReach(DEFAULTS.reach);
-    setGap(DEFAULTS.gap);
-    setBounce(DEFAULTS.bounce);
-    setRadius(DEFAULTS.radius);
-  };
+  const activeCaption = GALLERY_ITEMS[selected]?.caption ?? `Panel ${selected + 1}`;
 
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex w-full items-center justify-center py-2">
+    <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
+      <div className="flex w-full min-w-0 items-center justify-center py-2">
         <div className="w-full max-w-[540px]">
           <ImageAccordion
             items={GALLERY_ITEMS}
             value={selected}
             onValueChange={setSelected}
-            height={300}
+            height={height}
             expansion={expansion}
             reach={reach}
             gap={gap}
             bounce={bounce}
+            duration={duration}
             radius={radius}
+            captionVisibility={captionVisibility}
           />
         </div>
       </div>
 
-      <div className="rounded-xl border border-black/[0.08] bg-white/75 p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-500 uppercase">
+      <div className="rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
             Parameters
           </span>
-          <button
-            type="button"
-            onClick={reset}
-            className="cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium text-[#1D4ED8] transition-colors hover:bg-[#1D4ED8]/8 outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
-          >
-            Reset
-          </button>
+          <span className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--ink-muted)]">
+            {selected + 1} / {GALLERY_ITEMS.length} · {activeCaption}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+          <div
+            role="group"
+            aria-labelledby="ia-captions-label"
+            className="flex min-w-0 flex-col gap-1.5 sm:col-span-2"
+          >
+            <span id="ia-captions-label" className="text-xs text-[var(--ink-muted)]">
+              Captions
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {CAPTION_MODES.map((mode) => {
+                const active = captionVisibility === mode.value;
+                return (
+                  <button
+                    key={mode.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCaptionVisibility(mode.value)}
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                      active
+                        ? 'border-transparent bg-[var(--primary)] text-white'
+                        : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="ia-expansion"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Expansion</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {expansion.toFixed(1)}x
               </span>
             </label>
@@ -124,17 +262,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.1}
               value={expansion}
               onChange={(e) => setExpansion(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="ia-reach"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Neighbor reach</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {reach.toFixed(2)}
               </span>
             </label>
@@ -146,17 +284,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.05}
               value={reach}
               onChange={(e) => setReach(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="ia-gap"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Gap</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {gap}px
               </span>
             </label>
@@ -168,17 +306,39 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={gap}
               onChange={(e) => setGap(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
+            <label
+              htmlFor="ia-height"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
+            >
+              <span>Height</span>
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
+                {height}px
+              </span>
+            </label>
+            <input
+              id="ia-height"
+              type="range"
+              min={200}
+              max={380}
+              step={10}
+              value={height}
+              onChange={(e) => setHeight(Number(e.target.value))}
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+            />
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="ia-bounce"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Bounce</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {bounce.toFixed(2)}
               </span>
             </label>
@@ -190,17 +350,39 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.02}
               value={bounce}
               onChange={(e) => setBounce(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex flex-col gap-1 sm:col-span-2">
+          <div className="flex min-w-0 flex-col gap-1">
+            <label
+              htmlFor="ia-duration"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
+            >
+              <span>Duration</span>
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
+                {duration.toFixed(2)}s
+              </span>
+            </label>
+            <input
+              id="ia-duration"
+              type="range"
+              min={0.2}
+              max={1}
+              step={0.04}
+              value={duration}
+              onChange={(e) => setDuration(Number(e.target.value))}
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+            />
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
             <label
               htmlFor="ia-radius"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Corner radius</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {radius}px
               </span>
             </label>
@@ -212,7 +394,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={radius}
               onChange={(e) => setRadius(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
         </div>
@@ -225,27 +407,7 @@ export const meta = {
   description:
     'Expand one photo at a time with a hover, tap, or arrow key. Adjust how much space the neighboring images keep.',
   dependencies: ['motion'],
-  usage: `import { ImageAccordion } from '@/components/kleos/image-accordion';
-
-const slides = [
-  { src: '/photos/alpine-peak.jpg', alt: 'Alpine ridge', caption: 'Dolomites' },
-  { src: '/photos/mediterranean.jpg', alt: 'Coastal cliffs', caption: 'Amalfi' },
-  { src: '/photos/desert-dunes.jpg', alt: 'Sand dunes', caption: 'Sahara' },
-  { src: '/photos/pine-forest.jpg', alt: 'Evergreen canopy', caption: 'Schwarzwald' },
-];
-
-export function PhotoStrip() {
-  return (
-    <ImageAccordion
-      items={slides}
-      defaultValue={0}
-      expansion={3.8}
-      reach={0.45}
-      gap={8}
-      height={300}
-    />
-  );
-}`,
+  usage: buildUsageCode(DEFAULTS),
   props: [
     {
       name: 'items',
@@ -267,7 +429,8 @@ export function PhotoStrip() {
     {
       name: 'onValueChange',
       type: '(index: number) => void',
-      description: 'Callback fired when a panel is selected via click, tap, or keyboard.',
+      description:
+        'Callback fired when a panel is selected via click, tap, or keyboard.',
     },
     {
       name: 'expansion',
@@ -279,7 +442,8 @@ export function PhotoStrip() {
       name: 'reach',
       type: 'number',
       default: '0.45',
-      description: 'Neighbor influence falloff from 0 (none) to 1 (broad swell).',
+      description:
+        'Neighbor influence falloff from 0 (none) to 1 (broad swell).',
     },
     {
       name: 'gap',
@@ -315,7 +479,8 @@ export function PhotoStrip() {
       name: 'captionVisibility',
       type: "'active' | 'always' | 'never'",
       default: "'active'",
-      description: 'Controls whether captions appear only on the expanded panel, always, or never.',
+      description:
+        'Controls whether captions appear only on the expanded panel, always, or never.',
     },
     {
       name: 'ariaLabel',

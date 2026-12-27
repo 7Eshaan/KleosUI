@@ -25,7 +25,7 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
             const items = CATALOG.filter((item) => item.family === family);
             return (
               <div key={family}>
-                <h2 className="mb-2 px-2 font-mono text-[10.5px] uppercase tracking-[0.09em] text-[#63625d]">
+                <h2 className="mb-2 px-2 font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
                   {family}
                 </h2>
                 <ul className="space-y-0.5">
@@ -39,15 +39,15 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
                           className={cn(
                             "flex items-center justify-between rounded-[8px] px-2.5 py-1.5 text-[13.5px] tracking-[-0.01em] transition-colors",
                             isActive
-                              ? "bg-[#243df5]/[0.08] font-medium text-[#243df5]"
-                              : "text-[#575651] hover:bg-[#171715]/[0.04] hover:text-[#171715]",
+                              ? "bg-cobalt/[0.08] font-medium text-cobalt dark:bg-cobalt/[0.14]"
+                              : "text-ink/75 hover:bg-ink/[0.04] hover:text-ink",
                           )}
                         >
                           <span className="truncate">{item.name}</span>
                           {isActive && (
                             <span
                               aria-hidden="true"
-                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#243df5]"
+                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt"
                             />
                           )}
                         </Link>
@@ -59,15 +59,15 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
             );
           })}
 
-          <div className="border-t border-[#171715]/[0.08] pt-5">
-            <h2 className="mb-2 px-2 font-mono text-[10.5px] uppercase tracking-[0.09em] text-[#63625d]">
+          <div className="border-t border-ink/[0.08] pt-5">
+            <h2 className="mb-2 px-2 font-mono text-[10.5px] uppercase tracking-[0.09em] text-ink-muted">
               Resources
             </h2>
             <ul className="space-y-0.5 text-[13px]">
               <li>
                 <Link
                   href="/docs"
-                  className="block rounded-[8px] px-2.5 py-1.5 text-[#575651] transition-colors hover:bg-[#171715]/[0.04] hover:text-[#171715]"
+                  className="block rounded-[8px] px-2.5 py-1.5 text-ink/75 transition-colors hover:bg-ink/[0.04] hover:text-ink"
                 >
                   Documentation
                 </Link>
@@ -77,7 +77,7 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
                   href="/llms.txt"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block rounded-[8px] px-2.5 py-1.5 font-mono text-[12px] text-[#575651] transition-colors hover:bg-[#171715]/[0.04] hover:text-[#243df5]"
+                  className="block rounded-[8px] px-2.5 py-1.5 font-mono text-[12px] text-ink/75 transition-colors hover:bg-ink/[0.04] hover:text-cobalt"
                 >
                   /llms.txt ↗
                 </a>
@@ -87,7 +87,7 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
                   href="/registry.json"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block rounded-[8px] px-2.5 py-1.5 font-mono text-[12px] text-[#575651] transition-colors hover:bg-[#171715]/[0.04] hover:text-[#243df5]"
+                  className="block rounded-[8px] px-2.5 py-1.5 font-mono text-[12px] text-ink/75 transition-colors hover:bg-ink/[0.04] hover:text-cobalt"
                 >
                   /registry.json ↗
                 </a>

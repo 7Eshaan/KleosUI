@@ -187,19 +187,19 @@ export function CommandSearch({
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#171715]/28 backdrop-blur-[2px] data-[state=open]:animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#171715]/28 backdrop-blur-[2px] data-[state=open]:animate-in dark:bg-black/65" />
         <Dialog.Content
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             inputRef.current?.focus();
           }}
-          className="fixed left-1/2 top-[13vh] z-50 w-[calc(100vw-2rem)] max-w-[580px] -translate-x-1/2 overflow-hidden rounded-[16px] border border-[#171715]/12 bg-[#fbfaf7] shadow-[0_24px_70px_-20px_rgba(23,23,21,0.22)] focus:outline-none"
+          className="fixed left-1/2 top-[13vh] z-50 w-[calc(100vw-2rem)] max-w-[580px] -translate-x-1/2 overflow-hidden rounded-[16px] border border-ink/12 bg-paper shadow-[0_24px_70px_-20px_rgba(23,23,21,0.22)] focus:outline-none dark:shadow-[0_28px_80px_-18px_rgba(0,0,0,0.75)]"
         >
           <Dialog.Title className="sr-only">Search KleosUI</Dialog.Title>
 
-          <div className="flex items-center gap-3 border-b border-[#171715]/[0.08] px-4 py-3.5">
-            <Search className="h-4 w-4 shrink-0 text-[#63625d]" aria-hidden="true" />
+          <div className="flex items-center gap-3 border-b border-ink/[0.08] px-4 py-3.5">
+            <Search className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
             <input
               ref={inputRef}
               type="text"
@@ -211,7 +211,7 @@ export function CommandSearch({
               onKeyDown={handleInputKeyDown}
               placeholder="Search components, families, docs..."
               aria-label="Search components and documentation"
-              className="w-full bg-transparent text-[14.5px] text-[#171715] placeholder:text-[#666560] focus:outline-none"
+              className="w-full bg-transparent text-[14.5px] text-ink placeholder:text-ink-muted focus:outline-none"
             />
             {query && (
               <button
@@ -222,7 +222,7 @@ export function CommandSearch({
                   inputRef.current?.focus();
                 }}
                 aria-label="Clear search"
-                className="rounded-md p-1 text-[#63625d] transition-colors hover:bg-[#171715]/[0.06] hover:text-[#171715]"
+                className="rounded-md p-1 text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -231,7 +231,7 @@ export function CommandSearch({
               <button
                 type="button"
                 aria-label="Close search"
-                className="rounded border border-[#171715]/12 bg-[#f3f2ec] px-1.5 py-0.5 font-mono text-[10.5px] text-[#5c5b56] transition-colors hover:text-[#171715]"
+                className="rounded border border-ink/12 bg-panel px-1.5 py-0.5 font-mono text-[10.5px] text-ink-muted transition-colors hover:text-ink"
               >
                 ESC
               </button>
@@ -246,10 +246,10 @@ export function CommandSearch({
           >
             {filtered.length === 0 ? (
               <div className="px-4 py-12 text-center">
-                <p className="text-[14px] font-medium text-[#171715]">
+                <p className="text-[14px] font-medium text-ink">
                   No results for &ldquo;{query}&rdquo;
                 </p>
-                <p className="mt-1 text-[12.5px] text-[#63625d]">
+                <p className="mt-1 text-[12.5px] text-ink-muted">
                   Try searching for a component name, family, or docs topic.
                 </p>
               </div>
@@ -257,7 +257,7 @@ export function CommandSearch({
               <div className="space-y-2.5">
                 {componentResults.length > 0 && (
                   <div>
-                    <div className="px-2.5 pb-1 pt-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#63625d]">
+                    <div className="px-2.5 pb-1 pt-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
                       Components ({componentResults.length})
                     </div>
                     <div className="space-y-0.5">
@@ -276,15 +276,15 @@ export function CommandSearch({
                             className={cn(
                               "flex w-full items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors",
                               isActive
-                                ? "bg-[#243df5]/[0.08] text-[#171715]"
-                                : "text-[#171715] hover:bg-[#171715]/[0.04]",
+                                ? "bg-cobalt/[0.08] text-ink dark:bg-cobalt/[0.14]"
+                                : "text-ink hover:bg-ink/[0.04]",
                             )}
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
                               <Component
                                 className={cn(
                                   "h-3.5 w-3.5 shrink-0",
-                                  isActive ? "text-[#243df5]" : "text-[#63625d]",
+                                  isActive ? "text-cobalt" : "text-ink-muted",
                                 )}
                                 aria-hidden="true"
                               />
@@ -292,7 +292,7 @@ export function CommandSearch({
                                 <div className="truncate text-[13.5px] font-medium tracking-[-0.01em]">
                                   {item.label}
                                 </div>
-                                <div className="truncate text-[12px] text-[#63625d]">
+                                <div className="truncate text-[12px] text-ink-muted">
                                   {item.subtitle}
                                 </div>
                               </div>
@@ -301,8 +301,8 @@ export function CommandSearch({
                               className={cn(
                                 "shrink-0 rounded-full px-2 py-0.5 font-mono text-[10.5px]",
                                 isActive
-                                  ? "bg-[#243df5] text-[#fbfaf7]"
-                                  : "bg-[#171715]/[0.05] text-[#5c5b56]",
+                                  ? "bg-primary text-[#fbfaf7]"
+                                  : "bg-ink/[0.05] text-ink-muted",
                               )}
                             >
                               {item.category}
@@ -316,7 +316,7 @@ export function CommandSearch({
 
                 {otherResults.length > 0 && (
                   <div>
-                    <div className="px-2.5 pb-1 pt-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#63625d]">
+                    <div className="px-2.5 pb-1 pt-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
                       Documentation &amp; Registry
                     </div>
                     <div className="space-y-0.5">
@@ -336,15 +336,15 @@ export function CommandSearch({
                             className={cn(
                               "flex w-full items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors",
                               isActive
-                                ? "bg-[#243df5]/[0.08] text-[#171715]"
-                                : "text-[#171715] hover:bg-[#171715]/[0.04]",
+                                ? "bg-cobalt/[0.08] text-ink dark:bg-cobalt/[0.14]"
+                                : "text-ink hover:bg-ink/[0.04]",
                             )}
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
                               <Icon
                                 className={cn(
                                   "h-3.5 w-3.5 shrink-0",
-                                  isActive ? "text-[#243df5]" : "text-[#63625d]",
+                                  isActive ? "text-cobalt" : "text-ink-muted",
                                 )}
                                 aria-hidden="true"
                               />
@@ -352,7 +352,7 @@ export function CommandSearch({
                                 <div className="truncate text-[13.5px] font-medium tracking-[-0.01em]">
                                   {item.label}
                                 </div>
-                                <div className="truncate text-[12px] text-[#63625d]">
+                                <div className="truncate text-[12px] text-ink-muted">
                                   {item.subtitle}
                                 </div>
                               </div>
@@ -360,7 +360,7 @@ export function CommandSearch({
                             <ArrowUpRight
                               className={cn(
                                 "h-3.5 w-3.5 shrink-0",
-                                isActive ? "text-[#243df5]" : "text-[#63625d]",
+                                isActive ? "text-cobalt" : "text-ink-muted",
                               )}
                               aria-hidden="true"
                             />
@@ -374,7 +374,7 @@ export function CommandSearch({
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#171715]/[0.08] bg-[#f6f5f0] px-4 py-2 font-mono text-[11px] text-[#63625d]">
+          <div className="flex items-center justify-between border-t border-ink/[0.08] bg-surface px-4 py-2 font-mono text-[11px] text-ink-muted">
             <div className="flex items-center gap-3">
               <span>↑↓ navigate</span>
               <span>↵ open</span>

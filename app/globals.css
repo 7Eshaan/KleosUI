@@ -1,11 +1,18 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
-  --color-paper: #fbfaf7;
-  --color-ink: #171715;
-  --color-ink-muted: #5c5b56;
-  --color-cobalt: #243df5;
-  --color-cobalt-hover: #1b31d8;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-hover: var(--cobalt-hover);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-hairline: var(--hairline);
 
   --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -18,7 +25,30 @@
   --ink: #171715;
   --ink-muted: #5c5b56;
   --cobalt: #243df5;
+  --cobalt-hover: #1b31d8;
+  --primary: #243df5;
+  --primary-hover: #1b31d8;
+  --surface: #f6f5f0;
+  --panel: #f2f1eb;
   --hairline: rgba(23, 23, 21, 0.09);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101216;
+  --ink: #edece6;
+  --ink-muted: #989ca8;
+  --cobalt: #7c96ff;
+  --cobalt-hover: #9ab0ff;
+  --primary: #324df5;
+  --primary-hover: #425cff;
+  --surface: #161920;
+  --panel: #1b1f28;
+  --hairline: rgba(237, 236, 230, 0.09);
+  --stage-media: #1e1f24;
+  --stage-controls: #1a202d;
+  --stage-text: #1c2029;
+  --stage-feedback: #1c2224;
 }
 
 html {
@@ -46,7 +76,12 @@ body {
 
 ::selection {
   background-color: rgba(36, 61, 245, 0.16);
-  color: #171715;
+  color: var(--ink);
+}
+
+[data-theme="dark"] ::selection {
+  background-color: rgba(124, 150, 255, 0.28);
+  color: #fbfaf7;
 }
 
 /* Subtle cotton-rag archival paper grain */
@@ -56,7 +91,7 @@ body {
   background-size: 200px 200px;
 }
 
-/* Shiki editorial code blocks */
+/* Shiki editorial code blocks (dual light / moonlit dark themes) */
 .kleos-shiki pre {
   margin: 0;
   padding: 1.125rem 1.25rem;
@@ -79,6 +114,20 @@ body {
   width: 100%;
 }
 
+.kleos-shiki .shiki span {
+  font-style: var(--shiki-light-font-style, normal);
+  font-weight: var(--shiki-light-font-weight, inherit);
+  text-decoration: var(--shiki-light-text-decoration, none);
+}
+
+[data-theme="dark"] .kleos-shiki .shiki,
+[data-theme="dark"] .kleos-shiki .shiki span {
+  color: var(--shiki-dark) !important;
+  font-style: var(--shiki-dark-font-style, normal) !important;
+  font-weight: var(--shiki-dark-font-weight, inherit) !important;
+  text-decoration: var(--shiki-dark-text-decoration, none) !important;
+}
+
 /* Subtle scrollbar for code blocks & sidebars */
 .kleos-scroll::-webkit-scrollbar {
   width: 6px;
@@ -96,4 +145,86 @@ body {
 
 .kleos-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(23, 23, 21, 0.25);
+}
+
+[data-theme="dark"] .kleos-scroll::-webkit-scrollbar-thumb {
+  background: rgba(237, 236, 230, 0.16);
+}
+
+[data-theme="dark"] .kleos-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(237, 236, 230, 0.28);
+}
+
+/* Custom morphing sun / eclipse crescent toggle icon */
+.kleos-theme-icon .kleos-sun-core,
+.kleos-theme-icon .kleos-eclipse-cut,
+.kleos-theme-icon .kleos-sun-rays,
+.kleos-theme-icon .kleos-crescent-star {
+  transition-property: transform, opacity;
+  transition-duration: 420ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kleos-theme-icon .kleos-sun-core {
+  transform-origin: 12px 12px;
+  transform: scale(1);
+}
+
+.kleos-theme-icon .kleos-eclipse-cut {
+  transform-origin: 12px 12px;
+  transform: translate(13px, -13px) scale(0.3);
+}
+
+.kleos-theme-icon .kleos-sun-rays {
+  transform-origin: 12px 12px;
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.kleos-theme-icon .kleos-crescent-star {
+  transform-origin: 17px 7.2px;
+  opacity: 0;
+  transform: scale(0.25) rotate(-32deg);
+}
+
+[data-theme="dark"] .kleos-theme-icon .kleos-sun-core {
+  transform: scale(1.5);
+}
+
+[data-theme="dark"] .kleos-theme-icon .kleos-eclipse-cut {
+  transform: translate(2.8px, -2.2px) scale(1);
+}
+
+[data-theme="dark"] .kleos-theme-icon .kleos-sun-rays {
+  opacity: 0;
+  transform: scale(0.42) rotate(45deg);
+}
+
+[data-theme="dark"] .kleos-theme-icon .kleos-crescent-star {
+  opacity: 0.92;
+  transform: scale(1) rotate(0deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kleos-theme-icon .kleos-sun-core,
+  .kleos-theme-icon .kleos-eclipse-cut,
+  .kleos-theme-icon .kleos-sun-rays,
+  .kleos-theme-icon .kleos-crescent-star {
+    transition: none !important;
+  }
+}
+
+/* Scoped View Transitions API circular reveal for theme switching */
+html.theme-transitioning::view-transition-old(root),
+html.theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-transitioning::view-transition-new(root) {
+  z-index: 9999;
 }

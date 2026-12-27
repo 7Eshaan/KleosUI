@@ -4,6 +4,11 @@ import type { ComponentType } from "react";
 import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
 
+import TiltCardDemo, { meta as tiltCardMeta } from "@/examples/tilt-card";
+import ParticlesDemo, { meta as particlesMeta } from "@/examples/particles";
+import SignaturePadDemo, {
+  meta as signaturePadMeta,
+} from "@/examples/signature-pad";
 import ImageAccordionDemo, {
   meta as imageAccordionMeta,
 } from "@/examples/image-accordion";
@@ -11,6 +16,16 @@ import LiquidToggleDemo, {
   meta as liquidToggleMeta,
 } from "@/examples/liquid-toggle";
 import CardSwapDemo, { meta as cardSwapMeta } from "@/examples/card-swap";
+import RangeHistogramSliderDemo, {
+  meta as rangeHistogramSliderMeta,
+} from "@/examples/range-histogram-slider";
+import ExpandableCardDemo, {
+  meta as expandableCardMeta,
+} from "@/examples/expandable-card";
+import CarouselDemo, { meta as carouselMeta } from "@/examples/carousel";
+import ElasticSliderDemo, {
+  meta as elasticSliderMeta,
+} from "@/examples/elastic-slider";
 import ChromaticTextDemo, {
   meta as chromaticTextMeta,
 } from "@/examples/chromatic-text";
@@ -34,9 +49,16 @@ import TextRevealDemo, { meta as textRevealMeta } from "@/examples/text-reveal";
 export type DemoComponent = ComponentType<{ compact?: boolean }>;
 
 export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
+  "tilt-card": TiltCardDemo,
+  particles: ParticlesDemo,
+  "signature-pad": SignaturePadDemo,
   "image-accordion": ImageAccordionDemo,
   "liquid-toggle": LiquidToggleDemo,
   "card-swap": CardSwapDemo,
+  "range-histogram-slider": RangeHistogramSliderDemo,
+  "expandable-card": ExpandableCardDemo,
+  carousel: CarouselDemo,
+  "elastic-slider": ElasticSliderDemo,
   "chromatic-text": ChromaticTextDemo,
   huddle: HuddleDemo,
   "slide-to-confirm": SlideToConfirmDemo,
@@ -51,9 +73,16 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
 };
 
 export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
+  "tilt-card": tiltCardMeta,
+  particles: particlesMeta,
+  "signature-pad": signaturePadMeta,
   "image-accordion": imageAccordionMeta,
   "liquid-toggle": liquidToggleMeta,
   "card-swap": cardSwapMeta,
+  "range-histogram-slider": rangeHistogramSliderMeta,
+  "expandable-card": expandableCardMeta,
+  carousel: carouselMeta,
+  "elastic-slider": elasticSliderMeta,
   "chromatic-text": chromaticTextMeta,
   huddle: huddleMeta,
   "slide-to-confirm": slideToConfirmMeta,

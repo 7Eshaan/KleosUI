@@ -1,7 +1,14 @@
 export const COMPONENT_SLUGS = [
+  "tilt-card",
+  "particles",
+  "signature-pad",
   "image-accordion",
   "liquid-toggle",
   "card-swap",
+  "range-histogram-slider",
+  "expandable-card",
+  "carousel",
+  "elastic-slider",
   "chromatic-text",
   "huddle",
   "slide-to-confirm",
@@ -51,11 +58,37 @@ export interface CatalogEntry {
 }
 
 /**
- * Canonical 14-component catalog order and visual staging metadata.
- * Row 1: image-accordion (soft gray), liquid-toggle (pale periwinkle), card-swap (warm parchment)
- * Row 2: chromatic-text, huddle, slide-to-confirm
+ * Canonical 21-component catalog order and visual staging metadata.
+ * Row 1: tilt-card (soft blue), particles (soft lavender), signature-pad (warm parchment)
+ * Row 2: image-accordion (soft stone), liquid-toggle (pale periwinkle), card-swap (warm parchment)
+ * Row 3: range-histogram-slider (soft blue), expandable-card (warm parchment), carousel (soft lavender)
+ * Row 4+: elastic-slider & remaining components
  */
 export const CATALOG: readonly CatalogEntry[] = [
+  {
+    slug: "tilt-card",
+    name: "Tilt Card",
+    family: "Media",
+    stageBg: "#edf1fa",
+    fallbackDescription:
+      "Interactive 3D perspective card with spring-damped pointer tilt and soft specular sheen.",
+  },
+  {
+    slug: "particles",
+    name: "Particles",
+    family: "Feedback",
+    stageBg: "#f1eef9",
+    fallbackDescription:
+      "Canvas-backed ambient particle field with pointer interaction, gentle drift, and reduced-motion support.",
+  },
+  {
+    slug: "signature-pad",
+    name: "Signature Pad",
+    family: "Controls",
+    stageBg: "#f5f0e6",
+    fallbackDescription:
+      "Smooth pointer-and-touch signature canvas with velocity-weighted ink strokes, undo, and export.",
+  },
   {
     slug: "image-accordion",
     name: "Image Accordion",
@@ -79,6 +112,38 @@ export const CATALOG: readonly CatalogEntry[] = [
     stageBg: "#f5efe5",
     fallbackDescription:
       "Layered card deck with spring-weighted depth sorting and fluid swap choreography.",
+  },
+  {
+    slug: "range-histogram-slider",
+    name: "Range Histogram Slider",
+    family: "Controls",
+    stageBg: "#eef1fa",
+    fallbackDescription:
+      "Dual-thumb range slider paired with a live distribution histogram and keyboard controls.",
+  },
+  {
+    slug: "expandable-card",
+    name: "Expandable Card",
+    family: "Media",
+    stageBg: "#f4efe6",
+    fallbackDescription:
+      "Shared-layout card that fluidly expands into an editorial detail view with accessible dismissal.",
+  },
+  {
+    slug: "carousel",
+    name: "Carousel",
+    family: "Media",
+    stageBg: "#f0eef8",
+    fallbackDescription:
+      "Spring-driven media carousel with momentum snapping, peek framing, and keyboard navigation.",
+  },
+  {
+    slug: "elastic-slider",
+    name: "Elastic Slider",
+    family: "Controls",
+    stageBg: "#edf0fb",
+    fallbackDescription:
+      "Tactile slider with rubber-band overscroll resistance at track bounds and crisp spring recoil.",
   },
   {
     slug: "chromatic-text",
@@ -201,11 +266,13 @@ export function buildAgentPrompt(options: {
   origin: string;
   slug?: ComponentSlug;
   name?: string;
+  usageCode?: string;
 }): string {
   const base = options.origin.replace(/\/$/, "");
 
   if (options.slug && options.name) {
-    return [
+    const trimmedUsage = options.usageCode?.trim();
+    const lines = [
       `Install and integrate the KleosUI "${options.name}" component into this React / Next.js project.`,
       ``,
       `1. Inspect the registry item (source + dependencies): ${base}/r/${options.slug}.json`,
@@ -217,7 +284,19 @@ export function buildAgentPrompt(options: {
       `npx shadcn@latest add ${base}/r/${options.slug}.json`,
       ``,
       `Or copy the source to components/kleos/${options.slug}.tsx and install any required dependencies listed in the registry item.`,
-    ].join("\n");
+    ];
+
+    if (trimmedUsage) {
+      lines.push(
+        ``,
+        `Use this configured usage example (reflects the current Playground settings):`,
+        "```tsx",
+        trimmedUsage,
+        "```",
+      );
+    }
+
+    return lines.join("\n");
   }
 
   return [

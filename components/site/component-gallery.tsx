@@ -84,8 +84,10 @@ function GalleryCard({
     <article className="group flex flex-col">
       {/* Live interactive preview stage */}
       <div
-        style={{ backgroundColor: entry.stageBg }}
-        className="relative flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-[#171715]/[0.065] p-5 transition-colors duration-200 group-hover:border-[#171715]/[0.13]"
+        style={{
+          backgroundColor: `var(--stage-${entry.family.toLowerCase()}, ${entry.stageBg})`,
+        }}
+        className="relative flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-ink/[0.065] p-5 transition-colors duration-200 group-hover:border-ink/[0.13] dark:border-ink/[0.08] dark:group-hover:border-ink/[0.16]"
       >
         <div className="flex h-full w-full items-center justify-center">
           <LiveComponentDemo slug={entry.slug} compact />
@@ -96,7 +98,7 @@ function GalleryCard({
       <div className="mt-3 flex items-center justify-between gap-3 px-0.5">
         <Link
           href={`/components/${entry.slug}`}
-          className="truncate rounded-sm text-[14.5px] font-medium tracking-[-0.015em] text-[#171715] transition-colors hover:text-[#243df5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf7]"
+          className="truncate rounded-sm text-[14.5px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
         >
           {entry.name}
         </Link>
@@ -121,9 +123,11 @@ function GalleryCard({
                   : "Copy TSX source"
             }
             className={cn(
-              "inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-[#63625d] transition-colors hover:bg-[#171715]/[0.06] hover:text-[#171715] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#243df5]",
-              copyState === "copied" && "bg-[#243df5]/[0.09] text-[#243df5]",
-              copyState === "error" && "bg-[#b42318]/[0.08] text-[#b42318]",
+              "inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt",
+              copyState === "copied" &&
+                "bg-cobalt/[0.09] text-cobalt dark:bg-cobalt/[0.16]",
+              copyState === "error" &&
+                "bg-[#b42318]/[0.08] text-[#b42318] dark:bg-[#f97066]/[0.14] dark:text-[#fda29b]",
             )}
           >
             {copyState === "loading" ? (
@@ -141,7 +145,7 @@ function GalleryCard({
             href={`/components/${entry.slug}`}
             aria-label={`Open ${entry.name} documentation`}
             title={`Open ${entry.name}`}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-[#63625d] transition-colors hover:bg-[#171715]/[0.06] hover:text-[#243df5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#243df5]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
           >
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -220,17 +224,17 @@ export function ComponentGallery() {
       </output>
 
       {/* Fine hairline catalog divider */}
-      <div className="border-t border-[#171715]/[0.09] pt-8 sm:pt-10">
+      <div className="border-t border-ink/[0.09] pt-8 sm:pt-10">
         {/* Gallery header & family filters */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-baseline">
             <h2
               id="components-heading"
-              className="text-[28px] font-semibold leading-none tracking-[-0.035em] text-[#171715] sm:text-[32px]"
+              className="text-[28px] font-semibold leading-none tracking-[-0.035em] text-ink sm:text-[32px]"
             >
               Components
             </h2>
-            <sup className="ml-1.5 font-mono text-[12px] font-normal text-[#63625d]">
+            <sup className="ml-1.5 font-mono text-[12px] font-normal text-ink-muted">
               {visibleEntries.length}
             </sup>
           </div>
@@ -248,10 +252,10 @@ export function ComponentGallery() {
                   aria-pressed={active}
                   onClick={() => setSelectedFamily(family)}
                   className={cn(
-                    "relative shrink-0 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf7] sm:px-3.5 sm:text-[13px]",
+                    "relative shrink-0 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper sm:px-3.5 sm:text-[13px]",
                     active
-                      ? "text-[#fbfaf7]"
-                      : "text-[#63625d] hover:text-[#171715]",
+                      ? "text-paper"
+                      : "text-ink-muted hover:text-ink",
                   )}
                 >
                   {active && (
@@ -262,7 +266,7 @@ export function ComponentGallery() {
                         stiffness: 420,
                         damping: 34,
                       }}
-                      className="absolute inset-0 rounded-full bg-[#171715]"
+                      className="absolute inset-0 rounded-full bg-ink"
                     />
                   )}
                   <span className="relative z-10">{family}</span>

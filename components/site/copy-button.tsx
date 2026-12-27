@@ -83,18 +83,18 @@ export function CopyButton({
             : (ariaLabel ?? label)
       }
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-[8px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-1 focus-visible:ring-offset-[#fbfaf7]",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-[8px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-1 focus-visible:ring-offset-paper",
         size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-9 px-3.5 text-[13px]",
         variant === "subtle" &&
-          "bg-[#171715]/[0.05] text-[#45443f] hover:bg-[#171715]/[0.1] hover:text-[#171715]",
+          "bg-ink/[0.05] text-ink/75 hover:bg-ink/[0.1] hover:text-ink",
         variant === "outline" &&
-          "border border-[#171715]/[0.14] bg-[#fbfaf7] text-[#171715] hover:border-[#171715]/[0.32] hover:bg-[#f6f5f0]",
+          "border border-ink/[0.14] bg-paper text-ink hover:border-ink/[0.32] hover:bg-surface",
         variant === "cobalt" &&
-          "bg-[#243df5] text-[#fbfaf7] hover:bg-[#1b31d8]",
+          "bg-primary text-[#fbfaf7] hover:bg-primary-hover",
         status === "copied" &&
           variant !== "cobalt" &&
-          "border-[#243df5]/25 bg-[#243df5]/[0.09] text-[#243df5]",
-        status === "error" && "text-[#b42318]",
+          "border-cobalt/25 bg-cobalt/[0.09] text-cobalt dark:bg-cobalt/[0.16]",
+        status === "error" && "text-[#b42318] dark:text-[#fda29b]",
         className,
       )}
     >

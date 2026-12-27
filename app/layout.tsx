@@ -6,6 +6,8 @@ import type { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/components/site/motion-provider";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { THEME_INIT_SCRIPT } from "@/components/site/theme-config";
+import { ThemeProvider } from "@/components/site/theme-provider";
 import type { ComponentSlug } from "@/lib/catalog";
 import { getAllServerComponents } from "@/lib/server-registry";
 import "./globals.css";
@@ -65,7 +67,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbfaf7",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
+    { media: "(prefers-color-scheme: dark)", color: "#101216" },
+  ],
 };
 
 export default function RootLayout({
@@ -80,21 +85,26 @@ export default function RootLayout({
   }
 
   return (
-    <html lang="en">
-      <body className="relative bg-[#fbfaf7] text-[#171715] antialiased">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="relative bg-paper text-ink antialiased">
         {/* Tasteful ultra-subtle paper grain overlay */}
         <div
           aria-hidden="true"
-          className="paper-grain pointer-events-none fixed inset-0 z-50 opacity-[0.028]"
+          className="paper-grain pointer-events-none fixed inset-0 z-50 opacity-[0.028] dark:opacity-[0.042]"
         />
 
-        <MotionProvider>
-          <div className="relative flex min-h-dvh flex-col">
-            <SiteHeader descriptions={descriptions} />
-            <main className="flex-1">{children}</main>
-            <SiteFooter />
-          </div>
-        </MotionProvider>
+        <ThemeProvider>
+          <MotionProvider>
+            <div className="relative flex min-h-dvh flex-col">
+              <SiteHeader descriptions={descriptions} />
+              <main className="flex-1">{children}</main>
+              <SiteFooter />
+            </div>
+          </MotionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

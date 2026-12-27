@@ -24,18 +24,18 @@ export function CodeBlock({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-[14px] border border-[#171715]/[0.09] bg-[#f6f5f0]",
+        "overflow-hidden rounded-[14px] border border-ink/[0.09] bg-surface",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-[#171715]/[0.07] bg-[#f2f1eb]/80 px-4 py-2.5">
+      <div className="flex items-center justify-between gap-3 border-b border-ink/[0.07] bg-panel/80 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           {filename && (
-            <span className="truncate font-mono text-[12px] text-[#3a3935]">
+            <span className="truncate font-mono text-[12px] text-ink/85">
               {filename}
             </span>
           )}
-          <span className="shrink-0 font-mono text-[11px] text-[#63625d]">
+          <span className="shrink-0 font-mono text-[11px] text-ink-muted">
             {lineCount} {lineCount === 1 ? "line" : "lines"}
           </span>
         </div>
@@ -46,7 +46,7 @@ export function CodeBlock({
               href={rawHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-7 items-center gap-1 rounded-[8px] px-2 font-mono text-[11.5px] text-[#5c5b56] transition-colors hover:bg-[#171715]/[0.06] hover:text-[#243df5]"
+              className="inline-flex h-7 items-center gap-1 rounded-[8px] px-2 font-mono text-[11.5px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-cobalt"
             >
               <span>Raw</span>
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -68,7 +68,7 @@ export function CodeBlock({
             dangerouslySetInnerHTML={{ __html: highlightedHtml }}
           />
         ) : (
-          <pre className="p-5 font-mono text-[12.75px] leading-[1.68] text-[#171715]">
+          <pre className="p-5 font-mono text-[12.75px] leading-[1.68] text-ink">
             <code>{code}</code>
           </pre>
         )}

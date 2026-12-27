@@ -92,7 +92,7 @@ export function HeroSection() {
         <div className="relative z-10 flex flex-col items-start">
           <h1 className="font-serif font-normal tracking-[-0.025em] leading-[0.89] text-[clamp(60px,19vw,86px)] md:text-[clamp(74px,7.6vw,106px)] lg:text-[clamp(96px,8.3vw,122px)]">
             <motion.span
-              className="block text-[#171715]"
+              className="block text-ink"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: EASE_SWISS }}
@@ -100,7 +100,7 @@ export function HeroSection() {
               Interfaces
             </motion.span>
             <motion.span
-              className="block italic text-[#243df5]"
+              className="block italic text-cobalt"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.68, delay: 0.08, ease: EASE_SWISS }}
@@ -110,7 +110,7 @@ export function HeroSection() {
           </h1>
 
           <motion.p
-            className="mt-5 max-w-[39ch] text-[16.5px] leading-[1.52] tracking-[-0.01em] text-[#5c5b56] md:text-[17px] lg:mt-6 lg:text-[18.5px]"
+            className="mt-5 max-w-[39ch] text-[16.5px] leading-[1.52] tracking-[-0.01em] text-ink-muted md:text-[17px] lg:mt-6 lg:text-[18.5px]"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.58, delay: 0.16, ease: EASE_SWISS }}
@@ -127,7 +127,7 @@ export function HeroSection() {
           >
             <a
               href="#components"
-              className="group inline-flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#243df5] px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-[#fbfaf7] transition-all duration-200 hover:bg-[#1b31d8] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf7] max-[360px]:px-2.5 max-[360px]:text-xs sm:gap-2 sm:px-5 sm:text-[14.5px]"
+              className="group inline-flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-primary px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-[#fbfaf7] transition-all duration-200 hover:bg-primary-hover active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper max-[360px]:px-2.5 max-[360px]:text-xs sm:gap-2 sm:px-5 sm:text-[14.5px]"
             >
               <span>Browse components</span>
               <ArrowDownRight
@@ -138,10 +138,10 @@ export function HeroSection() {
 
             <Link
               href="/docs"
-              className="group inline-flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#171715]/[0.18] bg-transparent px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-[#171715] transition-all duration-200 hover:border-[#171715]/[0.42] hover:bg-[#171715]/[0.025] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf7] max-[360px]:px-2.5 max-[360px]:text-xs sm:gap-2 sm:px-5 sm:text-[14.5px]"
+              className="group inline-flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-ink/[0.18] bg-transparent px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-ink transition-all duration-200 hover:border-ink/[0.42] hover:bg-ink/[0.025] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper dark:hover:bg-ink/[0.05] max-[360px]:px-2.5 max-[360px]:text-xs sm:gap-2 sm:px-5 sm:text-[14.5px]"
             >
               <Terminal
-                className="h-4 w-4 shrink-0 text-[#5c5b56] transition-colors group-hover:text-[#171715]"
+                className="h-4 w-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink"
                 aria-hidden="true"
               />
               <span>Quick start</span>
@@ -161,7 +161,7 @@ export function HeroSection() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.85, delay: 0.16, ease: EASE_SWISS }}
-              className="pointer-events-none absolute -inset-[5%] h-[110%] w-[110%] overflow-visible"
+              className="pointer-events-none absolute -inset-[5%] h-[110%] w-[110%] overflow-visible text-cobalt"
             >
               <ellipse
                 cx="326"
@@ -169,9 +169,9 @@ export function HeroSection() {
                 rx="286"
                 ry="128"
                 transform="rotate(-17 326 218)"
-                stroke="#243df5"
-                strokeOpacity="0.22"
+                stroke="currentColor"
                 strokeWidth="0.95"
+                className="opacity-[0.22] dark:opacity-[0.28]"
               />
               <ellipse
                 cx="312"
@@ -179,20 +179,20 @@ export function HeroSection() {
                 rx="252"
                 ry="158"
                 transform="rotate(9 312 226)"
-                stroke="#243df5"
-                strokeOpacity="0.13"
+                stroke="currentColor"
                 strokeWidth="0.85"
                 strokeDasharray="3 6"
+                className="opacity-[0.13] dark:opacity-[0.18]"
               />
             </motion.svg>
 
-            {/* Full-size blue engraving soaring freely — mix-blend-multiply on transformed container */}
+            {/* Full-size blue engraving soaring freely — multiply in light, inverted luminous periwinkle screen blend in dark */}
             <motion.div
               style={allowAmbientMotion ? { x: horseX, y: horseY } : undefined}
               initial={{ opacity: 0, scale: 0.975, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.78, delay: 0.06, ease: EASE_SWISS }}
-              className="relative h-full w-full mix-blend-multiply"
+              className="relative h-full w-full mix-blend-multiply dark:mix-blend-screen"
             >
               <Image
                 src="/images/pegasus.png"
@@ -201,7 +201,7 @@ export function HeroSection() {
                 priority
                 quality={95}
                 sizes="(max-width: 768px) 92vw, 53vw"
-                className="object-contain"
+                className="object-contain dark:[filter:brightness(1.03)_invert(1)_hue-rotate(180deg)_saturate(1.12)_brightness(0.95)]"
               />
             </motion.div>
 
@@ -213,7 +213,7 @@ export function HeroSection() {
             >
               {/* Star 1: upper-left negative space above head/mane */}
               <motion.span
-                className="absolute left-[11%] top-[7%] text-[#243df5]"
+                className="absolute left-[11%] top-[7%] text-cobalt dark:drop-shadow-[0_0_6px_rgba(124,150,255,0.45)]"
                 animate={
                   allowAmbientMotion
                     ? {
@@ -233,7 +233,7 @@ export function HeroSection() {
 
               {/* Star 2: mid-right negative space below wingtips and above tail */}
               <motion.span
-                className="absolute right-[7%] top-[40%] text-[#243df5]"
+                className="absolute right-[7%] top-[40%] text-cobalt dark:drop-shadow-[0_0_6px_rgba(124,150,255,0.45)]"
                 animate={
                   allowAmbientMotion
                     ? {
@@ -258,7 +258,7 @@ export function HeroSection() {
 
               {/* Star 3: lower-left negative space beneath forelegs */}
               <motion.span
-                className="absolute bottom-[13%] left-[29%] text-[#243df5]"
+                className="absolute bottom-[13%] left-[29%] text-cobalt dark:drop-shadow-[0_0_6px_rgba(124,150,255,0.45)]"
                 animate={
                   allowAmbientMotion
                     ? {

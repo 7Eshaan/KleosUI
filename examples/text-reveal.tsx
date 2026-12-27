@@ -1,10 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { TextReveal, type TextRevealSpring } from '@/components/kleos/text-reveal';
+import { usePlaygroundCode } from '@/lib/playground';
 
-const SPRING_PRESETS: Record<string, { label: string; config: TextRevealSpring }> = {
+const SPRING_PRESETS: Record<
+  string,
+  { label: string; config: Required<TextRevealSpring> }
+> = {
   editorial: {
     label: 'Editorial',
     config: { stiffness: 260, damping: 26, mass: 0.85 },
@@ -143,15 +147,66 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   const [by, setBy] = useState<'words' | 'graphemes'>('words');
   const [sampleKey, setSampleKey] = useState<string>('manifesto');
+  const [text, setText] = useState<string>(SAMPLES.manifesto.text);
   const [springKey, setSpringKey] = useState<string>('editorial');
+  const [delay, setDelay] = useState<number>(0);
   const [stagger, setStagger] = useState<number>(0.055);
   const [blur, setBlur] = useState<number>(8);
   const [yOffset, setYOffset] = useState<number>(16);
   const [replayKey, setReplayKey] = useState<number>(0);
 
+  const activeSpring = SPRING_PRESETS[springKey] ?? SPRING_PRESETS.editorial;
+  const effectiveText = text.length > 0 ? text : SAMPLES.manifesto.text;
+
+  const generatedCode = useMemo(() => {
+    if (compact) return null;
+
+    const propsLines: string[] = [
+      '      as="h2"',
+      `      by=${JSON.stringify(by)}`,
+    ];
+    if (delay > 0) {
+      propsLines.push(`      delay={${Number(delay.toFixed(2))}}`);
+    }
+    propsLines.push(`      stagger={${Number(stagger.toFixed(3))}}`);
+    propsLines.push(`      blur={${blur}}`);
+    propsLines.push(`      yOffset={${yOffset}}`);
+    propsLines.push(
+      `      spring={{ stiffness: ${activeSpring.config.stiffness}, damping: ${activeSpring.config.damping}, mass: ${activeSpring.config.mass} }}`,
+    );
+    propsLines.push(
+      '      className="text-3xl leading-[1.1] font-semibold tracking-[-0.04em] text-neutral-900 dark:text-neutral-100 sm:text-5xl"',
+    );
+
+    return [
+      "import { TextReveal } from '@/components/kleos/text-reveal';",
+      '',
+      'export function EditorialReveal() {',
+      '  return (',
+      '    <TextReveal',
+      ...propsLines,
+      '    >',
+      `      {${JSON.stringify(effectiveText)}}`,
+      '    </TextReveal>',
+      '  );',
+      '}',
+    ].join('\n');
+  }, [
+    compact,
+    by,
+    delay,
+    stagger,
+    blur,
+    yOffset,
+    activeSpring.config,
+    effectiveText,
+  ]);
+
+  usePlaygroundCode(compact ? null : generatedCode);
+
   if (compact) {
     return (
-      <div className="flex h-full min-h-[200px] w-full flex-col items-center justify-center gap-5 px-5 text-center">
+      <div className="flex h-full min-h-[200px] w-full flex-col items-center justify-center gap-3.5 px-3 text-center">
         <TextReveal
           as="p"
           by="words"
@@ -160,24 +215,21 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           stagger={0.07}
           inView={false}
           replayKey={compactKey}
-          className="font-sans text-[1.95rem] leading-[1.1] font-semibold tracking-[-0.038em] text-[#171715]"
+          className="max-w-full font-sans text-[clamp(1.25rem,5.2vw,1.75rem)] leading-[1.12] font-semibold tracking-[-0.038em] text-[var(--ink,#171715)]"
         >
           {'Precision in every\nquiet interaction.'}
         </TextReveal>
         <button
           type="button"
           onClick={() => setCompactKey((k) => k + 1)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#171715]/12 bg-white/90 px-3 py-1 text-xs font-medium text-[#171715]/75 transition-all hover:border-[#243df5]/40 hover:text-[#243df5] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)]/90 px-3 py-1 text-xs font-medium text-[var(--ink-muted,#5c5b56)] transition-all hover:border-[var(--cobalt,#243df5)]/45 hover:text-[var(--cobalt,#243df5)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)]"
         >
-          <RotateCcw className="h-3 w-3" />
+          <RotateCcw className="h-3 w-3" aria-hidden="true" />
           Replay
         </button>
       </div>
     );
   }
-
-  const activeSample = SAMPLES[sampleKey] ?? SAMPLES.manifesto;
-  const activeSpring = SPRING_PRESETS[springKey] ?? SPRING_PRESETS.editorial;
 
   const handleModeChange = (nextBy: 'words' | 'graphemes') => {
     setBy(nextBy);
@@ -185,58 +237,58 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     setReplayKey((k) => k + 1);
   };
 
-  const handleReset = () => {
-    setBy('words');
-    setSampleKey('manifesto');
-    setSpringKey('editorial');
-    setStagger(0.055);
-    setBlur(8);
-    setYOffset(16);
+  const handleSampleChange = (key: string) => {
+    const sample = SAMPLES[key];
+    if (!sample) return;
+    setSampleKey(key);
+    setText(sample.text);
     setReplayKey((k) => k + 1);
   };
 
   return (
-    <div className="flex w-full flex-col gap-6 font-sans text-[#171715]">
-      <div className="relative flex min-h-[250px] w-full flex-col items-center justify-center rounded-2xl border border-[#171715]/10 bg-[#faf9f5] px-8 py-14 text-center">
+    <div className="flex w-full min-w-0 flex-col gap-5 font-sans text-[var(--ink,#171715)]">
+      <div className="relative flex min-h-[250px] w-full flex-col items-center justify-center rounded-2xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[#faf9f5] px-4 py-10 text-center dark:bg-[#16171b] sm:px-8 sm:py-14">
         <TextReveal
           as="h2"
           by={by}
+          delay={delay}
           stagger={stagger}
           blur={blur}
           yOffset={yOffset}
           spring={activeSpring.config}
           inView={false}
           replayKey={replayKey}
-          className="max-w-xl text-3xl leading-[1.1] font-semibold tracking-[-0.04em] text-[#171715] sm:text-5xl"
+          className="max-w-xl text-[clamp(1.5rem,4.5vw,3rem)] leading-[1.1] font-semibold tracking-[-0.04em] text-[var(--ink,#171715)]"
         >
-          {activeSample.text}
+          {effectiveText}
         </TextReveal>
 
         <button
           type="button"
           onClick={() => setReplayKey((k) => k + 1)}
-          className="mt-8 inline-flex items-center gap-1.5 rounded-full bg-[#243df5] px-4 py-1.5 text-xs font-medium text-white shadow-sm transition-all hover:bg-[#1c33d9] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5]"
+          className="mt-7 inline-flex items-center gap-1.5 rounded-full bg-[var(--primary,#243df5)] px-4 py-1.5 text-xs font-medium text-white shadow-sm transition-opacity hover:opacity-90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)]"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Replay reveal
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#171715]/10 bg-[#f7f6f1] p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--panel,#f7f6f1)] p-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#171715]/70 uppercase">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
             Split By
           </span>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {(['words', 'graphemes'] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
+                aria-pressed={by === mode}
                 onClick={() => handleModeChange(mode)}
-                className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] ${
+                className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
                   by === mode
-                    ? 'bg-[#243df5] text-white'
-                    : 'bg-white text-[#171715]/80 ring-1 ring-[#171715]/10 hover:text-[#171715]'
+                    ? 'bg-[var(--primary,#243df5)] text-white'
+                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {mode}
@@ -246,22 +298,20 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#171715]/70 uppercase">
-            Copy Sample
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
+            Copy Presets
           </span>
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(SAMPLES).map(([key, item]) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => {
-                  setSampleKey(key);
-                  setReplayKey((k) => k + 1);
-                }}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] ${
+                aria-pressed={sampleKey === key}
+                onClick={() => handleSampleChange(key)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
                   sampleKey === key
-                    ? 'bg-[#171715] text-white'
-                    : 'bg-white text-[#171715]/80 ring-1 ring-[#171715]/10 hover:text-[#171715]'
+                    ? 'bg-[var(--ink,#171715)] text-[var(--paper,#fbfaf7)]'
+                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {item.label}
@@ -271,7 +321,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#171715]/70 uppercase">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
             Spring Feel
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -279,14 +329,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               <button
                 key={key}
                 type="button"
+                aria-pressed={springKey === key}
                 onClick={() => {
                   setSpringKey(key);
                   setReplayKey((k) => k + 1);
                 }}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] ${
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
                   springKey === key
-                    ? 'bg-[#171715] text-white'
-                    : 'bg-white text-[#171715]/80 ring-1 ring-[#171715]/10 hover:text-[#171715]'
+                    ? 'bg-[var(--ink,#171715)] text-[var(--paper,#fbfaf7)]'
+                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {preset.label}
@@ -295,15 +346,35 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
 
+        <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
+          <label
+            htmlFor="reveal-text"
+            className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+          >
+            Custom Text (supports line breaks)
+          </label>
+          <textarea
+            id="reveal-text"
+            rows={2}
+            value={text}
+            onChange={(e) => {
+              setSampleKey('custom');
+              setText(e.target.value);
+            }}
+            placeholder="Precision in every quiet interaction."
+            className="w-full min-w-0 resize-y rounded-md border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-2.5 py-1.5 text-xs text-[var(--ink,#171715)] placeholder:text-[var(--ink-muted,#5c5b56)]/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cobalt,#243df5)]"
+          />
+        </div>
+
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <label
               htmlFor="reveal-stagger"
-              className="text-[11px] font-medium tracking-[0.06em] text-[#171715]/70 uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
             >
               Stagger
             </label>
-            <span className="font-mono text-xs tabular-nums text-[#171715]/75">
+            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
               {Math.round(stagger * 1000)}ms
             </span>
           </div>
@@ -318,7 +389,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               setStagger(Number(e.target.value));
               setReplayKey((k) => k + 1);
             }}
-            className="accent-[#243df5]"
+            className="accent-[var(--primary,#243df5)]"
           />
         </div>
 
@@ -326,11 +397,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="reveal-blur"
-              className="text-[11px] font-medium tracking-[0.06em] text-[#171715]/70 uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
             >
               Blur
             </label>
-            <span className="font-mono text-xs tabular-nums text-[#171715]/75">
+            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
               {blur}px
             </span>
           </div>
@@ -345,26 +416,27 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               setBlur(Number(e.target.value));
               setReplayKey((k) => k + 1);
             }}
-            className="accent-[#243df5]"
+            className="accent-[var(--primary,#243df5)]"
           />
         </div>
 
-        <div className="flex items-end justify-between gap-3">
-          <div className="flex flex-1 flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="reveal-y"
-                className="text-[11px] font-medium tracking-[0.06em] text-[#171715]/70 uppercase"
-              >
-                Rise Y
-              </label>
-              <span className="font-mono text-xs tabular-nums text-[#171715]/75">
-                {yOffset}px
-              </span>
-            </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="reveal-y"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+            >
+              Rise Y &amp; Delay
+            </label>
+            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+              {yOffset}px · {delay.toFixed(2)}s
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
             <input
               id="reveal-y"
               type="range"
+              aria-label="Vertical rise offset"
               min={0}
               max={36}
               step={2}
@@ -373,17 +445,23 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 setYOffset(Number(e.target.value));
                 setReplayKey((k) => k + 1);
               }}
-              className="accent-[#243df5]"
+              className="min-w-0 accent-[var(--primary,#243df5)]"
+            />
+            <input
+              id="reveal-delay"
+              type="range"
+              aria-label="Initial delay in seconds"
+              min={0}
+              max={1}
+              step={0.05}
+              value={delay}
+              onChange={(e) => {
+                setDelay(Number(e.target.value));
+                setReplayKey((k) => k + 1);
+              }}
+              className="min-w-0 accent-[var(--primary,#243df5)]"
             />
           </div>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-[#171715] ring-1 ring-[#171715]/12 transition-colors hover:bg-[#171715]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset
-          </button>
         </div>
       </div>
     </div>

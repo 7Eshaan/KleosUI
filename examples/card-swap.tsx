@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CardSwap, type CardSwapItem } from '@/components/kleos/card-swap';
+import { usePlaygroundCode } from '@/lib/playground';
+
+const SITE_ORIGIN = 'https://kleosui.vercel.app';
 
 const DECK_ITEMS: CardSwapItem[] = [
   {
@@ -30,25 +33,126 @@ const DECK_ITEMS: CardSwapItem[] = [
   },
 ];
 
-const DEFAULTS = {
+interface CardSwapConfig {
+  index: number;
+  autoplay: number;
+  maxVisible: number;
+  tilt: number;
+  offsetX: number;
+  offsetY: number;
+  framePadding: number;
+  draggable: boolean;
+}
+
+const DEFAULTS: CardSwapConfig = {
+  index: 0,
   autoplay: 0,
+  maxVisible: 4,
   tilt: 5.5,
   offsetX: 14,
   offsetY: -10,
   framePadding: 6,
+  draggable: true,
 };
 
+function buildUsageCode(config: CardSwapConfig): string {
+  const photosLines = DECK_ITEMS.map((item) => {
+    const src = `${SITE_ORIGIN}${item.src}`;
+    return `  { id: ${JSON.stringify(item.id ?? '')}, src: ${JSON.stringify(src)}, alt: ${JSON.stringify(item.alt)}, label: ${JSON.stringify(item.label ?? '')} },`;
+  }).join('\n');
+
+  const propLines: string[] = [
+    '      items={photos}',
+    '      activeIndex={activeIndex}',
+    '      onIndexChange={setActiveIndex}',
+    '      width={220}',
+    '      height={208}',
+  ];
+
+  if (config.maxVisible !== DEFAULTS.maxVisible) {
+    propLines.push(`      maxVisible={${config.maxVisible}}`);
+  }
+  if (config.autoplay !== DEFAULTS.autoplay) {
+    propLines.push(`      autoplay={${config.autoplay}}`);
+  }
+  if (config.tilt !== DEFAULTS.tilt) {
+    propLines.push(`      tilt={${Number(config.tilt.toFixed(1))}}`);
+  }
+  if (config.offsetX !== DEFAULTS.offsetX) {
+    propLines.push(`      offsetX={${config.offsetX}}`);
+  }
+  if (config.offsetY !== DEFAULTS.offsetY) {
+    propLines.push(`      offsetY={${config.offsetY}}`);
+  }
+  if (config.framePadding !== DEFAULTS.framePadding) {
+    propLines.push(`      framePadding={${config.framePadding}}`);
+  }
+  if (!config.draggable) {
+    propLines.push('      draggable={false}');
+  }
+
+  return `'use client';
+
+import { useState } from 'react';
+import { CardSwap, type CardSwapItem } from '@/components/kleos/card-swap';
+
+const photos: CardSwapItem[] = [
+${photosLines}
+];
+
+export function PhotoDeck() {
+  const [activeIndex, setActiveIndex] = useState(${config.index});
+
+  return (
+    <CardSwap
+${propLines.join('\n')}
+    />
+  );
+}`;
+}
+
 export default function Demo({ compact = false }: { compact?: boolean }) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(DEFAULTS.index);
   const [autoplay, setAutoplay] = useState(DEFAULTS.autoplay);
+  const [maxVisible, setMaxVisible] = useState(DEFAULTS.maxVisible);
   const [tilt, setTilt] = useState(DEFAULTS.tilt);
   const [offsetX, setOffsetX] = useState(DEFAULTS.offsetX);
   const [offsetY, setOffsetY] = useState(DEFAULTS.offsetY);
   const [framePadding, setFramePadding] = useState(DEFAULTS.framePadding);
+  const [draggable, setDraggable] = useState(DEFAULTS.draggable);
+
+  const code = useMemo(
+    () =>
+      compact
+        ? ''
+        : buildUsageCode({
+            index,
+            autoplay,
+            maxVisible,
+            tilt,
+            offsetX,
+            offsetY,
+            framePadding,
+            draggable,
+          }),
+    [
+      autoplay,
+      compact,
+      draggable,
+      framePadding,
+      index,
+      maxVisible,
+      offsetX,
+      offsetY,
+      tilt,
+    ],
+  );
+
+  usePlaygroundCode(compact ? null : code);
 
   if (compact) {
     return (
-      <div className="flex w-full items-center justify-center">
+      <div className="flex w-full min-w-0 items-center justify-center px-1">
         <CardSwap
           items={DECK_ITEMS}
           width={180}
@@ -62,39 +166,32 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     );
   }
 
-  const reset = () => {
-    setIndex(0);
-    setAutoplay(DEFAULTS.autoplay);
-    setTilt(DEFAULTS.tilt);
-    setOffsetX(DEFAULTS.offsetX);
-    setOffsetY(DEFAULTS.offsetY);
-    setFramePadding(DEFAULTS.framePadding);
-  };
-
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex min-h-[290px] w-full items-center justify-center rounded-2xl border border-black/[0.06] bg-[#F5F1E8] px-6 py-8">
+    <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
+      <div className="flex min-h-[280px] w-full min-w-0 items-center justify-center rounded-2xl border border-black/[0.06] bg-[#F5F1E8] px-3 py-6 dark:border-white/[0.08] dark:bg-[#1f1e1b] sm:min-h-[290px] sm:px-6 sm:py-8">
         <CardSwap
           items={DECK_ITEMS}
           activeIndex={index}
           onIndexChange={setIndex}
           width={220}
           height={208}
+          maxVisible={maxVisible}
           autoplay={autoplay}
           tilt={tilt}
           offsetX={offsetX}
           offsetY={offsetY}
           framePadding={framePadding}
+          draggable={draggable}
         />
       </div>
 
-      <div className="rounded-xl border border-black/[0.08] bg-white/75 p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-500 uppercase">
+      <div className="rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
               Parameters
             </span>
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-neutral-600">
+            <span className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--ink-muted)]">
               {index + 1} / {DECK_ITEMS.length}
             </span>
           </div>
@@ -104,55 +201,88 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               onClick={() =>
                 setIndex((i) => (i - 1 + DECK_ITEMS.length) % DECK_ITEMS.length)
               }
-              className="cursor-pointer rounded-md border border-black/[0.08] bg-white px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+              className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             >
               Prev
             </button>
             <button
               type="button"
               onClick={() => setIndex((i) => (i + 1) % DECK_ITEMS.length)}
-              className="cursor-pointer rounded-md border border-black/[0.08] bg-white px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+              className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             >
               Next
-            </button>
-            <button
-              type="button"
-              onClick={reset}
-              className="cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium text-[#1D4ED8] transition-colors hover:bg-[#1D4ED8]/8 outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
-            >
-              Reset
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-xs text-neutral-600">Autoplay</span>
-            <div className="flex items-center gap-1.5">
-              {[0, 3, 5].map((sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  onClick={() => setAutoplay(sec)}
-                  className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
-                    autoplay === sec
-                      ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
-                      : 'border-black/[0.08] bg-white text-neutral-700 hover:bg-neutral-50'
-                  }`}
-                >
-                  {sec === 0 ? 'Off' : `${sec}s`}
-                </button>
-              ))}
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+          <div
+            role="group"
+            aria-labelledby="cs-autoplay-label"
+            className="flex min-w-0 flex-col gap-1.5"
+          >
+            <span id="cs-autoplay-label" className="text-xs text-[var(--ink-muted)]">
+              Autoplay
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[0, 3, 5].map((sec) => {
+                const active = autoplay === sec;
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setAutoplay(sec)}
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                      active
+                        ? 'border-transparent bg-[var(--primary)] text-white'
+                        : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {sec === 0 ? 'Off' : `${sec}s`}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div
+            role="group"
+            aria-labelledby="cs-depth-label"
+            className="flex min-w-0 flex-col gap-1.5"
+          >
+            <span id="cs-depth-label" className="text-xs text-[var(--ink-muted)]">
+              Visible depth
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[2, 3, 4].map((count) => {
+                const active = maxVisible === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setMaxVisible(count)}
+                    className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                      active
+                        ? 'border-transparent bg-[var(--primary)] text-white'
+                        : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {count}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="cs-tilt"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Fan tilt</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {tilt.toFixed(1)}°
               </span>
             </label>
@@ -164,17 +294,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.5}
               value={tilt}
               onChange={(e) => setTilt(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="cs-frame"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Paper frame</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {framePadding}px
               </span>
             </label>
@@ -186,17 +316,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={framePadding}
               onChange={(e) => setFramePadding(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="cs-offset-x"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Peek X</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {offsetX}px
               </span>
             </label>
@@ -208,17 +338,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={offsetX}
               onChange={(e) => setOffsetX(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="cs-offset-y"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Peek Y</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {offsetY}px
               </span>
             </label>
@@ -230,8 +360,20 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={offsetY}
               onChange={(e) => setOffsetY(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 pt-0.5 sm:col-span-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink)]">
+              <input
+                type="checkbox"
+                checked={draggable}
+                onChange={(e) => setDraggable(e.target.checked)}
+                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              />
+              Drag to fling
+            </label>
           </div>
         </div>
       </div>
@@ -243,22 +385,13 @@ export const meta = {
   description:
     'Tap or flick the top photo to send it to the back of the deck. Autoplay pauses while you interact.',
   dependencies: ['motion'],
-  usage: `import { CardSwap } from '@/components/kleos/card-swap';
-
-const photos = [
-  { id: '1', src: '/photos/dunes.jpg', alt: 'Desert dunes', label: 'Erg Chebbi' },
-  { id: '2', src: '/photos/coast.jpg', alt: 'Coastal bay', label: 'Amalfi' },
-  { id: '3', src: '/photos/peaks.jpg', alt: 'Alpine peaks', label: 'Dolomites' },
-];
-
-export function PhotoDeck() {
-  return <CardSwap items={photos} width={220} height={208} autoplay={4} />;
-}`,
+  usage: buildUsageCode(DEFAULTS),
   props: [
     {
       name: 'items',
       type: 'CardSwapItem[]',
-      description: 'Deck cards with src, alt, optional id, and optional floating location label.',
+      description:
+        'Deck cards with src, alt, optional id, and optional floating location label.',
     },
     {
       name: 'activeIndex',
@@ -298,7 +431,8 @@ export function PhotoDeck() {
       name: 'autoplay',
       type: 'number',
       default: '0',
-      description: 'Auto-advance interval in seconds (0 disables; pauses on hover, focus, drag, hidden tab, or reduced motion).',
+      description:
+        'Auto-advance interval in seconds (0 disables; pauses on hover, focus, drag, hidden tab, or reduced motion).',
     },
     {
       name: 'tilt',

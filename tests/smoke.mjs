@@ -7,6 +7,8 @@ const SLUGS = [
   'image-accordion', 'liquid-toggle', 'card-swap', 'chromatic-text', 'huddle',
   'slide-to-confirm', 'before-after', 'loader', 'aspect-ratio', 'tabs',
   'checkbox', 'morph-modal', 'tooltip', 'text-reveal',
+  'tilt-card', 'particles', 'signature-pad', 'range-histogram-slider',
+  'expandable-card', 'carousel', 'elastic-slider',
 ];
 const HYDRATION_RE = /hydrat|did not match|mismatch|minified react error|uncaught/i;
 
@@ -21,7 +23,7 @@ async function waitUntil(fn, label, timeout = 3000) {
 }
 
 async function openContext(browser, opts, errors) {
-  const ctx = await browser.newContext(opts);
+  const ctx = await browser.newContext({ colorScheme: 'light', ...opts });
   const page = await ctx.newPage();
   page.on('pageerror', (err) => errors.push(`pageerror [${page.url()}]: ${err.message}`));
   page.on('console', (msg) => {
@@ -57,6 +59,11 @@ const gotoOk = async (page, path) => {
   await waitForHydration(page);
 };
 
+const reloadOk = async (page, label) => {
+  assert.equal((await page.reload({ waitUntil: 'load' }))?.status(), 200, label);
+  await waitForHydration(page);
+};
+
 const centerInView = async (locator) => {
   await locator.evaluate((el) => {
     el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
@@ -72,7 +79,37 @@ const drag = async (page, x1, y1, x2, y2, steps = 8) => {
   await page.mouse.move(x2, y2, { steps }); await page.mouse.up();
 };
 const stage = (page, slug) =>
-  page.locator('article').filter({ has: page.locator(`a[href="/components/${slug}"]`) }).first().locator('> div').first();
+  page
+    .locator('article:not(article article)')
+    .filter({ has: page.locator(`a[href="/components/${slug}"]`) })
+    .first()
+    .locator('> div')
+    .first();
+
+const readTheme = (page) =>
+  page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+
+const waitForTheme = (page, expected, label) =>
+  waitUntil(async () => (await readTheme(page)) === expected, label ?? `html[data-theme="${expected}"]`);
+
+const headerThemeButton = (page, targetTheme) =>
+  page.locator('header').getByRole('button', { name: `Switch to ${targetTheme} mode`, exact: true }).first();
+
+const readSlider = (slider) =>
+  slider.evaluate((el) => {
+    const rawVal = el.getAttribute('aria-valuenow') ?? ('value' in el ? String(el.value) : null);
+    const rawMax = el.getAttribute('aria-valuemax') ?? ('max' in el ? String(el.max) : null);
+    return {
+      val: rawVal,
+      atMax:
+        rawVal !== null &&
+        rawMax !== null &&
+        rawMax !== '' &&
+        Number.isFinite(Number(rawVal)) &&
+        Number.isFinite(Number(rawMax)) &&
+        Number(rawVal) >= Number(rawMax),
+    };
+  });
 
 async function checkRegistry() {
   const manifestRes = await fetch(`${BASE_URL}/registry.json`);
@@ -275,6 +312,86 @@ async function checkDesktopHome(browser, errors) {
   return tested;
 }
 
+async function checkTheme(browser, errors) {
+  const sizes = [
+    ['desktop', { width: 1440, height: 900 }],
+    ['mobile', { width: 390, height: 844 }],
+  ];
+  for (const [size, viewport] of sizes) {
+    for (const [systemScheme, toggledScheme] of [['dark', 'light'], ['light', 'dark']]) {
+      const { ctx, page } = await openContext(browser, { viewport, colorScheme: systemScheme }, errors);
+      try {
+        await gotoOk(page, '/');
+        await waitForTheme(page, systemScheme, `${size} system ${systemScheme} theme`);
+        const toggleBtn = headerThemeButton(page, toggledScheme);
+        await toggleBtn.waitFor({ state: 'visible', timeout: 3000 });
+        await toggleBtn.click();
+        await waitForTheme(page, toggledScheme, `${size} switch to ${toggledScheme} theme`);
+        const reverseBtn = headerThemeButton(page, systemScheme);
+        await reverseBtn.waitFor({ state: 'visible', timeout: 3000 });
+        await reloadOk(page, `${size} reload in ${toggledScheme} theme`);
+        await waitForTheme(page, toggledScheme, `${size} ${toggledScheme} theme persists on refresh`);
+        await reverseBtn.waitFor({ state: 'visible', timeout: 3000 });
+      } finally {
+        await ctx.close();
+      }
+    }
+  }
+  console.log('PASS theme preference, header toggle, and refresh persistence (desktop & mobile)');
+}
+
+async function checkLiquidTogglePlaygroundCopy(browser, errors) {
+  const { ctx, page } = await openContext(
+    browser,
+    {
+      viewport: { width: 1440, height: 900 },
+      colorScheme: 'light',
+      permissions: ['clipboard-read', 'clipboard-write'],
+    },
+    errors,
+  );
+  try {
+    await gotoOk(page, '/components/liquid-toggle');
+    await page.bringToFront();
+
+    const copyBtn = page.getByRole('button', { name: 'Copy code', exact: true }).first();
+    await copyBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(copyBtn);
+
+    const readClipboard = () => page.evaluate(() => navigator.clipboard.readText());
+    const sentinel = `__kleos_clipboard_probe_${Date.now()}__`;
+    await page.evaluate((value) => navigator.clipboard.writeText(value), sentinel);
+
+    await copyBtn.click();
+    const initialCode = await waitUntil(async () => {
+      const text = await readClipboard();
+      return text.trim().length > 0 && text !== sentinel ? text : false;
+    }, 'liquid-toggle initial copied code', 5000);
+    assert(/\bimport\b/.test(initialCode), 'Initial Liquid Toggle playground code missing import');
+
+    const slider = page.locator('main').getByRole('slider', { name: /speed|stretch/i }).first();
+    await slider.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(slider);
+    const before = await readSlider(slider);
+    await slider.focus();
+    await slider.press(before.atMax ? 'ArrowLeft' : 'ArrowRight');
+    await waitUntil(async () => (await readSlider(slider)).val !== before.val, 'liquid-toggle range adjustment', 3000);
+
+    await copyBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(copyBtn);
+    await copyBtn.click();
+    const updatedCode = await waitUntil(async () => {
+      const text = await readClipboard();
+      return text.trim().length > 0 && text !== sentinel && text !== initialCode ? text : false;
+    }, 'liquid-toggle updated copied code', 5000);
+    assert.notEqual(updatedCode, initialCode, 'Liquid Toggle copied code did not change after range key adjustment');
+    assert(/\bimport\b/.test(updatedCode), 'Updated Liquid Toggle playground code missing import');
+  } finally {
+    await ctx.close();
+  }
+  console.log('PASS Liquid Toggle playground copy updates after range key adjustment');
+}
+
 async function checkReducedMotionAndMobile(browser, errors, tested) {
   const rm = await openContext(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, errors);
   await gotoOk(rm.page, '/');
@@ -286,10 +403,51 @@ async function checkReducedMotionAndMobile(browser, errors, tested) {
   await waitUntil(async () => (await sw.getAttribute('aria-checked')) !== s0, 'reduced-motion toggle');
   await rm.ctx.close();
 
-  const mob = await openContext(browser, { viewport: { width: 390, height: 844 } }, errors);
+  const mob = await openContext(browser, { viewport: { width: 390, height: 844 }, hasTouch: true }, errors);
   await gotoOk(mob.page, '/');
   await mob.page.locator('h1').first().waitFor({ state: 'visible' });
   await assertNoOverflow(mob.page, 'mobile home');
+
+  // Carousel touch drag regression: horizontal touch drag transfers capture to viewport without cancelling
+  const carouselStage = stage(mob.page, 'carousel');
+  const carouselTrack = carouselStage.locator('[aria-label*="track"]').first();
+  await carouselTrack.waitFor({ state: 'visible', timeout: 3000 });
+  await centerInView(carouselTrack);
+  const paginationDots = carouselStage.getByRole('group', { name: 'Slide pagination' }).locator('button');
+  const readSelectedSlide = () =>
+    paginationDots.evaluateAll((btns) => btns.findIndex((b) => b.getAttribute('aria-current') === 'true'));
+  const slideBefore = await readSelectedSlide();
+  assert(slideBefore >= 0, 'carousel initial pagination selection');
+  const trackBox = await carouselTrack.boundingBox();
+  assert(trackBox && trackBox.width > 0 && trackBox.height > 0, 'carousel track box');
+  const y = Math.round(trackBox.y + trackBox.height / 2);
+  const xs = [0.75, 0.56, 0.38, 0.2].map((frac) => Math.round(trackBox.x + trackBox.width * frac));
+  const cdp = await mob.ctx.newCDPSession(mob.page);
+  try {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: xs[0], y, id: 1 }],
+    });
+    for (const x of xs.slice(1)) {
+      await new Promise((r) => setTimeout(r, 16));
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y, id: 1 }],
+      });
+    }
+    await new Promise((r) => setTimeout(r, 16));
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+  } finally {
+    await cdp.detach();
+  }
+  await waitUntil(async () => {
+    const next = await readSelectedSlide();
+    return next >= 0 && next !== slideBefore;
+  }, 'carousel touch drag pagination change');
+
   for (const slug of SLUGS) {
     await gotoOk(mob.page, `/components/${slug}`);
     const main = mob.page.locator('main').first();
@@ -308,6 +466,8 @@ const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel:
 try {
   await checkRegistry();
   const tested = await checkDesktopHome(browser, errors);
+  await checkTheme(browser, errors);
+  await checkLiquidTogglePlaygroundCopy(browser, errors);
   await checkReducedMotionAndMobile(browser, errors, tested);
   assert.equal(errors.length, 0, `Runtime/hydration errors detected:\n${errors.join('\n')}`);
   console.log('ALL SMOKE CHECKS PASSED');

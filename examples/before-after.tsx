@@ -1,77 +1,246 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { BeforeAfter } from '@/components/kleos/before-after';
+import { usePlaygroundCode } from '@/lib/playground';
 
-const DEFAULTS = {
+const SITE_ORIGIN = 'https://kleosui.vercel.app';
+
+interface ComparisonScene {
+  id: string;
+  name: string;
+  src: string;
+  beforeAlt: string;
+  afterAlt: string;
+  beforeFilter: string;
+  afterFilter: string;
+  defaultBeforeLabel: string;
+  defaultAfterLabel: string;
+}
+
+const SCENES: readonly ComparisonScene[] = [
+  {
+    id: 'coast',
+    name: 'Coast',
+    src: '/images/coast.jpg',
+    beforeAlt: 'Mediterranean coast in muted monochrome grade',
+    afterAlt: 'Mediterranean coast in vibrant sunlit color grade',
+    beforeFilter: 'grayscale(100%) contrast(1.05) brightness(0.95)',
+    afterFilter: 'saturate(1.3) contrast(1.06) brightness(1.02)',
+    defaultBeforeLabel: 'Monochrome',
+    defaultAfterLabel: 'Vibrant',
+  },
+  {
+    id: 'dune',
+    name: 'Dunes',
+    src: '/images/dune.jpg',
+    beforeAlt: 'Desert dunes graded in cool twilight tones',
+    afterAlt: 'Desert dunes graded in warm golden sunlight',
+    beforeFilter: 'hue-rotate(190deg) saturate(0.75) brightness(0.92)',
+    afterFilter: 'saturate(1.25) contrast(1.08) brightness(1.04)',
+    defaultBeforeLabel: 'Twilight',
+    defaultAfterLabel: 'Golden',
+  },
+  {
+    id: 'peak',
+    name: 'Alpine',
+    src: '/images/peak.jpg',
+    beforeAlt: 'Alpine mountain peak in moody underexposed grade',
+    afterAlt: 'Alpine mountain peak in crisp daylight grade',
+    beforeFilter: 'brightness(0.68) contrast(1.18) saturate(0.75)',
+    afterFilter: 'brightness(1.06) contrast(1.05) saturate(1.18)',
+    defaultBeforeLabel: 'Low key',
+    defaultAfterLabel: 'Daylight',
+  },
+];
+
+interface BeforeAfterConfig {
+  sceneIndex: number;
+  value: number;
+  compliance: number;
+  showLabels: boolean;
+  beforeLabel: string;
+  afterLabel: string;
+  hintSweep: boolean;
+  disabled: boolean;
+}
+
+const DEFAULTS: BeforeAfterConfig = {
+  sceneIndex: 0,
   value: 50,
   compliance: 0.72,
   showLabels: true,
+  beforeLabel: SCENES[0].defaultBeforeLabel,
+  afterLabel: SCENES[0].defaultAfterLabel,
+  hintSweep: false,
   disabled: false,
 };
 
-function createCoastLayers() {
+function buildUsageCode(config: BeforeAfterConfig): string {
+  const scene = SCENES[config.sceneIndex] ?? SCENES[0];
+  const imageUrl = `${SITE_ORIGIN}${scene.src}`;
+  const roundedSplit = Math.round(config.value);
+
+  const propLines: string[] = [
+    '      className="aspect-[16/10] w-full max-w-xl"',
+    '      value={split}',
+    '      onValueChange={setSplit}',
+  ];
+
+  if (config.showLabels) {
+    if (config.beforeLabel.length > 0) {
+      propLines.push(
+        `      beforeLabel={${JSON.stringify(config.beforeLabel)}}`,
+      );
+    }
+    if (config.afterLabel.length > 0) {
+      propLines.push(`      afterLabel={${JSON.stringify(config.afterLabel)}}`);
+    }
+  }
+  if (config.compliance !== DEFAULTS.compliance) {
+    propLines.push(`      compliance={${Number(config.compliance.toFixed(2))}}`);
+  }
+  if (config.hintSweep) {
+    propLines.push('      hintSweep');
+  }
+  if (config.disabled) {
+    propLines.push('      disabled');
+  }
+
+  return `'use client';
+
+import { useState } from 'react';
+import { BeforeAfter } from '@/components/kleos/before-after';
+
+export function ColorGradeCompare() {
+  const [split, setSplit] = useState(${roundedSplit});
+
+  return (
+    <BeforeAfter
+${propLines.join('\n')}
+      before={
+        <img
+          src=${JSON.stringify(imageUrl)}
+          alt=${JSON.stringify(scene.beforeAlt)}
+          className="h-full w-full object-cover"
+          style={{ filter: ${JSON.stringify(scene.beforeFilter)} }}
+        />
+      }
+      after={
+        <img
+          src=${JSON.stringify(imageUrl)}
+          alt=${JSON.stringify(scene.afterAlt)}
+          className="h-full w-full object-cover"
+          style={{ filter: ${JSON.stringify(scene.afterFilter)} }}
+        />
+      }
+    />
+  );
+}`;
+}
+
+function createSceneLayers(scene: ComparisonScene) {
   return {
     before: (
       /* oxlint-disable-next-line nextjs/no-img-element */
       <img
-        src="/images/coast.jpg"
-        alt="Mediterranean coast in muted monochrome grade"
+        src={scene.src}
+        alt={scene.beforeAlt}
         draggable={false}
         className="h-full w-full object-cover"
-        style={{ filter: 'grayscale(100%) contrast(1.05) brightness(0.95)' }}
+        style={{ filter: scene.beforeFilter }}
       />
     ),
     after: (
       /* oxlint-disable-next-line nextjs/no-img-element */
       <img
-        src="/images/coast.jpg"
-        alt="Mediterranean coast in vibrant sunlit color grade"
+        src={scene.src}
+        alt={scene.afterAlt}
         draggable={false}
         className="h-full w-full object-cover"
-        style={{ filter: 'saturate(1.3) contrast(1.06) brightness(1.02)' }}
+        style={{ filter: scene.afterFilter }}
       />
     ),
   };
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const [sceneIndex, setSceneIndex] = useState(DEFAULTS.sceneIndex);
   const [value, setValue] = useState(DEFAULTS.value);
   const [compliance, setCompliance] = useState(DEFAULTS.compliance);
   const [showLabels, setShowLabels] = useState(DEFAULTS.showLabels);
+  const [beforeLabel, setBeforeLabel] = useState(DEFAULTS.beforeLabel);
+  const [afterLabel, setAfterLabel] = useState(DEFAULTS.afterLabel);
+  const [hintSweep, setHintSweep] = useState(DEFAULTS.hintSweep);
   const [disabled, setDisabled] = useState(DEFAULTS.disabled);
   const [hintKey, setHintKey] = useState(0);
 
-  const layers = createCoastLayers();
+  const code = useMemo(
+    () =>
+      compact
+        ? ''
+        : buildUsageCode({
+            sceneIndex,
+            value,
+            compliance,
+            showLabels,
+            beforeLabel,
+            afterLabel,
+            hintSweep,
+            disabled,
+          }),
+    [
+      afterLabel,
+      beforeLabel,
+      compact,
+      compliance,
+      disabled,
+      hintSweep,
+      sceneIndex,
+      showLabels,
+      value,
+    ],
+  );
+
+  usePlaygroundCode(compact ? null : code);
+
+  const activeScene = SCENES[sceneIndex] ?? SCENES[0];
+  const layers = createSceneLayers(activeScene);
 
   if (compact) {
+    const compactLayers = createSceneLayers(SCENES[0]);
     return (
-      <div className="flex w-full items-center justify-center">
-        <div className="w-[86%] max-w-[300px]">
+      <div className="flex w-full min-w-0 items-center justify-center px-1">
+        <div className="w-full max-w-[300px]">
           <BeforeAfter
-            before={layers.before}
-            after={layers.after}
+            before={compactLayers.before}
+            after={compactLayers.after}
             defaultValue={50}
             beforeLabel="Mono"
             afterLabel="Color"
             hintSweep
-            className="aspect-[15/10] w-full shadow-[0_12px_28px_-12px_rgba(15,23,42,0.22)]"
+            className="aspect-[15/10] w-full shadow-[0_12px_28px_-12px_rgba(15,23,42,0.22)] dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.6)]"
           />
         </div>
       </div>
     );
   }
 
-  const reset = () => {
-    setValue(DEFAULTS.value);
-    setCompliance(DEFAULTS.compliance);
-    setShowLabels(DEFAULTS.showLabels);
-    setDisabled(DEFAULTS.disabled);
+  const handleSelectScene = (nextIdx: number) => {
+    const prevScene = SCENES[sceneIndex] ?? SCENES[0];
+    const nextScene = SCENES[nextIdx] ?? SCENES[0];
+    setSceneIndex(nextIdx);
+    if (beforeLabel === prevScene.defaultBeforeLabel) {
+      setBeforeLabel(nextScene.defaultBeforeLabel);
+    }
+    if (afterLabel === prevScene.defaultAfterLabel) {
+      setAfterLabel(nextScene.defaultAfterLabel);
+    }
   };
 
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex w-full items-center justify-center py-2">
+    <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
+      <div className="flex w-full min-w-0 items-center justify-center py-2">
         <div className="w-full max-w-[520px]">
           <BeforeAfter
             key={hintKey}
@@ -79,47 +248,68 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             after={layers.after}
             value={value}
             onValueChange={setValue}
-            beforeLabel={showLabels ? 'Monochrome' : undefined}
-            afterLabel={showLabels ? 'Vibrant' : undefined}
+            beforeLabel={showLabels && beforeLabel ? beforeLabel : undefined}
+            afterLabel={showLabels && afterLabel ? afterLabel : undefined}
             compliance={compliance}
             disabled={disabled}
-            hintSweep={hintKey > 0}
-            className="aspect-[16/10] w-full shadow-[0_16px_36px_-14px_rgba(15,23,42,0.24)]"
+            hintSweep={hintSweep || hintKey > 0}
+            className="aspect-[16/10] w-full shadow-[0_16px_36px_-14px_rgba(15,23,42,0.24)] dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.65)]"
           />
         </div>
       </div>
 
-      <div className="rounded-xl border border-black/[0.08] bg-white/75 p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-500 uppercase">
+      <div className="rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
             Parameters
           </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setHintKey((k) => k + 1)}
-              className="cursor-pointer rounded-md border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition-colors hover:bg-neutral-50 outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
-            >
-              Replay hint
-            </button>
-            <button
-              type="button"
-              onClick={reset}
-              className="cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium text-[#1D4ED8] transition-colors hover:bg-[#1D4ED8]/8 outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
-            >
-              Reset
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setHintKey((k) => k + 1)}
+            className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+          >
+            Replay hint
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+          <div
+            role="group"
+            aria-labelledby="ba-scene-label"
+            className="flex min-w-0 flex-col gap-1.5 sm:col-span-2"
+          >
+            <span id="ba-scene-label" className="text-xs text-[var(--ink-muted)]">
+              Comparison scene
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {SCENES.map((scene, idx) => {
+                const active = sceneIndex === idx;
+                return (
+                  <button
+                    key={scene.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleSelectScene(idx)}
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                      active
+                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                        : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {scene.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="ba-split"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Split position</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {Math.round(value)}%
               </span>
             </label>
@@ -131,17 +321,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={value}
               onChange={(e) => setValue(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="ba-compliance"
-              className="flex justify-between text-xs text-neutral-600"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
               <span>Divider compliance</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {compliance.toFixed(2)}
               </span>
             </label>
@@ -150,33 +340,74 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               type="range"
               min={0}
               max={1}
-              step={0.05}
+              step={0.02}
               value={compliance}
               onChange={(e) => setCompliance(Number(e.target.value))}
-              className="accent-[#1D4ED8]"
+              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             />
           </div>
 
-          <div className="flex items-center gap-5 pt-1 sm:col-span-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-neutral-700">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5 sm:col-span-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={showLabels}
                 onChange={(e) => setShowLabels(e.target.checked)}
-                className="accent-[#1D4ED8]"
+                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
               />
               Show labels
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-neutral-700">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink)]">
+              <input
+                type="checkbox"
+                checked={hintSweep}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setHintSweep(next);
+                  if (next) setHintKey((k) => k + 1);
+                }}
+                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              />
+              Hint sweep
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={disabled}
                 onChange={(e) => setDisabled(e.target.checked)}
-                className="accent-[#1D4ED8]"
+                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
               />
               Disabled
             </label>
           </div>
+
+          {showLabels ? (
+            <>
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs text-[var(--ink-muted)]">
+                  Before label
+                </span>
+                <input
+                  type="text"
+                  value={beforeLabel}
+                  onChange={(e) => setBeforeLabel(e.target.value)}
+                  className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--cobalt)] focus:ring-2 focus:ring-[var(--cobalt)]/25"
+                />
+              </label>
+
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs text-[var(--ink-muted)]">
+                  After label
+                </span>
+                <input
+                  type="text"
+                  value={afterLabel}
+                  onChange={(e) => setAfterLabel(e.target.value)}
+                  className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--cobalt)] focus:ring-2 focus:ring-[var(--cobalt)]/25"
+                />
+              </label>
+            </>
+          ) : null}
         </div>
       </div>
     </div>
@@ -187,43 +418,19 @@ export const meta = {
   description:
     'Compare two images or views with a draggable divider. Both layers stay aligned as the divider moves.',
   dependencies: ['motion', 'lucide-react'],
-  usage: `import { BeforeAfter } from '@/components/kleos/before-after';
-
-export function ColorGradeCompare() {
-  return (
-    <BeforeAfter
-      className="aspect-[16/10] w-full max-w-xl"
-      defaultValue={50}
-      beforeLabel="RAW"
-      afterLabel="Graded"
-      hintSweep
-      before={
-        <img
-          src="/photos/coastline-raw.jpg"
-          alt="Unedited photo"
-          className="h-full w-full object-cover"
-        />
-      }
-      after={
-        <img
-          src="/photos/coastline-graded.jpg"
-          alt="Color graded photo"
-          className="h-full w-full object-cover"
-        />
-      }
-    />
-  );
-}`,
+  usage: buildUsageCode(DEFAULTS),
   props: [
     {
       name: 'before',
       type: 'React.ReactNode',
-      description: 'Element or content rendered in the left clipped comparison layer.',
+      description:
+        'Element or content rendered in the left clipped comparison layer.',
     },
     {
       name: 'after',
       type: 'React.ReactNode',
-      description: 'Element or content rendered in the right base comparison layer.',
+      description:
+        'Element or content rendered in the right base comparison layer.',
     },
     {
       name: 'value',
@@ -239,23 +446,27 @@ export function ColorGradeCompare() {
     {
       name: 'onValueChange',
       type: '(value: number) => void',
-      description: 'Called when the user drags, taps, or nudges the slider with the keyboard.',
+      description:
+        'Called when the user drags, taps, or nudges the slider with the keyboard.',
     },
     {
       name: 'beforeLabel',
       type: 'string',
-      description: 'Optional top-left pill label that fades out as the divider nears it.',
+      description:
+        'Optional top-left pill label that fades out as the divider nears it.',
     },
     {
       name: 'afterLabel',
       type: 'string',
-      description: 'Optional top-right pill label that fades out as the divider nears it.',
+      description:
+        'Optional top-right pill label that fades out as the divider nears it.',
     },
     {
       name: 'hintSweep',
       type: 'boolean',
       default: 'false',
-      description: 'Runs a subtle one-time spring sweep when first scrolled into view.',
+      description:
+        'Runs a subtle one-time spring sweep when first scrolled into view.',
     },
     {
       name: 'disabled',
@@ -267,7 +478,8 @@ export function ColorGradeCompare() {
       name: 'compliance',
       type: 'number',
       default: '0.72',
-      description: 'Divider filament bend flexibility from 0 (rigid line) to 1 (fluid trail).',
+      description:
+        'Divider filament bend flexibility from 0 (rigid line) to 1 (fluid trail).',
     },
     {
       name: 'ariaLabel',
