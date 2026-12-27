@@ -4,6 +4,27 @@ import type { ComponentType } from "react";
 import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
 
+import ScrollRevealDemo, {
+  meta as scrollRevealMeta,
+} from "@/examples/scroll-reveal";
+import ExpandingDockDemo, {
+  meta as expandingDockMeta,
+} from "@/examples/expanding-dock";
+import MemberSpotlightDemo, {
+  meta as memberSpotlightMeta,
+} from "@/examples/member-spotlight";
+import ContributionMapDemo, {
+  meta as contributionMapMeta,
+} from "@/examples/contribution-map";
+import PerspectiveGridDemo, {
+  meta as perspectiveGridMeta,
+} from "@/examples/perspective-grid";
+import NowPlayingDemo, {
+  meta as nowPlayingMeta,
+} from "@/examples/now-playing";
+import AsciiFooterDemo, {
+  meta as asciiFooterMeta,
+} from "@/examples/ascii-footer";
 import TiltCardDemo, { meta as tiltCardMeta } from "@/examples/tilt-card";
 import ParticlesDemo, { meta as particlesMeta } from "@/examples/particles";
 import SignaturePadDemo, {
@@ -49,6 +70,13 @@ import TextRevealDemo, { meta as textRevealMeta } from "@/examples/text-reveal";
 export type DemoComponent = ComponentType<{ compact?: boolean }>;
 
 export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
+  "scroll-reveal": ScrollRevealDemo,
+  "expanding-dock": ExpandingDockDemo,
+  "member-spotlight": MemberSpotlightDemo,
+  "contribution-map": ContributionMapDemo,
+  "perspective-grid": PerspectiveGridDemo,
+  "now-playing": NowPlayingDemo,
+  "ascii-footer": AsciiFooterDemo,
   "tilt-card": TiltCardDemo,
   particles: ParticlesDemo,
   "signature-pad": SignaturePadDemo,
@@ -73,6 +101,13 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
 };
 
 export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
+  "scroll-reveal": scrollRevealMeta,
+  "expanding-dock": expandingDockMeta,
+  "member-spotlight": memberSpotlightMeta,
+  "contribution-map": contributionMapMeta,
+  "perspective-grid": perspectiveGridMeta,
+  "now-playing": nowPlayingMeta,
+  "ascii-footer": asciiFooterMeta,
   "tilt-card": tiltCardMeta,
   particles: particlesMeta,
   "signature-pad": signaturePadMeta,

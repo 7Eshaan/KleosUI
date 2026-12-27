@@ -1,4 +1,11 @@
 export const COMPONENT_SLUGS = [
+  "scroll-reveal",
+  "expanding-dock",
+  "member-spotlight",
+  "contribution-map",
+  "perspective-grid",
+  "now-playing",
+  "ascii-footer",
   "tilt-card",
   "particles",
   "signature-pad",
@@ -58,10 +65,66 @@ export interface CatalogEntry {
 }
 
 /**
- * Canonical 21-component catalog order and neutral monochrome staging metadata.
+ * Canonical 28-component catalog order and neutral monochrome staging metadata.
  * All families share uniform #f7f7f7 light / #111111 dark preview stages.
  */
 export const CATALOG: readonly CatalogEntry[] = [
+  {
+    slug: "scroll-reveal",
+    name: "Scroll Reveal",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Scroll-linked editorial reveal that unfolds imagery and content smoothly as it enters the viewport.",
+  },
+  {
+    slug: "expanding-dock",
+    name: "Expanding Dock",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Tactile floating navigation dock with spring-driven item magnification and accessible keyboard controls.",
+  },
+  {
+    slug: "member-spotlight",
+    name: "Member Spotlight",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Editorial team portrait strip with spring enlargement, masked kinetic name and role transitions, and monochrome initial tiles.",
+  },
+  {
+    slug: "contribution-map",
+    name: "Contribution Map",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Interactive monochrome activity heatmap with responsive inspection, keyboard focus, and crisp intensity levels.",
+  },
+  {
+    slug: "perspective-grid",
+    name: "Perspective Grid",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Spatial gallery grid with spring-weighted depth response and smooth interactive focus.",
+  },
+  {
+    slug: "now-playing",
+    name: "Now Playing",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "A listening card with album artwork, a scrolling track title and a pausable animated equalizer.",
+  },
+  {
+    slug: "ascii-footer",
+    name: "ASCII Footer",
+    family: "Text",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Typographic ASCII display footer with responsive glyph framing and subtle kinetic motion.",
+  },
   {
     slug: "tilt-card",
     name: "Tilt Card",

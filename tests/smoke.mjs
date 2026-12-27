@@ -4,6 +4,8 @@ import { chromium } from 'playwright';
 const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
 const SLUGS = [
+  'scroll-reveal', 'expanding-dock', 'member-spotlight', 'contribution-map',
+  'perspective-grid', 'now-playing', 'ascii-footer',
   'image-accordion', 'liquid-toggle', 'card-swap', 'chromatic-text', 'huddle',
   'slide-to-confirm', 'before-after', 'loader', 'aspect-ratio', 'tabs',
   'checkbox', 'morph-modal', 'tooltip', 'text-reveal',

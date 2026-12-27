@@ -6,7 +6,7 @@
 
 KleosUI is a free collection of animated React components. Try a gesture, tune the motion, then take the TypeScript source into your project. Each component lives in one file. You can change it without installing a KleosUI runtime or signing up for an account.
 
-The collection includes 21 components and 17 loader variants. Try scattering the dots in [Particles](https://kleosui.vercel.app/components/particles), drawing on the [Signature Pad](https://kleosui.vercel.app/components/signature-pad), or dragging the [Elastic Slider](https://kleosui.vercel.app/components/elastic-slider) past its limit.
+The collection includes 28 components and 17 loader variants. Scroll through [Perspective Grid](https://kleosui.vercel.app/components/perspective-grid), explore the [Expanding Dock](https://kleosui.vercel.app/components/expanding-dock), or send a ripple through the [ASCII Footer](https://kleosui.vercel.app/components/ascii-footer).
 
 Open a playground and click a color swatch or paste a hex value. Try changing the background and lettering on the [Tilt Card](https://kleosui.vercel.app/components/tilt-card). **Copy code** gives you a TSX example with your settings. **Copy AI prompt** includes the same example and installation steps. **Source** contains the reusable component.
 
@@ -28,6 +28,13 @@ For manual installation, copy [the standalone switch](./components/kleos/liquid-
 
 | Component | Family | Install |
 | --- | --- | --- |
+| [Scroll Reveal](https://kleosui.vercel.app/components/scroll-reveal) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/scroll-reveal.json` |
+| [Expanding Dock](https://kleosui.vercel.app/components/expanding-dock) | Controls | `npx shadcn@latest add https://kleosui.vercel.app/r/expanding-dock.json` |
+| [Member Spotlight](https://kleosui.vercel.app/components/member-spotlight) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/member-spotlight.json` |
+| [Contribution Map](https://kleosui.vercel.app/components/contribution-map) | Feedback | `npx shadcn@latest add https://kleosui.vercel.app/r/contribution-map.json` |
+| [Perspective Grid](https://kleosui.vercel.app/components/perspective-grid) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/perspective-grid.json` |
+| [Now Playing](https://kleosui.vercel.app/components/now-playing) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/now-playing.json` |
+| [ASCII Footer](https://kleosui.vercel.app/components/ascii-footer) | Text | `npx shadcn@latest add https://kleosui.vercel.app/r/ascii-footer.json` |
 | [Tilt Card](https://kleosui.vercel.app/components/tilt-card) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/tilt-card.json` |
 | [Particles](https://kleosui.vercel.app/components/particles) | Feedback | `npx shadcn@latest add https://kleosui.vercel.app/r/particles.json` |
 | [Signature Pad](https://kleosui.vercel.app/components/signature-pad) | Controls | `npx shadcn@latest add https://kleosui.vercel.app/r/signature-pad.json` |
@@ -66,6 +73,10 @@ Run `npm run lint`, `npm run typecheck` and `npm run build` before submitting ch
 For browser tests, install Chromium with `npx playwright install chromium`. Start the production build with `npm start`, then run `npm run test:smoke` in another terminal.
 
 Read the [contribution guide](./CONTRIBUTING.md) to add a component or see [how the artwork was made](./docs/artwork.md).
+
+## Interaction references
+
+The [image reveal](https://skiper-ui.com/v1/skiper71), [member portraits](https://skiper-ui.com/v1/skiper6) and [perspective grid](https://skiper-ui.com/v1/skiper33) demos by Skiper UI inspired three independent implementations. The contribution map, dock, footer and listening card grew out of [Eshaan Dogra’s portfolio](https://eshaan-dev.vercel.app/).
 
 ## License
 
