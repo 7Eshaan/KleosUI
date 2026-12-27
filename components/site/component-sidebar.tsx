@@ -39,7 +39,7 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
                           className={cn(
                             "flex items-center justify-between rounded-[8px] px-2.5 py-1.5 text-[13.5px] tracking-[-0.01em] transition-colors",
                             isActive
-                              ? "bg-cobalt/[0.08] font-medium text-cobalt dark:bg-cobalt/[0.14]"
+                              ? "bg-ink/[0.06] font-medium text-ink dark:bg-ink/[0.1]"
                               : "text-ink/75 hover:bg-ink/[0.04] hover:text-ink",
                           )}
                         >
@@ -47,7 +47,7 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
                           {isActive && (
                             <span
                               aria-hidden="true"
-                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt"
+                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink"
                             />
                           )}
                         </Link>
@@ -77,7 +77,7 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
                   href="/llms.txt"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block rounded-[8px] px-2.5 py-1.5 font-mono text-[12px] text-ink/75 transition-colors hover:bg-ink/[0.04] hover:text-cobalt"
+                  className="block rounded-[8px] px-2.5 py-1.5 font-mono text-[12px] text-ink/75 transition-colors hover:bg-ink/[0.04] hover:text-ink"
                 >
                   /llms.txt ↗
                 </a>
@@ -87,7 +87,7 @@ export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) 
                   href="/registry.json"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block rounded-[8px] px-2.5 py-1.5 font-mono text-[12px] text-ink/75 transition-colors hover:bg-ink/[0.04] hover:text-cobalt"
+                  className="block rounded-[8px] px-2.5 py-1.5 font-mono text-[12px] text-ink/75 transition-colors hover:bg-ink/[0.04] hover:text-ink"
                 >
                   /registry.json ↗
                 </a>

@@ -1,7 +1,5 @@
-import "@fontsource-variable/geist";
+import "@fontsource-variable/inter";
 import "@fontsource-variable/geist-mono";
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/instrument-serif/400-italic.css";
 import type { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/components/site/motion-provider";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -53,7 +51,7 @@ export const metadata: Metadata = {
         url: "/images/og.png",
         width: 1200,
         height: 630,
-        alt: "KleosUI — Interfaces in motion, featuring a cobalt Pegasus engraving",
+        alt: "KleosUI — Interfaces in motion, featuring a monochrome Pegasus engraving",
       },
     ],
   },
@@ -68,8 +66,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
-    { media: "(prefers-color-scheme: dark)", color: "#101216" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -90,12 +88,6 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="relative bg-paper text-ink antialiased">
-        {/* Tasteful ultra-subtle paper grain overlay */}
-        <div
-          aria-hidden="true"
-          className="paper-grain pointer-events-none fixed inset-0 z-50 opacity-[0.028] dark:opacity-[0.042]"
-        />
-
         <ThemeProvider>
           <MotionProvider>
             <div className="relative flex min-h-dvh flex-col">

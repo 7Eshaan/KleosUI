@@ -58,18 +58,15 @@ export interface CatalogEntry {
 }
 
 /**
- * Canonical 21-component catalog order and visual staging metadata.
- * Row 1: tilt-card (soft blue), particles (soft lavender), signature-pad (warm parchment)
- * Row 2: image-accordion (soft stone), liquid-toggle (pale periwinkle), card-swap (warm parchment)
- * Row 3: range-histogram-slider (soft blue), expandable-card (warm parchment), carousel (soft lavender)
- * Row 4+: elastic-slider & remaining components
+ * Canonical 21-component catalog order and neutral monochrome staging metadata.
+ * All families share uniform #f7f7f7 light / #111111 dark preview stages.
  */
 export const CATALOG: readonly CatalogEntry[] = [
   {
     slug: "tilt-card",
     name: "Tilt Card",
     family: "Media",
-    stageBg: "#edf1fa",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Interactive 3D perspective card with spring-damped pointer tilt and soft specular sheen.",
   },
@@ -77,7 +74,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "particles",
     name: "Particles",
     family: "Feedback",
-    stageBg: "#f1eef9",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Canvas-backed ambient particle field with pointer interaction, gentle drift, and reduced-motion support.",
   },
@@ -85,7 +82,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "signature-pad",
     name: "Signature Pad",
     family: "Controls",
-    stageBg: "#f5f0e6",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Smooth pointer-and-touch signature canvas with velocity-weighted ink strokes, undo, and export.",
   },
@@ -93,7 +90,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "image-accordion",
     name: "Image Accordion",
     family: "Media",
-    stageBg: "#f0efeb",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Fluid horizontal image accordion with spring-driven panel expansion and crisp focus transitions.",
   },
@@ -101,7 +98,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "liquid-toggle",
     name: "Liquid Toggle",
     family: "Controls",
-    stageBg: "#edf0fb",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Tactile toggle switch with viscous spring stretch and smooth state feedback.",
   },
@@ -109,7 +106,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "card-swap",
     name: "Card Swap",
     family: "Media",
-    stageBg: "#f5efe5",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Layered card deck with spring-weighted depth sorting and fluid swap choreography.",
   },
@@ -117,7 +114,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "range-histogram-slider",
     name: "Range Histogram Slider",
     family: "Controls",
-    stageBg: "#eef1fa",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Dual-thumb range slider paired with a live distribution histogram and keyboard controls.",
   },
@@ -125,7 +122,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "expandable-card",
     name: "Expandable Card",
     family: "Media",
-    stageBg: "#f4efe6",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Shared-layout card that fluidly expands into an editorial detail view with accessible dismissal.",
   },
@@ -133,7 +130,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "carousel",
     name: "Carousel",
     family: "Media",
-    stageBg: "#f0eef8",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Spring-driven media carousel with momentum snapping, peek framing, and keyboard navigation.",
   },
@@ -141,7 +138,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "elastic-slider",
     name: "Elastic Slider",
     family: "Controls",
-    stageBg: "#edf0fb",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Tactile slider with rubber-band overscroll resistance at track bounds and crisp spring recoil.",
   },
@@ -149,7 +146,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "chromatic-text",
     name: "Chromatic Text",
     family: "Text",
-    stageBg: "#f2f3f5",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Editorial kinetic headline with subtle RGB prism displacement on hover and reveal.",
   },
@@ -157,7 +154,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "huddle",
     name: "Huddle",
     family: "Feedback",
-    stageBg: "#f3efe9",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Expandable presence avatar cluster with spring-fanned spacing and smooth hover focus.",
   },
@@ -165,7 +162,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "slide-to-confirm",
     name: "Slide to Confirm",
     family: "Controls",
-    stageBg: "#edf1fa",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Deliberate drag-to-confirm control with progressive fill, resistance, and completion lock.",
   },
@@ -173,7 +170,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "before-after",
     name: "Before & After",
     family: "Media",
-    stageBg: "#efeee9",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Interactive split-frame comparison slider with responsive drag and keyboard support.",
   },
@@ -181,7 +178,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "loader",
     name: "Loader",
     family: "Feedback",
-    stageBg: "#eef1f7",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Precision rhythmic loading indicator engineered with calibrated motion curves.",
   },
@@ -189,7 +186,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "aspect-ratio",
     name: "Aspect Ratio",
     family: "Media",
-    stageBg: "#f5f0e7",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Adaptive frame container that morphs cleanly between editorial aspect ratios.",
   },
@@ -197,7 +194,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "tabs",
     name: "Tabs",
     family: "Controls",
-    stageBg: "#eff1f4",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Accessible tabbed navigation powered by Radix with shared-layout spring indicator.",
   },
@@ -205,7 +202,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "checkbox",
     name: "Checkbox",
     family: "Controls",
-    stageBg: "#eef0fa",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Crisp animated checkbox with drawn vector stroke path and tactile spring settle.",
   },
@@ -213,7 +210,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "morph-modal",
     name: "Morph Modal",
     family: "Controls",
-    stageBg: "#f4f1ea",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Accessible dialog that seamlessly morphs from its trigger surface into a focused modal.",
   },
@@ -221,7 +218,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "tooltip",
     name: "Tooltip",
     family: "Feedback",
-    stageBg: "#f0f1ef",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Directional Radix-backed tooltip with calibrated spring entrance and crisp elevation.",
   },
@@ -229,7 +226,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     slug: "text-reveal",
     name: "Text Reveal",
     family: "Text",
-    stageBg: "#edf0f9",
+    stageBg: "#f7f7f7",
     fallbackDescription:
       "Masked editorial typography reveal with staggered line and word choreography.",
   },

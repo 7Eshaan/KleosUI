@@ -26,7 +26,7 @@ export function ThemeToggle({ size = "desktop", className }: ThemeToggleProps) {
       aria-label={label}
       title={label}
       className={cn(
-        "group relative inline-flex shrink-0 items-center justify-center rounded-[9px] border border-ink/[0.11] text-ink transition-colors duration-200 hover:border-ink/[0.24] hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:scale-[0.96]",
+        "group relative inline-flex shrink-0 items-center justify-center rounded-[9px] border border-ink/[0.11] text-ink transition-colors duration-200 hover:border-ink/[0.24] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:scale-[0.96]",
         size === "desktop"
           ? "h-[34px] w-[34px] bg-surface/80 hover:bg-panel"
           : "h-9 w-9 bg-surface hover:bg-panel",

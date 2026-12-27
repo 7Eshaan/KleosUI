@@ -87,30 +87,28 @@ export default async function ComponentDetailPage({
             <MobileComponentSwitcher activeSlug={entry.slug} />
 
             {/* Header & breadcrumb */}
-            <div className="border-b border-[var(--hairline,rgba(23,23,21,0.08))] pb-7">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[var(--ink-muted,#5c5b56)]">
+            <div className="border-b border-hairline pb-7">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-ink-muted">
                 <Link
                   href="/#components"
-                  className="transition-colors hover:text-[var(--ink,#171715)]"
+                  className="transition-colors hover:text-ink"
                 >
                   Components
                 </Link>
                 <span aria-hidden="true">/</span>
-                <span className="text-[var(--cobalt,#243df5)]">
-                  {entry.family}
-                </span>
+                <span className="text-ink">{entry.family}</span>
               </div>
 
               <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
-                <h1 className="font-serif text-[clamp(42px,6vw,60px)] font-normal leading-[0.95] tracking-[-0.025em] text-[var(--ink,#171715)]">
+                <h1 className="text-[clamp(34px,5vw,48px)] font-[680] leading-[1.04] tracking-[-0.045em] text-ink">
                   {entry.name}
                 </h1>
-                <span className="font-mono text-[12px] text-[var(--ink-muted,#5c5b56)]">
+                <span className="font-mono text-[12px] text-ink-muted">
                   components/kleos/{entry.slug}.tsx
                 </span>
               </div>
 
-              <p className="mt-3.5 max-w-[62ch] text-[16px] leading-[1.58] text-[var(--ink-muted,#5c5b56)]">
+              <p className="mt-3.5 max-w-[62ch] text-[16px] leading-[1.58] text-ink-muted">
                 {meta.description}
               </p>
 
@@ -136,7 +134,7 @@ export default async function ComponentDetailPage({
             <section aria-labelledby="install-heading" className="mt-12">
               <h2
                 id="install-heading"
-                className="mb-4 text-[20px] font-semibold tracking-[-0.025em] text-[var(--ink,#171715)]"
+                className="mb-4 text-[20px] font-semibold tracking-[-0.025em] text-ink"
               >
                 Installation
               </h2>
@@ -156,11 +154,11 @@ export default async function ComponentDetailPage({
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                 <h2
                   id="source-heading"
-                  className="text-[20px] font-semibold tracking-[-0.025em] text-[var(--ink,#171715)]"
+                  className="text-[20px] font-semibold tracking-[-0.025em] text-ink"
                 >
                   Source
                 </h2>
-                <span className="text-[13px] text-[var(--ink-muted,#5c5b56)]">
+                <span className="text-[13px] text-ink-muted">
                   Standalone TypeScript file — read directly from repository
                   source
                 </span>
@@ -175,9 +173,9 @@ export default async function ComponentDetailPage({
                   maxHeightClass="max-h-[560px]"
                 />
               ) : (
-                <div className="rounded-[14px] border border-[var(--hairline,rgba(23,23,21,0.09))] bg-[var(--surface,#f6f5f0)] p-6 text-[13.5px] text-[var(--ink-muted,#5c5b56)]">
+                <div className="rounded-[14px] border border-hairline bg-surface p-6 text-[13.5px] text-ink-muted">
                   Source file{" "}
-                  <code className="font-mono text-[var(--ink,#171715)]">
+                  <code className="font-mono text-ink">
                     components/kleos/{entry.slug}.tsx
                   </code>{" "}
                   is not yet present in this checkout.
@@ -189,50 +187,50 @@ export default async function ComponentDetailPage({
             <section aria-labelledby="props-heading" className="mt-12">
               <h2
                 id="props-heading"
-                className="mb-4 text-[20px] font-semibold tracking-[-0.025em] text-[var(--ink,#171715)]"
+                className="mb-4 text-[20px] font-semibold tracking-[-0.025em] text-ink"
               >
                 Props
               </h2>
 
               {meta.props.length > 0 ? (
-                <div className="overflow-hidden rounded-[14px] border border-[var(--hairline,rgba(23,23,21,0.09))] bg-[var(--paper,#fbfaf7)] dark:bg-[var(--surface,#161920)]">
+                <div className="overflow-hidden rounded-[14px] border border-hairline bg-paper dark:bg-surface">
                   <div
                     role="region"
                     aria-label={`${entry.name} props`}
                     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keep overflow props table keyboard-scrollable (WCAG scrollable-region-focusable)
                     tabIndex={0}
-                    className="kleos-scroll overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--cobalt,#243df5)]"
+                    className="kleos-scroll overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   >
                     <table className="w-full border-collapse text-left">
                       <thead>
-                        <tr className="border-b border-[var(--hairline,rgba(23,23,21,0.08))] bg-[var(--surface,#f6f5f0)] font-mono text-[11px] uppercase tracking-[0.07em] text-[var(--ink-muted,#5c5b56)]">
+                        <tr className="border-b border-hairline bg-surface font-mono text-[11px] uppercase tracking-[0.07em] text-ink-muted dark:bg-panel">
                           <th className="px-4 py-3 font-medium">Prop</th>
                           <th className="px-4 py-3 font-medium">Type</th>
                           <th className="px-4 py-3 font-medium">Default</th>
                           <th className="px-4 py-3 font-medium">Description</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--hairline,rgba(23,23,21,0.07))] text-[13.5px]">
+                      <tbody className="divide-y divide-hairline text-[13.5px]">
                         {meta.props.map((prop) => (
                           <tr key={prop.name} className="align-top">
-                            <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[12.5px] font-medium text-[var(--cobalt,#243df5)]">
+                            <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[12.5px] font-semibold text-ink">
                               {prop.name}
                             </td>
-                            <td className="px-4 py-3.5 font-mono text-[12px] text-[#3b46b0] dark:text-[#93a8ff]">
-                              <code className="rounded bg-[#171715]/[0.045] px-1.5 py-0.5 dark:bg-white/[0.08]">
+                            <td className="px-4 py-3.5 font-mono text-[12px] text-ink-muted">
+                              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 text-ink">
                                 {prop.type}
                               </code>
                             </td>
-                            <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[12px] text-[var(--ink-muted,#5c5b56)]">
+                            <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[12px] text-ink-muted">
                               {prop.default ? (
-                                <code className="rounded bg-[#171715]/[0.045] px-1.5 py-0.5 text-[var(--ink,#171715)] dark:bg-white/[0.08]">
+                                <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 text-ink">
                                   {prop.default}
                                 </code>
                               ) : (
                                 <span aria-label="No default">—</span>
                               )}
                             </td>
-                            <td className="min-w-[220px] px-4 py-3.5 leading-[1.55] text-[#4e4d48] dark:text-[#b8b7b0]">
+                            <td className="min-w-[220px] px-4 py-3.5 leading-[1.55] text-ink-muted">
                               {prop.description}
                             </td>
                           </tr>
@@ -242,11 +240,11 @@ export default async function ComponentDetailPage({
                   </div>
                 </div>
               ) : (
-                <div className="rounded-[14px] border border-[var(--hairline,rgba(23,23,21,0.08))] bg-[var(--surface,#f6f5f0)] px-5 py-4 text-[13.5px] text-[var(--ink-muted,#5c5b56)]">
+                <div className="rounded-[14px] border border-hairline bg-surface px-5 py-4 text-[13.5px] text-ink-muted">
                   Inspect{" "}
                   <a
                     href="#source"
-                    className="font-mono text-[12.5px] text-[var(--cobalt,#243df5)] underline-offset-4 hover:underline"
+                    className="font-mono text-[12.5px] text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink"
                   >
                     components/kleos/{entry.slug}.tsx
                   </a>{" "}
@@ -258,21 +256,21 @@ export default async function ComponentDetailPage({
             {/* Previous / Next component pagination */}
             <nav
               aria-label="Adjacent components"
-              className="mt-14 grid grid-cols-1 gap-3 border-t border-[var(--hairline,rgba(23,23,21,0.09))] pt-8 sm:grid-cols-2"
+              className="mt-14 grid grid-cols-1 gap-3 border-t border-hairline pt-8 sm:grid-cols-2"
             >
               {prev ? (
                 <Link
                   href={`/components/${prev.slug}`}
-                  className="group flex flex-col items-start rounded-[14px] border border-[var(--hairline,rgba(23,23,21,0.09))] bg-[var(--paper,#fbfaf7)] dark:bg-[var(--surface,#161920)] px-5 py-4 transition-colors hover:border-[#171715]/[0.22] hover:bg-[var(--surface,#f6f5f0)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt,#243df5)] dark:hover:border-white/25 dark:hover:bg-[var(--panel,#1b1f28)]"
+                  className="group flex flex-col items-start rounded-[14px] border border-hairline bg-paper px-5 py-4 transition-colors hover:border-ink/25 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-surface dark:hover:bg-panel"
                 >
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted,#5c5b56)]">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
                     <ArrowLeft
                       className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none"
                       aria-hidden="true"
                     />
                     Previous
                   </span>
-                  <span className="mt-1.5 text-[15px] font-medium tracking-[-0.015em] text-[var(--ink,#171715)] group-hover:text-[var(--cobalt,#243df5)]">
+                  <span className="mt-1.5 text-[15px] font-medium tracking-[-0.015em] text-ink">
                     {prev.name}
                   </span>
                 </Link>
@@ -283,16 +281,16 @@ export default async function ComponentDetailPage({
               {next && (
                 <Link
                   href={`/components/${next.slug}`}
-                  className="group flex flex-col items-end rounded-[14px] border border-[var(--hairline,rgba(23,23,21,0.09))] bg-[var(--paper,#fbfaf7)] dark:bg-[var(--surface,#161920)] px-5 py-4 text-right transition-colors hover:border-[#171715]/[0.22] hover:bg-[var(--surface,#f6f5f0)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt,#243df5)] dark:hover:border-white/25 dark:hover:bg-[var(--panel,#1b1f28)]"
+                  className="group flex flex-col items-end rounded-[14px] border border-hairline bg-paper px-5 py-4 text-right transition-colors hover:border-ink/25 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-surface dark:hover:bg-panel"
                 >
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted,#5c5b56)]">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
                     Next
                     <ArrowRight
                       className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
                       aria-hidden="true"
                     />
                   </span>
-                  <span className="mt-1.5 text-[15px] font-medium tracking-[-0.015em] text-[var(--ink,#171715)] group-hover:text-[var(--cobalt,#243df5)]">
+                  <span className="mt-1.5 text-[15px] font-medium tracking-[-0.015em] text-ink">
                     {next.name}
                   </span>
                 </Link>

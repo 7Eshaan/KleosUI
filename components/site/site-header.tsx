@@ -34,9 +34,9 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
           <div className="flex items-center gap-9">
             <Link
               href="/"
-              className="group inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
+              className="group inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
             >
-              <KleosWingMark className="h-[22px] w-[26px] text-cobalt transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              <KleosWingMark className="h-[22px] w-[26px] text-ink transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               <span className="text-[17.5px] font-bold tracking-[-0.04em] text-ink">
                 KleosUI
               </span>
@@ -62,7 +62,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                 className={cn(
                   "text-[14px] font-medium tracking-[-0.01em] transition-colors",
                   isDocsActive
-                    ? "text-cobalt"
+                    ? "text-ink"
                     : "text-ink-muted hover:text-ink",
                 )}
               >
@@ -77,7 +77,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-keyshortcuts="Meta+K Control+K"
-              className="group inline-flex h-[34px] items-center gap-2.5 rounded-[9px] border border-ink/[0.11] bg-surface/80 pl-2.5 pr-2 text-[13px] text-ink-muted transition-colors hover:border-ink/[0.24] hover:bg-panel hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+              className="group inline-flex h-[34px] items-center gap-2.5 rounded-[9px] border border-ink/[0.11] bg-surface/80 pl-2.5 pr-2 text-[13px] text-ink-muted transition-colors hover:border-ink/[0.24] hover:bg-panel hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
             >
               <Search
                 className="h-3.5 w-3.5 text-ink-muted transition-colors group-hover:text-ink"
@@ -96,7 +96,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
               href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-1.5 inline-flex items-center gap-1.5 rounded-sm text-[13.5px] font-medium tracking-[-0.01em] text-ink transition-colors hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
+              className="ml-1.5 inline-flex items-center gap-1.5 rounded-sm text-[13.5px] font-medium tracking-[-0.01em] text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
             >
               <GitHubMark className="h-[16px] w-[16px]" />
               <span>GitHub</span>
@@ -114,7 +114,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-ink/[0.11] bg-surface text-ink transition-colors hover:border-ink/25 hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-ink/[0.11] bg-surface text-ink transition-colors hover:border-ink/25 hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -124,17 +124,17 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                 <button
                   type="button"
                   aria-label="Open menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-ink/[0.11] bg-paper text-ink transition-colors hover:border-ink/25 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-ink/[0.11] bg-paper text-ink transition-colors hover:border-ink/25 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
                 >
                   <Menu className="h-4 w-4" aria-hidden="true" />
                 </button>
               </Dialog.Trigger>
 
               <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-50 bg-[#171715]/28 backdrop-blur-[2px] dark:bg-black/65" />
+                <Dialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] dark:bg-black/75" />
                 <Dialog.Content
                   aria-describedby={undefined}
-                  className="fixed inset-x-0 top-0 z-50 border-b border-ink/10 bg-paper px-5 pb-6 pt-5 shadow-[0_18px_50px_-18px_rgba(23,23,21,0.22)] focus:outline-none dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.7)]"
+                  className="fixed inset-x-0 top-0 z-50 border-b border-ink/10 bg-paper px-5 pb-6 pt-5 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.18)] focus:outline-none dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.8)]"
                 >
                   <Dialog.Title className="sr-only">Navigation menu</Dialog.Title>
                   <div className="flex items-center justify-between">
@@ -143,7 +143,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                       onClick={() => setMobileMenuOpen(false)}
                       className="inline-flex items-center gap-2.5"
                     >
-                      <KleosWingMark className="h-[22px] w-[26px] text-cobalt" />
+                      <KleosWingMark className="h-[22px] w-[26px] text-ink" />
                       <span className="text-[17.5px] font-bold tracking-[-0.04em] text-ink">
                         KleosUI
                       </span>
@@ -166,14 +166,14 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                     <Link
                       href="/#components"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-cobalt"
+                      className="py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
                     >
                       Components
                     </Link>
                     <Link
                       href="/docs"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-cobalt"
+                      className="py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
                     >
                       Docs
                     </Link>
@@ -183,7 +183,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                         setMobileMenuOpen(false);
                         setTimeout(() => setSearchOpen(true), 60);
                       }}
-                      className="flex items-center justify-between py-3.5 text-left text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-cobalt"
+                      className="flex items-center justify-between py-3.5 text-left text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
                     >
                       <span>Search catalog</span>
                       <Search className="h-4 w-4 text-ink-muted" aria-hidden="true" />
@@ -193,7 +193,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-cobalt"
+                      className="flex items-center justify-between py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
                     >
                       <span className="inline-flex items-center gap-2">
                         <GitHubMark className="h-4 w-4" />

@@ -75,7 +75,7 @@ const DOC_ITEMS: SearchItem[] = [
   {
     id: "endpoint-registry",
     label: "/registry.json",
-    subtitle: "Shadcn registry manifest for all 14 components",
+    subtitle: `Shadcn registry manifest for all ${CATALOG.length} components`,
     category: "Index",
     href: "/registry.json",
     kind: "endpoint",
@@ -187,14 +187,14 @@ export function CommandSearch({
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#171715]/28 backdrop-blur-[2px] data-[state=open]:animate-in dark:bg-black/65" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] data-[state=open]:animate-in dark:bg-black/75" />
         <Dialog.Content
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             inputRef.current?.focus();
           }}
-          className="fixed left-1/2 top-[13vh] z-50 w-[calc(100vw-2rem)] max-w-[580px] -translate-x-1/2 overflow-hidden rounded-[16px] border border-ink/12 bg-paper shadow-[0_24px_70px_-20px_rgba(23,23,21,0.22)] focus:outline-none dark:shadow-[0_28px_80px_-18px_rgba(0,0,0,0.75)]"
+          className="fixed left-1/2 top-[13vh] z-50 w-[calc(100vw-2rem)] max-w-[580px] -translate-x-1/2 overflow-hidden rounded-[16px] border border-ink/12 bg-paper shadow-[0_24px_70px_-20px_rgba(0,0,0,0.18)] focus:outline-none dark:shadow-[0_28px_80px_-18px_rgba(0,0,0,0.8)]"
         >
           <Dialog.Title className="sr-only">Search KleosUI</Dialog.Title>
 
@@ -276,7 +276,7 @@ export function CommandSearch({
                             className={cn(
                               "flex w-full items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors",
                               isActive
-                                ? "bg-cobalt/[0.08] text-ink dark:bg-cobalt/[0.14]"
+                                ? "bg-ink/[0.06] text-ink dark:bg-ink/[0.1]"
                                 : "text-ink hover:bg-ink/[0.04]",
                             )}
                           >
@@ -284,7 +284,7 @@ export function CommandSearch({
                               <Component
                                 className={cn(
                                   "h-3.5 w-3.5 shrink-0",
-                                  isActive ? "text-cobalt" : "text-ink-muted",
+                                  isActive ? "text-ink" : "text-ink-muted",
                                 )}
                                 aria-hidden="true"
                               />
@@ -301,7 +301,7 @@ export function CommandSearch({
                               className={cn(
                                 "shrink-0 rounded-full px-2 py-0.5 font-mono text-[10.5px]",
                                 isActive
-                                  ? "bg-primary text-[#fbfaf7]"
+                                  ? "bg-primary text-primary-foreground"
                                   : "bg-ink/[0.05] text-ink-muted",
                               )}
                             >
@@ -336,7 +336,7 @@ export function CommandSearch({
                             className={cn(
                               "flex w-full items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors",
                               isActive
-                                ? "bg-cobalt/[0.08] text-ink dark:bg-cobalt/[0.14]"
+                                ? "bg-ink/[0.06] text-ink dark:bg-ink/[0.1]"
                                 : "text-ink hover:bg-ink/[0.04]",
                             )}
                           >
@@ -344,7 +344,7 @@ export function CommandSearch({
                               <Icon
                                 className={cn(
                                   "h-3.5 w-3.5 shrink-0",
-                                  isActive ? "text-cobalt" : "text-ink-muted",
+                                  isActive ? "text-ink" : "text-ink-muted",
                                 )}
                                 aria-hidden="true"
                               />
@@ -360,7 +360,7 @@ export function CommandSearch({
                             <ArrowUpRight
                               className={cn(
                                 "h-3.5 w-3.5 shrink-0",
-                                isActive ? "text-cobalt" : "text-ink-muted",
+                                isActive ? "text-ink" : "text-ink-muted",
                               )}
                               aria-hidden="true"
                             />

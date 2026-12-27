@@ -88,9 +88,9 @@ export function HeroSection() {
       className="relative mx-auto max-w-[1240px] px-[clamp(20px,6vw,72px)] pb-10 pt-8 sm:pb-12 sm:pt-10 md:flex md:min-h-[460px] md:items-center md:py-7 lg:min-h-[540px] lg:max-h-[576px] lg:py-8"
     >
       <div className="grid w-full grid-cols-1 items-center gap-8 md:grid-cols-[47fr_53fr] md:gap-5 lg:gap-6">
-        {/* Left editorial typography + actions */}
+        {/* Left bold minimalist sans typography + actions */}
         <div className="relative z-10 flex flex-col items-start">
-          <h1 className="font-serif font-normal tracking-[-0.025em] leading-[0.89] text-[clamp(60px,19vw,86px)] md:text-[clamp(74px,7.6vw,106px)] lg:text-[clamp(96px,8.3vw,122px)]">
+          <h1 className="font-sans font-[680] not-italic tracking-[-0.04em] [word-spacing:0.04em] leading-[1.01] text-[clamp(48px,13.5vw,72px)] md:text-[clamp(52px,6.4vw,76px)] lg:text-[clamp(72px,6.8vw,92px)]">
             <motion.span
               className="block text-ink"
               initial={{ opacity: 0, y: 16 }}
@@ -100,7 +100,7 @@ export function HeroSection() {
               Interfaces
             </motion.span>
             <motion.span
-              className="block italic text-cobalt"
+              className="block text-ink"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.68, delay: 0.08, ease: EASE_SWISS }}
@@ -127,7 +127,7 @@ export function HeroSection() {
           >
             <a
               href="#components"
-              className="group inline-flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-primary px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-[#fbfaf7] transition-all duration-200 hover:bg-primary-hover active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper max-[360px]:px-2.5 max-[360px]:text-xs sm:gap-2 sm:px-5 sm:text-[14.5px]"
+              className="group inline-flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-primary px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-primary-foreground transition-all duration-200 hover:bg-primary-hover active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper max-[360px]:px-2.5 max-[360px]:text-xs sm:gap-2 sm:px-5 sm:text-[14.5px]"
             >
               <span>Browse components</span>
               <ArrowDownRight
@@ -138,7 +138,7 @@ export function HeroSection() {
 
             <Link
               href="/docs"
-              className="group inline-flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-ink/[0.18] bg-transparent px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-ink transition-all duration-200 hover:border-ink/[0.42] hover:bg-ink/[0.025] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper dark:hover:bg-ink/[0.05] max-[360px]:px-2.5 max-[360px]:text-xs sm:gap-2 sm:px-5 sm:text-[14.5px]"
+              className="group inline-flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-ink/[0.16] bg-transparent px-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-ink transition-all duration-200 hover:border-ink/[0.38] hover:bg-ink/[0.03] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper dark:border-ink/[0.18] dark:hover:border-ink/[0.4] dark:hover:bg-ink/[0.06] max-[360px]:px-2.5 max-[360px]:text-xs sm:gap-2 sm:px-5 sm:text-[14.5px]"
             >
               <Terminal
                 className="h-4 w-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink"
@@ -149,7 +149,7 @@ export function HeroSection() {
           </motion.div>
         </div>
 
-        {/* Right sculptural Pegasus engraving + refined cobalt constellation */}
+        {/* Right sculptural monochrome Pegasus engraving + neutral constellation */}
         <div className="relative mx-auto w-full max-w-[540px] select-none md:mx-0 md:max-w-none">
           <div className="relative aspect-[3/2] w-full">
             {/* Sparse elliptical orbital lines behind the engraving */}
@@ -161,7 +161,7 @@ export function HeroSection() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.85, delay: 0.16, ease: EASE_SWISS }}
-              className="pointer-events-none absolute -inset-[5%] h-[110%] w-[110%] overflow-visible text-cobalt"
+              className="pointer-events-none absolute -inset-[5%] h-[110%] w-[110%] overflow-visible text-ink"
             >
               <ellipse
                 cx="326"
@@ -171,7 +171,7 @@ export function HeroSection() {
                 transform="rotate(-17 326 218)"
                 stroke="currentColor"
                 strokeWidth="0.95"
-                className="opacity-[0.22] dark:opacity-[0.28]"
+                className="opacity-[0.14] dark:opacity-[0.18]"
               />
               <ellipse
                 cx="312"
@@ -182,11 +182,11 @@ export function HeroSection() {
                 stroke="currentColor"
                 strokeWidth="0.85"
                 strokeDasharray="3 6"
-                className="opacity-[0.13] dark:opacity-[0.18]"
+                className="opacity-[0.09] dark:opacity-[0.12]"
               />
             </motion.svg>
 
-            {/* Full-size blue engraving soaring freely — multiply in light, inverted luminous periwinkle screen blend in dark */}
+            {/* Neutral black engraving on white (light) and luminous white engraving on true black (dark) */}
             <motion.div
               style={allowAmbientMotion ? { x: horseX, y: horseY } : undefined}
               initial={{ opacity: 0, scale: 0.975, y: 10 }}
@@ -196,16 +196,16 @@ export function HeroSection() {
             >
               <Image
                 src="/images/pegasus.png"
-                alt="Cobalt engraving of a winged Pegasus in mid-flight"
+                alt="Monochrome engraving of a winged Pegasus in mid-flight"
                 fill
                 priority
                 quality={95}
                 sizes="(max-width: 768px) 92vw, 53vw"
-                className="object-contain dark:[filter:brightness(1.03)_invert(1)_hue-rotate(180deg)_saturate(1.12)_brightness(0.95)]"
+                className="object-contain [filter:grayscale(1)_contrast(1.12)_brightness(1.02)] dark:[filter:grayscale(1)_brightness(1.02)_contrast(1.14)_invert(1)_brightness(0.95)]"
               />
             </motion.div>
 
-            {/* 3 varied-size cobalt 4-point twinkling star accents placed in negative space */}
+            {/* 3 varied-size neutral 4-point twinkling star accents placed in negative space */}
             <motion.div
               aria-hidden="true"
               style={allowAmbientMotion ? { x: starX, y: starY } : undefined}
@@ -213,11 +213,11 @@ export function HeroSection() {
             >
               {/* Star 1: upper-left negative space above head/mane */}
               <motion.span
-                className="absolute left-[11%] top-[7%] text-cobalt dark:drop-shadow-[0_0_6px_rgba(124,150,255,0.45)]"
+                className="absolute left-[11%] top-[7%] text-ink dark:drop-shadow-[0_0_6px_rgba(255,255,255,0.3)]"
                 animate={
                   allowAmbientMotion
                     ? {
-                        opacity: [0.42, 0.96, 0.42],
+                        opacity: [0.35, 0.92, 0.35],
                         scale: [0.88, 1.08, 0.88],
                       }
                     : { opacity: 0.78, scale: 1 }
@@ -233,11 +233,11 @@ export function HeroSection() {
 
               {/* Star 2: mid-right negative space below wingtips and above tail */}
               <motion.span
-                className="absolute right-[7%] top-[40%] text-cobalt dark:drop-shadow-[0_0_6px_rgba(124,150,255,0.45)]"
+                className="absolute right-[7%] top-[40%] text-ink dark:drop-shadow-[0_0_6px_rgba(255,255,255,0.3)]"
                 animate={
                   allowAmbientMotion
                     ? {
-                        opacity: [0.35, 0.92, 0.35],
+                        opacity: [0.3, 0.88, 0.3],
                         scale: [0.85, 1.12, 0.85],
                       }
                     : { opacity: 0.84, scale: 1 }
@@ -258,11 +258,11 @@ export function HeroSection() {
 
               {/* Star 3: lower-left negative space beneath forelegs */}
               <motion.span
-                className="absolute bottom-[13%] left-[29%] text-cobalt dark:drop-shadow-[0_0_6px_rgba(124,150,255,0.45)]"
+                className="absolute bottom-[13%] left-[29%] text-ink dark:drop-shadow-[0_0_6px_rgba(255,255,255,0.3)]"
                 animate={
                   allowAmbientMotion
                     ? {
-                        opacity: [0.32, 0.86, 0.32],
+                        opacity: [0.28, 0.82, 0.28],
                         scale: [0.86, 1.1, 0.86],
                       }
                     : { opacity: 0.72, scale: 1 }

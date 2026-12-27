@@ -87,7 +87,7 @@ function GalleryCard({
         style={{
           backgroundColor: `var(--stage-${entry.family.toLowerCase()}, ${entry.stageBg})`,
         }}
-        className="relative flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-ink/[0.065] p-5 transition-colors duration-200 group-hover:border-ink/[0.13] dark:border-ink/[0.08] dark:group-hover:border-ink/[0.16]"
+        className="relative flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-hairline p-5 transition-colors duration-200 group-hover:border-ink/[0.16] dark:group-hover:border-ink/[0.2]"
       >
         <div className="flex h-full w-full items-center justify-center">
           <LiveComponentDemo slug={entry.slug} compact />
@@ -98,7 +98,7 @@ function GalleryCard({
       <div className="mt-3 flex items-center justify-between gap-3 px-0.5">
         <Link
           href={`/components/${entry.slug}`}
-          className="truncate rounded-sm text-[14.5px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+          className="truncate rounded-sm text-[14.5px] font-medium tracking-[-0.015em] text-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
         >
           {entry.name}
         </Link>
@@ -123,11 +123,11 @@ function GalleryCard({
                   : "Copy TSX source"
             }
             className={cn(
-              "inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt",
+              "inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
               copyState === "copied" &&
-                "bg-cobalt/[0.09] text-cobalt dark:bg-cobalt/[0.16]",
+                "bg-ink/[0.08] text-ink dark:bg-ink/[0.14]",
               copyState === "error" &&
-                "bg-[#b42318]/[0.08] text-[#b42318] dark:bg-[#f97066]/[0.14] dark:text-[#fda29b]",
+                "bg-ink/[0.1] text-ink dark:bg-ink/[0.16]",
             )}
           >
             {copyState === "loading" ? (
@@ -145,7 +145,7 @@ function GalleryCard({
             href={`/components/${entry.slug}`}
             aria-label={`Open ${entry.name} documentation`}
             title={`Open ${entry.name}`}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -252,7 +252,7 @@ export function ComponentGallery() {
                   aria-pressed={active}
                   onClick={() => setSelectedFamily(family)}
                   className={cn(
-                    "relative shrink-0 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper sm:px-3.5 sm:text-[13px]",
+                    "relative shrink-0 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper sm:px-3.5 sm:text-[13px]",
                     active
                       ? "text-paper"
                       : "text-ink-muted hover:text-ink",

@@ -1,16 +1,16 @@
 import { createHighlighter, type Highlighter, type ThemeRegistration } from "shiki";
 
-const KLEOS_EDITORIAL_THEME: ThemeRegistration = {
-  name: "kleos-editorial",
+const KLEOS_MONO_LIGHT_THEME: ThemeRegistration = {
+  name: "kleos-mono-light",
   type: "light",
   colors: {
     "editor.background": "transparent",
-    "editor.foreground": "#171715",
+    "editor.foreground": "#0a0a0a",
   },
   tokenColors: [
     {
       scope: ["comment", "punctuation.definition.comment"],
-      settings: { foreground: "#63625d", fontStyle: "italic" },
+      settings: { foreground: "#666666", fontStyle: "italic" },
     },
     {
       scope: [
@@ -21,7 +21,7 @@ const KLEOS_EDITORIAL_THEME: ThemeRegistration = {
         "keyword.operator.expression",
         "keyword.operator.new",
       ],
-      settings: { foreground: "#243df5" },
+      settings: { foreground: "#0a0a0a", fontStyle: "bold" },
     },
     {
       scope: [
@@ -30,7 +30,7 @@ const KLEOS_EDITORIAL_THEME: ThemeRegistration = {
         "string.template",
         "punctuation.definition.string",
       ],
-      settings: { foreground: "#1f684e" },
+      settings: { foreground: "#404040" },
     },
     {
       scope: [
@@ -39,7 +39,7 @@ const KLEOS_EDITORIAL_THEME: ThemeRegistration = {
         "constant.character",
         "variable.language",
       ],
-      settings: { foreground: "#9e3f19" },
+      settings: { foreground: "#262626" },
     },
     {
       scope: [
@@ -47,7 +47,7 @@ const KLEOS_EDITORIAL_THEME: ThemeRegistration = {
         "support.function",
         "meta.function-call entity.name.function",
       ],
-      settings: { foreground: "#171715", fontStyle: "bold" },
+      settings: { foreground: "#0a0a0a", fontStyle: "bold" },
     },
     {
       scope: [
@@ -57,38 +57,38 @@ const KLEOS_EDITORIAL_THEME: ThemeRegistration = {
         "entity.name.class",
         "entity.other.inherited-class",
       ],
-      settings: { foreground: "#3646b8" },
+      settings: { foreground: "#262626" },
     },
     {
       scope: ["entity.name.tag", "support.class.component"],
-      settings: { foreground: "#243df5" },
+      settings: { foreground: "#0a0a0a", fontStyle: "bold" },
     },
     {
       scope: ["entity.other.attribute-name"],
-      settings: { foreground: "#52514b" },
+      settings: { foreground: "#525252" },
     },
     {
       scope: ["punctuation", "meta.brace", "keyword.operator"],
-      settings: { foreground: "#63625d" },
+      settings: { foreground: "#666666" },
     },
     {
       scope: ["variable", "variable.parameter", "variable.other.property"],
-      settings: { foreground: "#171715" },
+      settings: { foreground: "#171717" },
     },
   ],
 };
 
-const KLEOS_MOONLIT_THEME: ThemeRegistration = {
-  name: "kleos-moonlit",
+const KLEOS_MONO_DARK_THEME: ThemeRegistration = {
+  name: "kleos-mono-dark",
   type: "dark",
   colors: {
     "editor.background": "transparent",
-    "editor.foreground": "#edece6",
+    "editor.foreground": "#ededed",
   },
   tokenColors: [
     {
       scope: ["comment", "punctuation.definition.comment"],
-      settings: { foreground: "#7e8496", fontStyle: "italic" },
+      settings: { foreground: "#999999", fontStyle: "italic" },
     },
     {
       scope: [
@@ -99,7 +99,7 @@ const KLEOS_MOONLIT_THEME: ThemeRegistration = {
         "keyword.operator.expression",
         "keyword.operator.new",
       ],
-      settings: { foreground: "#89a1ff" },
+      settings: { foreground: "#ffffff", fontStyle: "bold" },
     },
     {
       scope: [
@@ -108,7 +108,7 @@ const KLEOS_MOONLIT_THEME: ThemeRegistration = {
         "string.template",
         "punctuation.definition.string",
       ],
-      settings: { foreground: "#6fd4a8" },
+      settings: { foreground: "#b5b5b5" },
     },
     {
       scope: [
@@ -117,7 +117,7 @@ const KLEOS_MOONLIT_THEME: ThemeRegistration = {
         "constant.character",
         "variable.language",
       ],
-      settings: { foreground: "#f0a574" },
+      settings: { foreground: "#d4d4d4" },
     },
     {
       scope: [
@@ -125,7 +125,7 @@ const KLEOS_MOONLIT_THEME: ThemeRegistration = {
         "support.function",
         "meta.function-call entity.name.function",
       ],
-      settings: { foreground: "#f4f3ee", fontStyle: "bold" },
+      settings: { foreground: "#ffffff", fontStyle: "bold" },
     },
     {
       scope: [
@@ -135,23 +135,23 @@ const KLEOS_MOONLIT_THEME: ThemeRegistration = {
         "entity.name.class",
         "entity.other.inherited-class",
       ],
-      settings: { foreground: "#a8b8ff" },
+      settings: { foreground: "#d4d4d4" },
     },
     {
       scope: ["entity.name.tag", "support.class.component"],
-      settings: { foreground: "#89a1ff" },
+      settings: { foreground: "#ffffff", fontStyle: "bold" },
     },
     {
       scope: ["entity.other.attribute-name"],
-      settings: { foreground: "#b8bcc8" },
+      settings: { foreground: "#a3a3a3" },
     },
     {
       scope: ["punctuation", "meta.brace", "keyword.operator"],
-      settings: { foreground: "#8d92a3" },
+      settings: { foreground: "#999999" },
     },
     {
       scope: ["variable", "variable.parameter", "variable.other.property"],
-      settings: { foreground: "#edece6" },
+      settings: { foreground: "#e5e5e5" },
     },
   ],
 };
@@ -161,7 +161,7 @@ let highlighterPromise: Promise<Highlighter> | null = null;
 function getHighlighterInstance(): Promise<Highlighter> {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
-      themes: [KLEOS_EDITORIAL_THEME, KLEOS_MOONLIT_THEME],
+      themes: [KLEOS_MONO_LIGHT_THEME, KLEOS_MONO_DARK_THEME],
       langs: ["tsx", "ts", "bash", "css", "json"],
     });
   }
@@ -180,8 +180,8 @@ export async function highlightCode(
   return highlighter.codeToHtml(trimmed, {
     lang,
     themes: {
-      light: "kleos-editorial",
-      dark: "kleos-moonlit",
+      light: "kleos-mono-light",
+      dark: "kleos-mono-dark",
     },
   });
 }

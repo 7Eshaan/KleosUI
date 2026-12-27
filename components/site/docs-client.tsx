@@ -43,7 +43,7 @@ export function DocsAgentPromptCard() {
     <div className="overflow-hidden rounded-[14px] border border-ink/[0.09] bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.07] bg-panel/80 px-4 py-2.5">
         <div className="flex items-center gap-2 text-[12.5px] font-medium text-ink">
-          <Sparkles className="h-3.5 w-3.5 text-cobalt" aria-hidden="true" />
+          <Sparkles className="h-3.5 w-3.5 text-ink" aria-hidden="true" />
           <span>Agent installation prompt</span>
         </div>
         <div className="flex items-center gap-2">
@@ -51,7 +51,7 @@ export function DocsAgentPromptCard() {
             href="/llms.txt"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 font-mono text-[11.5px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-cobalt"
+            className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 font-mono text-[11.5px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
           >
             <span>/llms.txt</span>
             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -60,7 +60,7 @@ export function DocsAgentPromptCard() {
             text={prompt}
             label="Copy prompt"
             copiedLabel="Prompt copied"
-            variant="cobalt"
+            variant="primary"
           />
         </div>
       </div>

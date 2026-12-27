@@ -10,7 +10,7 @@ export function SiteFooter() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-start">
           <div className="md:col-span-6">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <KleosWingMark className="h-[20px] w-[24px] text-cobalt" />
+              <KleosWingMark className="h-[20px] w-[24px] text-ink" />
               <span className="text-[16.5px] font-bold tracking-[-0.04em] text-ink">
                 KleosUI
               </span>
@@ -64,7 +64,7 @@ export function SiteFooter() {
                     href="/registry.json"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-[12.5px] transition-colors hover:text-cobalt"
+                    className="font-mono text-[12.5px] transition-colors hover:text-ink"
                   >
                     registry.json
                   </a>
@@ -74,7 +74,7 @@ export function SiteFooter() {
                     href="/llms.txt"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-[12.5px] transition-colors hover:text-cobalt"
+                    className="font-mono text-[12.5px] transition-colors hover:text-ink"
                   >
                     llms.txt
                   </a>

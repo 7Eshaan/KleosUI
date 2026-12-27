@@ -46,7 +46,7 @@ export function CodeBlock({
               href={rawHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-7 items-center gap-1 rounded-[8px] px-2 font-mono text-[11.5px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-cobalt"
+              className="inline-flex h-7 items-center gap-1 rounded-[8px] px-2 font-mono text-[11.5px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
             >
               <span>Raw</span>
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

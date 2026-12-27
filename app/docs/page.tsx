@@ -53,9 +53,9 @@ const INSTALL_DEPS_CODE = `npm install motion lucide-react`;
 const TAILWIND_CSS_CODE = `@import "tailwindcss";
 
 @theme inline {
-  --color-paper: #fbfaf7;
-  --color-ink: #171715;
-  --color-cobalt: #243df5;
+  --color-paper: #ffffff;
+  --color-ink: #0a0a0a;
+  --color-primary: #111111;
 }`;
 
 const REDUCED_MOTION_CODE = `"use client";
@@ -121,7 +121,7 @@ export default async function DocsPage() {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="-ml-px block border-l border-transparent py-1.5 pl-3.5 text-[13.5px] text-ink-muted transition-colors hover:border-cobalt hover:text-ink"
+                      className="-ml-px block border-l border-transparent py-1.5 pl-3.5 text-[13.5px] text-ink-muted transition-colors hover:border-ink hover:text-ink"
                     >
                       {item.label}
                     </a>
@@ -140,7 +140,7 @@ export default async function DocsPage() {
                     href="/llms.txt"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 py-1 transition-colors hover:text-cobalt"
+                    className="inline-flex items-center gap-1 py-1 transition-colors hover:text-ink"
                   >
                     <span>/llms.txt</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -151,7 +151,7 @@ export default async function DocsPage() {
                     href="/registry.json"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 py-1 transition-colors hover:text-cobalt"
+                    className="inline-flex items-center gap-1 py-1 transition-colors hover:text-ink"
                   >
                     <span>/registry.json</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -166,12 +166,12 @@ export default async function DocsPage() {
         <article className="min-w-0 max-w-[780px] flex-1">
           {/* Header */}
           <header className="border-b border-ink/[0.09] pb-8">
-            <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-cobalt">
+            <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-ink-muted">
               Documentation
             </p>
-            <h1 className="mt-2.5 font-serif text-[clamp(44px,6.5vw,68px)] font-normal leading-[0.94] tracking-[-0.025em] text-ink">
+            <h1 className="mt-2.5 text-[clamp(38px,5.5vw,56px)] font-[680] leading-[1.02] tracking-[-0.05em] text-ink">
               Built to copy,{" "}
-              <span className="italic text-cobalt">built to own.</span>
+              <span className="text-ink-muted">built to own.</span>
             </h1>
             <p className="mt-4 max-w-[58ch] text-[16.5px] leading-[1.6] text-ink-muted">
               KleosUI is an open-source collection of {CATALOG.length}{" "}
@@ -238,12 +238,12 @@ export default async function DocsPage() {
               Prefer manual installation? Open any component in the{" "}
               <Link
                 href="/#components"
-                className="font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:text-cobalt hover:decoration-cobalt"
+                className="font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink"
               >
                 catalog
               </Link>{" "}
               and copy its full source directly, or fetch raw TypeScript at{" "}
-              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[12.5px] text-cobalt">
+              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[12.5px] text-ink">
                 /source/&#123;slug&#125;.tsx
               </code>
               .
@@ -353,7 +353,7 @@ export default async function DocsPage() {
                         href="/registry.json"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-cobalt hover:underline"
+                        className="text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink"
                       >
                         /registry.json
                       </a>
@@ -386,7 +386,7 @@ export default async function DocsPage() {
                         href="/llms.txt"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-cobalt hover:underline"
+                        className="text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink"
                       >
                         /llms.txt
                       </a>
@@ -485,7 +485,7 @@ export default async function DocsPage() {
                 href="https://github.com/7Eshaan/KleosUI"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:text-cobalt hover:decoration-cobalt"
+                className="font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink"
               >
                 7Eshaan
               </a>

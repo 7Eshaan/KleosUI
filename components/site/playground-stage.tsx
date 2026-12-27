@@ -37,7 +37,7 @@ function highlightTsx(code: string): ReactNode[] {
       nodes.push(
         <span
           key={keyIndex++}
-          className="italic text-[#63625d] dark:text-[#8c8b85]"
+          className="italic text-[#666666] dark:text-[#999999]"
         >
           {comment}
         </span>,
@@ -46,31 +46,28 @@ function highlightTsx(code: string): ReactNode[] {
       nodes.push(
         <span
           key={keyIndex++}
-          className="text-[#1f684e] dark:text-[#6ee7b7]"
+          className="text-[#404040] dark:text-[#b5b5b5]"
         >
           {str}
         </span>,
       );
     } else if (tagPrefix && tagName) {
       nodes.push(
-        <span key={keyIndex++} className="text-[#63625d] dark:text-[#8c8b85]">
+        <span
+          key={keyIndex++}
+          className="text-[#666666] dark:text-[#999999]"
+        >
           {tagPrefix}
         </span>,
       );
       nodes.push(
-        <span
-          key={keyIndex++}
-          className="text-[var(--cobalt,#243df5)]"
-        >
+        <span key={keyIndex++} className="font-semibold text-ink">
           {tagName}
         </span>,
       );
     } else if (keyword) {
       nodes.push(
-        <span
-          key={keyIndex++}
-          className="text-[var(--cobalt,#243df5)]"
-        >
+        <span key={keyIndex++} className="font-semibold text-ink">
           {keyword}
         </span>,
       );
@@ -78,7 +75,7 @@ function highlightTsx(code: string): ReactNode[] {
       nodes.push(
         <span
           key={keyIndex++}
-          className="text-[#9e3f19] dark:text-[#fbbf24]"
+          className="text-[#262626] dark:text-[#d4d4d4]"
         >
           {num}
         </span>,
@@ -268,7 +265,7 @@ export function PlaygroundStage({
   const stageBackground = `var(--stage-${family.toLowerCase()}, ${stageBg})`;
 
   return (
-    <div className="overflow-hidden rounded-[20px] border border-[var(--hairline,rgba(23,23,21,0.09))] bg-[var(--paper,#fbfaf7)] dark:bg-[var(--surface,#161920)] shadow-[0_1px_2px_rgba(23,23,21,0.03)] dark:shadow-none">
+    <div className="overflow-hidden rounded-[20px] border border-hairline bg-paper shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-surface dark:shadow-none">
       <output className="sr-only" aria-live="polite">
         {liveAnnouncement}
       </output>
@@ -277,23 +274,21 @@ export function PlaygroundStage({
       <div
         role="toolbar"
         aria-label={`${name} playground controls`}
-        className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline,rgba(23,23,21,0.09))] bg-[var(--surface,#f6f5f0)] px-3 py-2.5 sm:px-4"
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface px-3 py-2.5 sm:px-4"
       >
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
             className={cn(
               "h-2 w-2 shrink-0 rounded-full transition-colors",
-              isCustomized
-                ? "bg-[var(--cobalt,#243df5)]"
-                : "bg-[var(--cobalt,#243df5)]/65",
+              isCustomized ? "bg-ink" : "bg-ink/35",
             )}
           />
-          <span className="text-[13px] font-semibold tracking-[-0.015em] text-[var(--ink,#171715)]">
+          <span className="text-[13px] font-semibold tracking-[-0.015em] text-ink">
             Playground
           </span>
           {isCustomized && (
-            <span className="rounded-full bg-[var(--cobalt,#243df5)]/10 px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--cobalt,#243df5)] dark:bg-[var(--cobalt,#243df5)]/20">
+            <span className="rounded-full bg-ink/[0.08] px-2 py-0.5 font-mono text-[10.5px] font-medium text-ink dark:bg-ink/[0.14]">
               Configured
             </span>
           )}
@@ -306,10 +301,10 @@ export function PlaygroundStage({
             aria-expanded={codeOpen}
             aria-controls="playground-usage-panel"
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt,#243df5)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface,#f6f5f0)]",
+              "inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-surface",
               codeOpen
-                ? "border-[var(--cobalt,#243df5)]/30 bg-[var(--cobalt,#243df5)]/10 text-[var(--cobalt,#243df5)] dark:bg-[var(--cobalt,#243df5)]/18"
-                : "border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--paper,#fbfaf7)] dark:bg-[var(--panel,#1b1f28)] text-[var(--ink-muted,#5c5b56)] hover:border-[#171715]/[0.24] hover:text-[var(--ink,#171715)] dark:hover:border-white/25",
+                ? "border-ink/25 bg-ink/[0.08] text-ink dark:bg-ink/[0.14]"
+                : "border-hairline bg-paper text-ink-muted hover:border-ink/25 hover:text-ink dark:bg-panel",
             )}
           >
             <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -320,7 +315,7 @@ export function PlaygroundStage({
             type="button"
             onClick={handleReset}
             aria-label="Reset playground"
-            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--paper,#fbfaf7)] dark:bg-[var(--panel,#1b1f28)] px-2.5 text-[12px] font-medium tracking-[-0.01em] text-[var(--ink-muted,#5c5b56)] transition-colors hover:border-[#171715]/[0.24] hover:text-[var(--ink,#171715)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt,#243df5)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface,#f6f5f0)] dark:hover:border-white/25"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-hairline bg-paper px-2.5 text-[12px] font-medium tracking-[-0.01em] text-ink-muted transition-colors hover:border-ink/25 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-surface dark:bg-panel"
           >
             <RotateCcw
               className={cn(
@@ -338,10 +333,10 @@ export function PlaygroundStage({
             disabled={!hasCode}
             aria-label="Copy code"
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt,#243df5)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface,#f6f5f0)] disabled:cursor-not-allowed disabled:opacity-50",
+              "inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50",
               copyStatus === "error"
-                ? "bg-[#b42318] text-white"
-                : "bg-[var(--primary,#243df5)] text-white hover:bg-[var(--primary-hover,#1b31d8)]",
+                ? "bg-ink/80 text-primary-foreground"
+                : "bg-primary text-primary-foreground hover:bg-primary-hover",
             )}
           >
             {copyStatus === "copied" ? (
@@ -379,31 +374,29 @@ export function PlaygroundStage({
         id="usage"
         role="region"
         aria-labelledby="usage-heading"
-        className="scroll-mt-[96px] border-t border-[var(--hairline,rgba(23,23,21,0.09))] bg-[var(--surface,#f6f5f0)]"
+        className="scroll-mt-[96px] border-t border-hairline bg-surface"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <h2
               ref={usageHeadingRef}
               id="usage-heading"
-              className="scroll-mt-[96px] text-[13px] font-semibold tracking-[-0.015em] text-[var(--ink,#171715)]"
+              className="scroll-mt-[96px] text-[13px] font-semibold tracking-[-0.015em] text-ink"
             >
               Usage
             </h2>
-            <span className="hidden truncate font-mono text-[11.5px] text-[var(--ink-muted,#5c5b56)] sm:inline">
+            <span className="hidden truncate font-mono text-[11.5px] text-ink-muted sm:inline">
               example-{slug}.tsx
             </span>
             {hasCode && (
-              <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted,#5c5b56)]">
+              <span className="shrink-0 font-mono text-[11px] text-ink-muted">
                 {lineCount} {lineCount === 1 ? "line" : "lines"}
               </span>
             )}
             <span
               className={cn(
                 "hidden shrink-0 font-mono text-[10.5px] md:inline",
-                isCustomized
-                  ? "text-[var(--cobalt,#243df5)]"
-                  : "text-[var(--ink-muted,#5c5b56)]",
+                isCustomized ? "text-ink" : "text-ink-muted",
               )}
             >
               {isCustomized ? "· synced with controls" : "· live TSX"}
@@ -417,10 +410,10 @@ export function PlaygroundStage({
                 onClick={handleCopyCode}
                 aria-label="Copy usage code"
                 className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[11.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt,#243df5)]",
+                  "inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[11.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   copyStatus === "copied"
-                    ? "bg-[var(--cobalt,#243df5)]/12 text-[var(--cobalt,#243df5)]"
-                    : "bg-[#171715]/[0.05] text-[var(--ink-muted,#5c5b56)] hover:bg-[#171715]/[0.1] hover:text-[var(--ink,#171715)] dark:bg-white/[0.07] dark:hover:bg-white/[0.12]",
+                    ? "bg-ink/[0.1] text-ink dark:bg-ink/[0.16]"
+                    : "bg-ink/[0.06] text-ink-muted hover:bg-ink/[0.1] hover:text-ink",
                 )}
               >
                 {copyStatus === "copied" ? (
@@ -440,7 +433,7 @@ export function PlaygroundStage({
               onClick={handleUsageToggleCode}
               aria-expanded={codeOpen}
               aria-controls="playground-usage-panel"
-              className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 text-[12px] font-medium text-[var(--ink-muted,#5c5b56)] transition-colors hover:bg-[#171715]/[0.06] hover:text-[var(--ink,#171715)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt,#243df5)] dark:hover:bg-white/[0.08]"
+              className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 text-[12px] font-medium text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span>{codeOpen ? "Collapse" : "Inspect TSX"}</span>
               <ChevronDown
@@ -458,7 +451,7 @@ export function PlaygroundStage({
           ref={usagePanelRef}
           id="playground-usage-panel"
           hidden={!codeOpen}
-          className="border-t border-[var(--hairline,rgba(23,23,21,0.08))] bg-[var(--paper,#fbfaf7)] dark:bg-[#12151b]"
+          className="border-t border-hairline bg-paper dark:bg-[#050505]"
         >
           {codeOpen &&
             (hasCode ? (
@@ -466,14 +459,14 @@ export function PlaygroundStage({
                 // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keep overflow live code block keyboard-scrollable (WCAG scrollable-region-focusable)
                 tabIndex={0}
                 aria-label={`${name} live configured TSX usage code`}
-                className="kleos-scroll max-h-[420px] overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--cobalt,#243df5)]"
+                className="kleos-scroll max-h-[420px] overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
               >
-                <pre className="m-0 px-4 py-4 font-mono text-[12.5px] leading-[1.68] text-[var(--ink,#171715)] sm:px-5">
+                <pre className="m-0 px-4 py-4 font-mono text-[12.5px] leading-[1.68] text-ink sm:px-5">
                   <code className="block min-w-max">{highlightedNodes}</code>
                 </pre>
               </div>
             ) : (
-              <div className="px-4 py-4 text-[13px] text-[var(--ink-muted,#5c5b56)] sm:px-5">
+              <div className="px-4 py-4 text-[13px] text-ink-muted sm:px-5">
                 Interact with the controls above to generate configured TSX
                 usage.
               </div>
