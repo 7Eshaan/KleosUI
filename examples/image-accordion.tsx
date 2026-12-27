@@ -5,6 +5,7 @@ import {
   ImageAccordion,
   type ImageAccordionItem,
 } from '@/components/kleos/image-accordion';
+import { ColorField } from '@/components/site/color-field';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_ORIGIN = 'https://kleosui.vercel.app';
@@ -50,6 +51,7 @@ interface AccordionConfig {
   radius: number;
   height: number;
   captionVisibility: CaptionVisibility;
+  activeBorderColor: string | null;
 }
 
 const DEFAULTS: AccordionConfig = {
@@ -62,6 +64,7 @@ const DEFAULTS: AccordionConfig = {
   radius: 16,
   height: 300,
   captionVisibility: 'active',
+  activeBorderColor: null,
 };
 
 function buildUsageCode(config: AccordionConfig): string {
@@ -92,6 +95,11 @@ function buildUsageCode(config: AccordionConfig): string {
   if (config.captionVisibility !== DEFAULTS.captionVisibility) {
     propLines.push(
       `      captionVisibility=${JSON.stringify(config.captionVisibility)}`,
+    );
+  }
+  if (config.activeBorderColor) {
+    propLines.push(
+      `      activeBorderColor=${JSON.stringify(config.activeBorderColor)}`,
     );
   }
 
@@ -130,6 +138,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [captionVisibility, setCaptionVisibility] = useState<CaptionVisibility>(
     DEFAULTS.captionVisibility,
   );
+  const [activeBorderColor, setActiveBorderColor] = useState<string | null>(
+    DEFAULTS.activeBorderColor,
+  );
 
   const code = useMemo(
     () =>
@@ -145,8 +156,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             radius,
             height,
             captionVisibility,
+            activeBorderColor,
           }),
     [
+      activeBorderColor,
       bounce,
       captionVisibility,
       compact,
@@ -199,6 +212,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             duration={duration}
             radius={radius}
             captionVisibility={captionVisibility}
+            activeBorderColor={activeBorderColor ?? undefined}
           />
         </div>
       </div>
@@ -231,9 +245,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setCaptionVisibility(mode.value)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                       active
-                        ? 'border-transparent bg-[var(--primary)] text-white'
+                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
                         : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                     }`}
                   >
@@ -262,7 +276,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.1}
               value={expansion}
               onChange={(e) => setExpansion(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -284,7 +298,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.05}
               value={reach}
               onChange={(e) => setReach(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -306,7 +320,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={gap}
               onChange={(e) => setGap(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -328,7 +342,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={10}
               value={height}
               onChange={(e) => setHeight(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -350,7 +364,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.02}
               value={bounce}
               onChange={(e) => setBounce(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -372,11 +386,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.04}
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
-          <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
+          <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="ia-radius"
               className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
@@ -394,9 +408,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={radius}
               onChange={(e) => setRadius(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
+
+          <ColorField
+            label="Active border"
+            value={activeBorderColor ?? '#ffffff'}
+            onChange={setActiveBorderColor}
+          />
         </div>
       </div>
     </div>
@@ -481,6 +501,12 @@ export const meta = {
       default: "'active'",
       description:
         'Controls whether captions appear only on the expanded panel, always, or never.',
+    },
+    {
+      name: 'activeBorderColor',
+      type: 'string',
+      description:
+        'Optional custom hex border color highlighted on the expanded active panel.',
     },
     {
       name: 'ariaLabel',

@@ -31,6 +31,8 @@ export interface AspectRatioProps {
   spring?: AspectRatioSpringConfig;
   /** Corner radius in pixels. */
   radius?: number;
+  /** Optional custom border color for the frame (defaults to a subtle monochrome hairline). */
+  borderColor?: string;
   children?: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
@@ -130,6 +132,7 @@ export function AspectRatio({
   animate: enableAnimate = true,
   spring,
   radius = 16,
+  borderColor,
   children,
   className = '',
   style,
@@ -260,11 +263,12 @@ export function AspectRatio({
       }}
     >
       <motion.div
-        className={`relative shrink-0 overflow-hidden bg-neutral-100 ${className}`}
+        className={`relative shrink-0 overflow-hidden bg-neutral-100 dark:bg-neutral-900 ${className}`}
         style={{
           borderRadius: `${safeRadius}px`,
-          boxShadow:
-            '0 1px 2px rgba(15, 23, 42, 0.06), 0 12px 28px -12px rgba(15, 23, 42, 0.2)',
+          boxShadow: borderColor
+            ? `0 0 0 1px ${borderColor}, 0 12px 28px -12px rgba(0, 0, 0, 0.24)`
+            : '0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 28px -12px rgba(0, 0, 0, 0.22)',
           ...style,
           ...(isMeasured
             ? {
@@ -280,10 +284,14 @@ export function AspectRatio({
         <div className="absolute inset-0 h-full w-full">{children}</div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
+          className={`pointer-events-none absolute inset-0 ${
+            borderColor ? '' : 'ring-1 ring-inset ring-black/10 dark:ring-white/15'
+          }`}
           style={{
             borderRadius: `${safeRadius}px`,
-            boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, 0.08)',
+            ...(borderColor
+              ? { boxShadow: `inset 0 0 0 2.5px ${borderColor}` }
+              : {}),
           }}
         />
       </motion.div>

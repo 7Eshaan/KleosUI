@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { CardSwap, type CardSwapItem } from '@/components/kleos/card-swap';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_ORIGIN = 'https://kleosui.vercel.app';
@@ -41,6 +43,7 @@ interface CardSwapConfig {
   offsetX: number;
   offsetY: number;
   framePadding: number;
+  frameColor: string | null;
   draggable: boolean;
 }
 
@@ -52,6 +55,7 @@ const DEFAULTS: CardSwapConfig = {
   offsetX: 14,
   offsetY: -10,
   framePadding: 6,
+  frameColor: null,
   draggable: true,
 };
 
@@ -87,6 +91,9 @@ function buildUsageCode(config: CardSwapConfig): string {
   if (config.framePadding !== DEFAULTS.framePadding) {
     propLines.push(`      framePadding={${config.framePadding}}`);
   }
+  if (config.frameColor) {
+    propLines.push(`      frameColor=${JSON.stringify(config.frameColor)}`);
+  }
   if (!config.draggable) {
     propLines.push('      draggable={false}');
   }
@@ -112,6 +119,7 @@ ${propLines.join('\n')}
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted } = useTheme();
   const [index, setIndex] = useState(DEFAULTS.index);
   const [autoplay, setAutoplay] = useState(DEFAULTS.autoplay);
   const [maxVisible, setMaxVisible] = useState(DEFAULTS.maxVisible);
@@ -119,6 +127,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [offsetX, setOffsetX] = useState(DEFAULTS.offsetX);
   const [offsetY, setOffsetY] = useState(DEFAULTS.offsetY);
   const [framePadding, setFramePadding] = useState(DEFAULTS.framePadding);
+  const [frameColor, setFrameColor] = useState<string | null>(
+    DEFAULTS.frameColor,
+  );
   const [draggable, setDraggable] = useState(DEFAULTS.draggable);
 
   const code = useMemo(
@@ -133,12 +144,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             offsetX,
             offsetY,
             framePadding,
+            frameColor,
             draggable,
           }),
     [
       autoplay,
       compact,
       draggable,
+      frameColor,
       framePadding,
       index,
       maxVisible,
@@ -149,6 +162,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   );
 
   usePlaygroundCode(compact ? null : code);
+
+  const isDark = mounted && theme === 'dark';
+  const resolvedFrameColor = frameColor ?? (isDark ? '#171717' : '#ffffff');
 
   if (compact) {
     return (
@@ -168,7 +184,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
-      <div className="flex min-h-[280px] w-full min-w-0 items-center justify-center rounded-2xl border border-black/[0.06] bg-[#F5F1E8] px-3 py-6 dark:border-white/[0.08] dark:bg-[#1f1e1b] sm:min-h-[290px] sm:px-6 sm:py-8">
+      <div className="flex min-h-[280px] w-full min-w-0 items-center justify-center rounded-2xl border border-black/10 bg-neutral-100/80 px-3 py-6 dark:border-white/10 dark:bg-neutral-950 sm:min-h-[290px] sm:px-6 sm:py-8">
         <CardSwap
           items={DECK_ITEMS}
           activeIndex={index}
@@ -181,6 +197,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           offsetX={offsetX}
           offsetY={offsetY}
           framePadding={framePadding}
+          frameColor={frameColor ?? undefined}
           draggable={draggable}
         />
       </div>
@@ -201,14 +218,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               onClick={() =>
                 setIndex((i) => (i - 1 + DECK_ITEMS.length) % DECK_ITEMS.length)
               }
-              className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             >
               Prev
             </button>
             <button
               type="button"
               onClick={() => setIndex((i) => (i + 1) % DECK_ITEMS.length)}
-              className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
             >
               Next
             </button>
@@ -233,9 +250,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setAutoplay(sec)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                       active
-                        ? 'border-transparent bg-[var(--primary)] text-white'
+                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
                         : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                     }`}
                   >
@@ -263,9 +280,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setMaxVisible(count)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                       active
-                        ? 'border-transparent bg-[var(--primary)] text-white'
+                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
                         : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                     }`}
                   >
@@ -294,7 +311,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.5}
               value={tilt}
               onChange={(e) => setTilt(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -303,7 +320,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               htmlFor="cs-frame"
               className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]"
             >
-              <span>Paper frame</span>
+              <span>Frame padding</span>
               <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
                 {framePadding}px
               </span>
@@ -316,7 +333,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={framePadding}
               onChange={(e) => setFramePadding(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -338,7 +355,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={offsetX}
               onChange={(e) => setOffsetX(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -360,17 +377,23 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={offsetY}
               onChange={(e) => setOffsetY(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 pt-0.5 sm:col-span-2">
+          <ColorField
+            label="Frame color"
+            value={resolvedFrameColor}
+            onChange={setFrameColor}
+          />
+
+          <div className="flex items-end pb-1.5">
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={draggable}
                 onChange={(e) => setDraggable(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Drag to fling
             </label>
@@ -456,7 +479,13 @@ export const meta = {
       name: 'framePadding',
       type: 'number',
       default: '6',
-      description: 'White inset paper frame padding around each photo in pixels.',
+      description: 'Inset frame padding around each photo in pixels.',
+    },
+    {
+      name: 'frameColor',
+      type: 'string',
+      description:
+        'Optional custom hex color for the card frame surface (defaults to monochrome white/dark neutral).',
     },
     {
       name: 'draggable',

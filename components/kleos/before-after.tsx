@@ -32,6 +32,8 @@ export interface BeforeAfterProps {
   disabled?: boolean;
   /** Divider filament tip compliance / trail flexibility (0 to 1). */
   compliance?: number;
+  /** Optional custom hex color for the divider line and handle. */
+  dividerColor?: string;
   className?: string;
   style?: React.CSSProperties;
   ariaLabel?: string;
@@ -39,6 +41,28 @@ export interface BeforeAfterProps {
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
+}
+
+function isDarkHexColor(color: string): boolean {
+  const hex = color.trim().replace(/^#/, '');
+  const normalized =
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex.length === 6
+        ? hex
+        : null;
+  if (!normalized || !/^[0-9a-fA-F]{6}$/.test(normalized)) return false;
+  const r = parseInt(normalized.slice(0, 2), 16) / 255;
+  const g = parseInt(normalized.slice(2, 4), 16) / 255;
+  const b = parseInt(normalized.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  const luminance =
+    0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance < 0.179;
 }
 
 const CURVE_STEPS = 12;
@@ -74,6 +98,7 @@ export function BeforeAfter({
   hintSweep = false,
   disabled = false,
   compliance = 0.72,
+  dividerColor,
   className = '',
   style,
   ariaLabel = 'Before and after comparison slider',
@@ -450,6 +475,8 @@ export function BeforeAfter({
   );
 
   const ariaValue = Math.round(committedPos);
+  const hasCustomDivider = Boolean(dividerColor);
+  const darkDivider = dividerColor ? isDarkHexColor(dividerColor) : false;
 
   return (
     /* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */
@@ -469,7 +496,7 @@ export function BeforeAfter({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handleLostPointerCapture}
       onKeyDown={handleKeyDown}
-      className={`group relative overflow-hidden rounded-2xl select-none outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF9F6] ${
+      className={`group relative overflow-hidden rounded-2xl select-none outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-black ${
         disabled ? 'cursor-not-allowed opacity-70' : 'cursor-ew-resize'
       } ${className}`}
       style={{
@@ -504,15 +531,19 @@ export function BeforeAfter({
         <motion.path
           d={dividerPath}
           fill="none"
-          stroke="rgba(0, 0, 0, 0.28)"
+          stroke={
+            hasCustomDivider && darkDivider
+              ? 'rgba(255, 255, 255, 0.42)'
+              : 'rgba(0, 0, 0, 0.3)'
+          }
           strokeWidth="3.5"
           vectorEffect="non-scaling-stroke"
         />
         <motion.path
           d={dividerPath}
           fill="none"
-          stroke="rgba(255, 255, 255, 0.94)"
-          strokeWidth="1.75"
+          stroke={dividerColor ?? 'rgba(255, 255, 255, 0.94)'}
+          strokeWidth={hasCustomDivider ? '2.25' : '1.75'}
           vectorEffect="non-scaling-stroke"
         />
       </svg>
@@ -520,11 +551,26 @@ export function BeforeAfter({
       <motion.div
         data-ba-handle="true"
         aria-hidden="true"
-        className="absolute top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/65 bg-white/25 text-white backdrop-blur-md"
+        className={`absolute top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border ${
+          hasCustomDivider
+            ? ''
+            : 'border-white/65 bg-white/25 text-white backdrop-blur-md'
+        }`}
         style={{
           left: handleLeft,
-          boxShadow:
-            '0 6px 18px rgba(0, 0, 0, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.78)',
+          ...(hasCustomDivider
+            ? {
+                backgroundColor: dividerColor,
+                borderColor: darkDivider
+                  ? 'rgba(255, 255, 255, 0.36)'
+                  : 'rgba(0, 0, 0, 0.16)',
+                color: darkDivider ? '#ffffff' : '#000000',
+                boxShadow: '0 6px 18px rgba(0, 0, 0, 0.28)',
+              }
+            : {
+                boxShadow:
+                  '0 6px 18px rgba(0, 0, 0, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.78)',
+              }),
         }}
         animate={{ scale: isDragging ? 1.1 : 1 }}
         transition={
@@ -534,11 +580,15 @@ export function BeforeAfter({
         }
       >
         <ChevronLeft
-          className="-mr-0.5 h-3.5 w-3.5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
+          className={`-mr-0.5 h-3.5 w-3.5 ${
+            hasCustomDivider ? '' : 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]'
+          }`}
           strokeWidth={2.4}
         />
         <ChevronRight
-          className="-ml-0.5 h-3.5 w-3.5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
+          className={`-ml-0.5 h-3.5 w-3.5 ${
+            hasCustomDivider ? '' : 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]'
+          }`}
           strokeWidth={2.4}
         />
       </motion.div>

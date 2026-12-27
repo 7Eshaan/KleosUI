@@ -19,7 +19,22 @@ import {
   type TooltipFollowCursor,
   type TooltipTouchBehavior,
 } from '@/components/kleos/tooltip';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
+
+function getContrastTextColor(hex: string): '#000000' | '#ffffff' {
+  const clean = hex.trim().replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#ffffff';
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const luminance =
+    0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance > 0.179 ? '#000000' : '#ffffff';
+}
 
 export const meta = {
   description:
@@ -103,6 +118,11 @@ export function ActionButton() {
       description: 'Callback fired when open state changes.',
     },
     {
+      name: 'contentStyle',
+      type: 'React.CSSProperties',
+      description: 'Inline styles applied to TooltipContent in simple mode (backgroundColor also tints the arrow).',
+    },
+    {
       name: 'TooltipProvider.delayDuration',
       type: 'number',
       default: '360',
@@ -125,6 +145,7 @@ function DockShowcase({
   delayDuration,
   followCursor,
   touchBehavior,
+  contentStyle,
   compact = false,
   onAction,
 }: {
@@ -135,6 +156,7 @@ function DockShowcase({
   delayDuration: number;
   followCursor: TooltipFollowCursor;
   touchBehavior: TooltipTouchBehavior;
+  contentStyle?: React.CSSProperties;
   compact?: boolean;
   onAction?: (message: string) => void;
 }) {
@@ -252,12 +274,13 @@ function DockShowcase({
 
   const btnSize = compact ? 'h-8 w-8 rounded-lg' : 'h-9 w-9 rounded-xl sm:h-10 sm:w-10';
   const iconSize = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
-  const btnBase = `inline-flex ${btnSize} cursor-pointer items-center justify-center transition-all active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)]`;
+  const btnBase = `inline-flex ${btnSize} cursor-pointer items-center justify-center transition-all active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white`;
   const inactiveClass =
-    'text-[var(--ink-muted,#5c5b56)] hover:bg-black/[0.06] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.08]';
+    'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white';
   const softActiveClass =
-    'bg-[var(--cobalt,#243df5)]/12 text-[var(--cobalt,#243df5)]';
-  const solidActiveClass = 'bg-[var(--primary,#243df5)] text-white';
+    'bg-neutral-200/80 text-neutral-950 dark:bg-neutral-800 dark:text-white';
+  const solidActiveClass =
+    'bg-neutral-950 text-white dark:bg-white dark:text-black';
 
   return (
     <TooltipProvider delayDuration={delayDuration} skipDelayDuration={320}>
@@ -266,7 +289,7 @@ function DockShowcase({
         aria-label="Editorial canvas tools"
         tabIndex={-1}
         onKeyDown={handleToolbarKeyDown}
-        className={`inline-flex max-w-full flex-wrap items-center justify-center rounded-2xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--surface,#ffffff)]/95 shadow-[0_6px_24px_rgba(23,23,21,0.08),0_1px_2px_rgba(23,23,21,0.05)] dark:bg-[var(--surface,#202127)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.4)] ${
+        className={`inline-flex max-w-full flex-wrap items-center justify-center rounded-2xl border border-neutral-200 bg-white shadow-[0_6px_24px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.05)] dark:border-neutral-800 dark:bg-neutral-950 dark:shadow-[0_10px_30px_rgba(0,0,0,0.5)] ${
           compact ? 'gap-0.5 p-1' : 'gap-1 p-1.5'
         }`}
       >
@@ -279,6 +302,7 @@ function DockShowcase({
           arrow={arrow}
           followCursor={followCursor}
           touchBehavior={touchBehavior}
+          contentStyle={contentStyle}
         >
           <button
             type="button"
@@ -303,6 +327,7 @@ function DockShowcase({
           arrow={arrow}
           followCursor={followCursor}
           touchBehavior={touchBehavior}
+          contentStyle={contentStyle}
         >
           <button
             type="button"
@@ -324,6 +349,7 @@ function DockShowcase({
           arrow={arrow}
           followCursor={followCursor}
           touchBehavior={touchBehavior}
+          contentStyle={contentStyle}
         >
           <button
             type="button"
@@ -338,7 +364,7 @@ function DockShowcase({
 
         <span
           aria-hidden="true"
-          className="mx-0.5 h-5 w-px bg-[var(--hairline,rgba(23,23,21,0.12))]"
+          className="mx-0.5 h-5 w-px bg-neutral-200 dark:bg-neutral-800"
         />
 
         <Tooltip
@@ -365,6 +391,7 @@ function DockShowcase({
             sideOffset={sideOffset}
             arrow={arrow}
             shortcut="B"
+            style={contentStyle}
           >
             {bookmarked ? 'Saved' : 'Bookmark'}
           </TooltipContent>
@@ -379,6 +406,7 @@ function DockShowcase({
           arrow={arrow}
           followCursor={followCursor}
           touchBehavior={touchBehavior}
+          contentStyle={contentStyle}
         >
           <button
             type="button"
@@ -395,6 +423,7 @@ function DockShowcase({
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted } = useTheme();
   const [compactStatus, setCompactStatus] = useState<string>('Hover or click a tool');
 
   const [side, setSide] = useState<TooltipSide>('top');
@@ -405,8 +434,21 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [followCursor, setFollowCursor] = useState<TooltipFollowCursor>(false);
   const [touchBehavior, setTouchBehavior] =
     useState<TooltipTouchBehavior>('long-press');
+  const [tooltipColor, setTooltipColor] = useState<string | null>(null);
   const [lastAction, setLastAction] = useState<string>(
     'Hover across icons to feel shared skip delay',
+  );
+
+  const defaultTooltipHex = mounted && theme === 'dark' ? '#ffffff' : '#0a0a0a';
+  const customContentStyle = useMemo<React.CSSProperties | undefined>(
+    () =>
+      tooltipColor
+        ? {
+            backgroundColor: tooltipColor,
+            color: getContrastTextColor(tooltipColor),
+          }
+        : undefined,
+    [tooltipColor],
   );
 
   const generatedCode = useMemo(() => {
@@ -429,11 +471,22 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       sharedTooltipProps.push(`touchBehavior=${JSON.stringify(touchBehavior)}`);
     }
 
+    if (tooltipColor) {
+      sharedTooltipProps.push('contentStyle={tooltipStyle}');
+    }
+
     const propList = sharedTooltipProps.join(' ');
+    const styleDecl = tooltipColor
+      ? [
+          '',
+          `const tooltipStyle = { backgroundColor: ${JSON.stringify(tooltipColor)}, color: ${JSON.stringify(getContrastTextColor(tooltipColor))} };`,
+        ]
+      : [];
 
     return [
       "import { Bookmark, Copy, Grid2x2, Share2, SlidersHorizontal } from 'lucide-react';",
       "import { Tooltip, TooltipProvider } from '@/components/kleos/tooltip';",
+      ...styleDecl,
       '',
       'export function CanvasToolbar() {',
       '  return (',
@@ -441,7 +494,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       '      <div',
       '        role="toolbar"',
       '        aria-label="Canvas tools"',
-      '        className="inline-flex items-center gap-1 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"',
+      '        className="inline-flex items-center gap-1 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950"',
       '      >',
       `        <Tooltip content="Copy snippet" shortcut="C" ${propList}>`,
       '          <button type="button" aria-label="Copy snippet" className="inline-flex h-10 w-10 items-center justify-center rounded-xl">',
@@ -482,6 +535,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     delayDuration,
     followCursor,
     touchBehavior,
+    tooltipColor,
   ]);
 
   usePlaygroundCode(compact ? null : generatedCode);
@@ -500,7 +554,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           compact
           onAction={setCompactStatus}
         />
-        <span className="max-w-full truncate font-mono text-[11px] text-[var(--ink-muted,#5c5b56)]">
+        <span className="max-w-full truncate font-mono text-[11px] text-[var(--ink-muted,#666666)]">
           {compactStatus}
         </span>
       </div>
@@ -508,8 +562,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-5 font-sans text-[var(--ink,#171715)]">
-      <div className="flex min-h-[240px] w-full flex-col items-center justify-center gap-5 rounded-2xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[#faf9f5] px-4 py-10 dark:bg-[#16171b] sm:px-6 sm:py-12">
+    <div className="flex w-full min-w-0 flex-col gap-5 text-[var(--ink,#000000)]">
+      <div className="flex min-h-[240px] w-full flex-col items-center justify-center gap-5 rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-10 dark:border-neutral-800 dark:bg-neutral-900/60 sm:px-6 sm:py-12">
         <DockShowcase
           side={side}
           align={align}
@@ -518,16 +572,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           delayDuration={delayDuration}
           followCursor={followCursor}
           touchBehavior={touchBehavior}
+          contentStyle={customContentStyle}
           onAction={setLastAction}
         />
-        <span className="text-center font-mono text-xs text-[var(--ink-muted,#5c5b56)]">
+        <span className="text-center font-mono text-xs text-[var(--ink-muted,#666666)]">
           {lastAction}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--panel,#f7f6f1)] p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--panel,#fafafa)] p-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
             Side
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -537,10 +592,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={side === s}
                 onClick={() => setSide(s)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
                   side === s
-                    ? 'bg-[var(--primary,#243df5)] text-white'
-                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
+                    ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {s}
@@ -550,7 +605,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
             Alignment
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -560,10 +615,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={align === a}
                 onClick={() => setAlign(a)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
                   align === a
-                    ? 'bg-[var(--ink,#171715)] text-[var(--paper,#fbfaf7)]'
-                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
+                    ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {a}
@@ -573,7 +628,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
             Follow Cursor
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -590,10 +645,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={followCursor === opt.value}
                 onClick={() => setFollowCursor(opt.value)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
                   followCursor === opt.value
-                    ? 'bg-[var(--ink,#171715)] text-[var(--paper,#fbfaf7)]'
-                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
+                    ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {opt.label}
@@ -606,11 +661,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="tooltip-delay"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase"
             >
               Warmup Delay
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#666666)]">
               {delayDuration}ms
             </span>
           </div>
@@ -622,7 +677,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={50}
             value={delayDuration}
             onChange={(e) => setDelayDuration(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)]"
+            className="accent-[var(--ink,#000000)]"
           />
         </div>
 
@@ -630,11 +685,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="tooltip-offset"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase"
             >
               Side Offset
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#666666)]">
               {sideOffset}px
             </span>
           </div>
@@ -646,12 +701,12 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={2}
             value={sideOffset}
             onChange={(e) => setSideOffset(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)]"
+            className="accent-[var(--ink,#000000)]"
           />
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
             Touch &amp; Pointer
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -662,27 +717,33 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                   type="button"
                   aria-pressed={touchBehavior === mode}
                   onClick={() => setTouchBehavior(mode)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                  className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
                     touchBehavior === mode
-                      ? 'bg-[var(--ink,#171715)] text-[var(--paper,#fbfaf7)]'
-                      : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
+                      ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                      : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
                   }`}
                 >
                   {mode}
                 </button>
               ))}
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--ink,#171715)]">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--ink,#000000)]">
               <input
                 type="checkbox"
                 checked={arrow}
                 onChange={(e) => setArrow(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--primary,#243df5)]"
+                className="h-3.5 w-3.5 rounded accent-[var(--ink,#000000)]"
               />
               Arrow
             </label>
           </div>
         </div>
+
+        <ColorField
+          label="Tooltip color"
+          value={tooltipColor ?? defaultTooltipHex}
+          onChange={setTooltipColor}
+        />
       </div>
     </div>
   );

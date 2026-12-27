@@ -26,6 +26,7 @@ interface TabsContextValue {
   sound: boolean;
   dir: 'ltr' | 'rtl';
   indicatorClassName?: string;
+  indicatorStyle?: React.CSSProperties;
 }
 
 const TabsContext = createContext<TabsContextValue | null>(null);
@@ -137,6 +138,8 @@ export interface TabsProps {
   activationMode?: 'automatic' | 'manual';
   /** Custom CSS classes for the sliding indicator element. */
   indicatorClassName?: string;
+  /** Inline styles for the sliding indicator element. */
+  indicatorStyle?: React.CSSProperties;
   /** Additional CSS classes on the root element. */
   className?: string;
   children: React.ReactNode;
@@ -153,6 +156,7 @@ export function Tabs({
   dir = 'ltr',
   activationMode = 'automatic',
   indicatorClassName,
+  indicatorStyle,
   className,
   children,
 }: TabsProps) {
@@ -183,8 +187,18 @@ export function Tabs({
       sound,
       dir,
       indicatorClassName,
+      indicatorStyle,
     }),
-    [variant, iconAnimation, size, activeValue, sound, dir, indicatorClassName],
+    [
+      variant,
+      iconAnimation,
+      size,
+      activeValue,
+      sound,
+      dir,
+      indicatorClassName,
+      indicatorStyle,
+    ],
   );
 
   return (
@@ -227,7 +241,8 @@ export function TabsList({
   trackClassName,
   children,
 }: TabsListProps) {
-  const { variant, activeValue, dir, indicatorClassName } = useTabsContext();
+  const { variant, activeValue, dir, indicatorClassName, indicatorStyle } =
+    useTabsContext();
   const prefersReducedMotion = useHydratedReducedMotion();
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -350,17 +365,17 @@ export function TabsList({
 
   const outerStyles =
     variant === 'segmented'
-      ? 'rounded-xl bg-[#171715]/[0.055] p-1 ring-1 ring-[#171715]/[0.07]'
+      ? 'rounded-xl bg-neutral-100 p-1 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:ring-neutral-800'
       : variant === 'underline'
-        ? 'border-b border-[#171715]/12'
+        ? 'border-b border-neutral-200 dark:border-neutral-800'
         : '';
 
   const indicatorVariantStyles =
     variant === 'segmented'
-      ? 'top-0 bottom-0 rounded-[9px] bg-white shadow-[0_1px_3px_rgba(23,23,21,0.1),0_0_0_1px_rgba(23,23,21,0.05)]'
+      ? 'top-0 bottom-0 rounded-[9px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08),0_0_0_1px_rgba(0,0,0,0.04)] dark:bg-neutral-800 dark:shadow-[0_1px_3px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.08)]'
       : variant === 'pill'
-        ? 'top-0 bottom-0 rounded-full bg-[#243df5] shadow-[0_3px_12px_rgba(36,61,245,0.28)]'
-        : 'bottom-0 h-[2px] rounded-full bg-[#243df5]';
+        ? 'top-0 bottom-0 rounded-full bg-neutral-950 shadow-[0_1px_3px_rgba(0,0,0,0.2)] dark:bg-white dark:shadow-[0_1px_3px_rgba(0,0,0,0.4)]'
+        : 'bottom-0 h-[2px] rounded-full bg-neutral-950 dark:bg-white';
 
   return (
     <div className={cx('relative max-w-full', outerStyles, className)}>
@@ -388,6 +403,7 @@ export function TabsList({
           {metrics.ready ? (
             <motion.span
               aria-hidden="true"
+              style={indicatorStyle}
               className={cx(
                 'pointer-events-none absolute left-0 z-0',
                 indicatorVariantStyles,
@@ -453,20 +469,20 @@ export function TabsTrigger({
   const stateColor =
     variant === 'pill'
       ? isSelected
-        ? 'text-white'
-        : 'text-[#171715]/72 hover:text-[#171715]'
+        ? 'text-white dark:text-black'
+        : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
       : isSelected
-        ? 'text-[#171715]'
-        : 'text-[#171715]/72 hover:text-[#171715]';
+        ? 'text-neutral-950 dark:text-white'
+        : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white';
 
   const iconColor =
     variant === 'pill'
       ? isSelected
-        ? 'text-white'
-        : 'text-[#171715]/68'
+        ? 'text-white dark:text-black'
+        : 'text-neutral-500 dark:text-neutral-400'
       : isSelected
-        ? 'text-[#243df5]'
-        : 'text-[#171715]/68';
+        ? 'text-neutral-950 dark:text-white'
+        : 'text-neutral-500 dark:text-neutral-400';
 
   const shouldPopIcon =
     !prefersReducedMotion &&
@@ -482,13 +498,14 @@ export function TabsTrigger({
       onPointerLeave={() => setHovered(false)}
       className={cx(
         'relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center font-medium whitespace-nowrap transition-colors duration-150 select-none',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5]',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white',
         variant === 'pill' && 'rounded-full',
         variant === 'segmented' && 'rounded-[9px]',
         variant === 'underline' && 'rounded-t-md pb-2.5',
         SIZE_CLASSES[size],
         stateColor,
-        disabled && 'cursor-not-allowed opacity-38 hover:text-[#171715]/72',
+        disabled &&
+          'cursor-not-allowed opacity-40 hover:text-neutral-600 dark:hover:text-neutral-400',
         className,
       )}
     >
@@ -524,8 +541,8 @@ export function TabsTrigger({
           className={cx(
             'inline-flex items-center rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums transition-colors',
             variant === 'pill' && isSelected
-              ? 'bg-white/20 text-white'
-              : 'bg-[#171715]/[0.07] text-[#171715]/75',
+              ? 'bg-white/20 text-white dark:bg-black/15 dark:text-black'
+              : 'bg-neutral-200/80 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
           )}
         >
           {badge}
@@ -558,7 +575,7 @@ export function TabsContent({
       value={value}
       forceMount={forceMount}
       className={cx(
-        'mt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] data-[state=inactive]:hidden',
+        'mt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white data-[state=inactive]:hidden',
         className,
       )}
     >

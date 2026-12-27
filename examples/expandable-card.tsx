@@ -6,6 +6,7 @@ import {
   ExpandableCard,
   type ExpandableCardSpring,
 } from '@/components/kleos/expandable-card';
+import { ColorField } from '@/components/site/color-field';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_IMAGE_BASE = 'https://kleosui.vercel.app/images';
@@ -42,6 +43,7 @@ interface UsageConfig {
   enableDetails: boolean;
   closeOnEscape: boolean;
   closeOnOutsideClick: boolean;
+  statusColor: string | null;
 }
 
 const DEFAULTS: UsageConfig = {
@@ -53,12 +55,16 @@ const DEFAULTS: UsageConfig = {
   enableDetails: true,
   closeOnEscape: true,
   closeOnOutsideClick: true,
+  statusColor: null,
 };
 
 function buildUsageCode(cfg: UsageConfig): string {
   const springConfig = SPRING_PRESETS[cfg.springKey].config;
   const extraProps: string[] = [];
 
+  if (cfg.statusColor) {
+    extraProps.push(`      statusColor=${JSON.stringify(cfg.statusColor)}`);
+  }
   if (cfg.mediaAspect !== DEFAULTS.mediaAspect) {
     extraProps.push(`      mediaAspect="${cfg.mediaAspect}"`);
   }
@@ -96,15 +102,15 @@ function buildUsageCode(cfg: UsageConfig): string {
           </p>
           <div className="grid grid-cols-3 gap-2 rounded-xl border border-black/8 bg-black/[0.03] p-3 text-center dark:border-white/10 dark:bg-white/[0.04]">
             <div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Elevation</div>
+              <div className="text-[11px] text-neutral-600 dark:text-neutral-400">Elevation</div>
               <div className="font-mono text-xs font-medium text-neutral-900 dark:text-neutral-100">1,496 m</div>
             </div>
             <div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Loop</div>
+              <div className="text-[11px] text-neutral-600 dark:text-neutral-400">Loop</div>
               <div className="font-mono text-xs font-medium text-neutral-900 dark:text-neutral-100">3.8 km</div>
             </div>
             <div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">First Light</div>
+              <div className="text-[11px] text-neutral-600 dark:text-neutral-400">First Light</div>
               <div className="font-mono text-xs font-medium text-neutral-900 dark:text-neutral-100">05:42 CET</div>
             </div>
           </div>
@@ -141,7 +147,7 @@ export function AlpineJournalCard() {
         alt: 'Calm emerald alpine lake mirroring pale limestone peaks at dawn',
         objectPosition: '50% 45%',
       }}
-      title={<span className="font-serif tracking-normal">Stillness at Lago di Braies</span>}
+      title="Stillness at Lago di Braies"
       description="First light across the glacial basin, quiet timber boathouses, and the eastern larch loop."
       status={saved ? 'Saved to journal' : '6 min read'}
       avatar={
@@ -165,8 +171,8 @@ export function AlpineJournalCard() {
           onClick={() => setSaved((prev) => !prev)}
           className={\`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors \${
             saved
-              ? 'border-amber-300/60 bg-amber-400/90 text-neutral-950'
-              : 'border-white/25 bg-black/45 text-white hover:bg-black/65'
+              ? 'border-white bg-white text-neutral-950'
+              : 'border-white/25 bg-black/50 text-white hover:bg-black/70'
           }\`}
         >
           <Bookmark className={\`h-3.5 w-3.5 \${saved ? 'fill-current' : ''}\`} />
@@ -180,76 +186,76 @@ export function AlpineJournalCard() {
 function JournalDetails({ imageBase }: { imageBase: string }) {
   return (
     <div className="space-y-4">
-      <p className="text-[14px] leading-[1.7] text-[#454440] dark:text-[#c7c6be]">
+      <p className="text-[14px] leading-[1.7] text-neutral-700 dark:text-neutral-300">
         Before the first shuttle turns up from Val Pusteria, glacial meltwater
         holds the pale dolomite face of Croda del Becco like brushed glass. A
         narrow larch footpath traces the eastern coves past weathered boathouse
         timbers and cedar mist rising off the reeds.
       </p>
 
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#171715]/8 bg-[#f2f0e8]/80 p-3 dark:border-white/10 dark:bg-white/[0.04]">
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-black/10 bg-neutral-100 p-3 dark:border-white/10 dark:bg-white/[0.04]">
         <div className="flex flex-col items-center gap-0.5 text-center">
           <Mountain
-            className="h-3.5 w-3.5 text-[#5c5b56] dark:text-[#9f9e96]"
+            className="h-3.5 w-3.5 text-neutral-600 dark:text-neutral-400"
             aria-hidden="true"
           />
-          <span className="text-[10.5px] text-[#5c5b56] dark:text-[#9f9e96]">
+          <span className="text-[10.5px] text-neutral-600 dark:text-neutral-400">
             Elevation
           </span>
-          <span className="font-mono text-[12px] font-medium tabular-nums text-[#171715] dark:text-[#f5f4ef]">
+          <span className="font-mono text-[12px] font-medium tabular-nums text-neutral-950 dark:text-white">
             1,496 m
           </span>
         </div>
         <div className="flex flex-col items-center gap-0.5 text-center">
           <Compass
-            className="h-3.5 w-3.5 text-[#5c5b56] dark:text-[#9f9e96]"
+            className="h-3.5 w-3.5 text-neutral-600 dark:text-neutral-400"
             aria-hidden="true"
           />
-          <span className="text-[10.5px] text-[#5c5b56] dark:text-[#9f9e96]">
+          <span className="text-[10.5px] text-neutral-600 dark:text-neutral-400">
             Shore Loop
           </span>
-          <span className="font-mono text-[12px] font-medium tabular-nums text-[#171715] dark:text-[#f5f4ef]">
+          <span className="font-mono text-[12px] font-medium tabular-nums text-neutral-950 dark:text-white">
             3.8 km
           </span>
         </div>
         <div className="flex flex-col items-center gap-0.5 text-center">
           <Sunrise
-            className="h-3.5 w-3.5 text-[#5c5b56] dark:text-[#9f9e96]"
+            className="h-3.5 w-3.5 text-neutral-600 dark:text-neutral-400"
             aria-hidden="true"
           />
-          <span className="text-[10.5px] text-[#5c5b56] dark:text-[#9f9e96]">
+          <span className="text-[10.5px] text-neutral-600 dark:text-neutral-400">
             First Light
           </span>
-          <span className="font-mono text-[12px] font-medium tabular-nums text-[#171715] dark:text-[#f5f4ef]">
+          <span className="font-mono text-[12px] font-medium tabular-nums text-neutral-950 dark:text-white">
             05:42 CET
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <figure className="overflow-hidden rounded-xl border border-[#171715]/8 bg-[#ebe9e2] dark:border-white/10 dark:bg-[#232320]">
+        <figure className="overflow-hidden rounded-xl border border-black/10 bg-neutral-100 dark:border-white/10 dark:bg-neutral-900">
           <img
             src={`${imageBase}/peak.jpg`}
             alt="Limestone peaks catching first alpine light above mist"
             className="aspect-[4/3] w-full object-cover"
           />
-          <figcaption className="px-2.5 py-1.5 font-mono text-[10.5px] text-[#5c5b56] dark:text-[#a8a7a0]">
+          <figcaption className="px-2.5 py-1.5 font-mono text-[10.5px] text-neutral-600 dark:text-neutral-400">
             01 · Croda del Becco
           </figcaption>
         </figure>
-        <figure className="overflow-hidden rounded-xl border border-[#171715]/8 bg-[#ebe9e2] dark:border-white/10 dark:bg-[#232320]">
+        <figure className="overflow-hidden rounded-xl border border-black/10 bg-neutral-100 dark:border-white/10 dark:bg-neutral-900">
           <img
             src={`${imageBase}/forest.jpg`}
             alt="Evergreen larch canopy bordering the eastern lake trail"
             className="aspect-[4/3] w-full object-cover"
           />
-          <figcaption className="px-2.5 py-1.5 font-mono text-[10.5px] text-[#5c5b56] dark:text-[#a8a7a0]">
+          <figcaption className="px-2.5 py-1.5 font-mono text-[10.5px] text-neutral-600 dark:text-neutral-400">
             02 · Larch Trail
           </figcaption>
         </figure>
       </div>
 
-      <p className="font-mono text-[11px] tracking-[0.02em] text-[#6d6c66] dark:text-[#9a9990]">
+      <p className="font-mono text-[11px] tracking-[0.02em] text-neutral-600 dark:text-neutral-400">
         46.6943° N, 12.0854° E · Field Dispatch No. 14 · Shot on 35mm
       </p>
     </div>
@@ -277,28 +283,36 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [closeOnOutsideClick, setCloseOnOutsideClick] = useState<boolean>(
     DEFAULTS.closeOnOutsideClick,
   );
+  const [statusColor, setStatusColor] = useState<string | null>(
+    DEFAULTS.statusColor,
+  );
 
   const code = useMemo(
     () =>
-      buildUsageCode({
-        mediaAspect,
-        expandedMediaAspect,
-        radius,
-        backdropBlur,
-        springKey,
-        enableDetails,
-        closeOnEscape,
-        closeOnOutsideClick,
-      }),
+      compact
+        ? ''
+        : buildUsageCode({
+            mediaAspect,
+            expandedMediaAspect,
+            radius,
+            backdropBlur,
+            springKey,
+            enableDetails,
+            closeOnEscape,
+            closeOnOutsideClick,
+            statusColor,
+          }),
     [
-      mediaAspect,
-      expandedMediaAspect,
-      radius,
       backdropBlur,
-      springKey,
-      enableDetails,
       closeOnEscape,
       closeOnOutsideClick,
+      compact,
+      enableDetails,
+      expandedMediaAspect,
+      mediaAspect,
+      radius,
+      springKey,
+      statusColor,
     ],
   );
 
@@ -310,10 +324,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       aria-pressed={saved}
       aria-label={saved ? 'Remove bookmark' : 'Bookmark journal entry'}
       onClick={() => setSaved((prev) => !prev)}
-      className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-[background-color,border-color,color,transform] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] dark:focus-visible:outline-[#6b82ff] ${
+      className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-[background-color,border-color,color,transform] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
         saved
-          ? 'border-amber-300/70 bg-amber-300/95 text-[#171715] shadow-xs'
-          : 'border-white/25 bg-black/45 text-white hover:bg-black/68'
+          ? 'border-white bg-white text-neutral-950 shadow-xs'
+          : 'border-white/25 bg-black/50 text-white hover:bg-black/70'
       }`}
     >
       <Bookmark
@@ -336,7 +350,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           expandedMediaAspect="16/9"
           radius={16}
           title={
-            <span className="font-serif text-[18px] leading-tight font-normal tracking-normal">
+            <span className="text-[16px] leading-snug font-medium tracking-[-0.02em]">
               Stillness at Lago di Braies
             </span>
           }
@@ -365,7 +379,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
-      <div className="flex w-full min-w-0 flex-col items-center justify-center gap-3.5 rounded-2xl border border-[#171715]/8 bg-[#f4f1ea]/80 px-3 py-7 sm:px-6 sm:py-10 dark:border-white/10 dark:bg-[#141412]">
+      <div className="flex w-full min-w-0 flex-col items-center justify-center gap-3.5 rounded-2xl border border-black/10 bg-neutral-100/80 px-3 py-7 sm:px-6 sm:py-10 dark:border-white/10 dark:bg-neutral-950">
         <div className="w-full max-w-[336px] min-w-0">
           <ExpandableCard
             open={enableDetails ? open : undefined}
@@ -382,13 +396,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             spring={activeSpring.config}
             closeOnEscape={closeOnEscape}
             closeOnOutsideClick={closeOnOutsideClick}
-            title={
-              <span className="font-serif text-[23px] leading-[1.15] font-normal tracking-normal">
-                Stillness at Lago di Braies
-              </span>
-            }
+            title="Stillness at Lago di Braies"
             description="First light across the glacial basin, quiet timber boathouses, and the eastern larch loop."
             status={saved ? 'Saved to journal' : '6 min read'}
+            statusColor={statusColor ?? undefined}
             avatar={
               <img
                 src="/images/ines.jpg"
@@ -409,7 +420,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[11px] text-[#5c5b56] dark:text-[#9c9b93]">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[11px] text-neutral-600 dark:text-neutral-400">
           <span>
             Modal: {enableDetails ? (open ? 'expanded' : 'collapsed') : 'disabled'}
           </span>
@@ -419,9 +430,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Responsive customization controls (works cleanly down to 220px width) */}
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#171715]/10 bg-white/80 p-3.5 sm:grid-cols-2 sm:p-4 dark:border-white/10 dark:bg-[#191917]/90">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:grid-cols-2 sm:p-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
             Card Aspect
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -431,10 +442,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={mediaAspect === ratio}
                 onClick={() => setMediaAspect(ratio)}
-                className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] dark:focus-visible:outline-[#6b82ff] ${
+                className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                   mediaAspect === ratio
-                    ? 'border-[#243df5] bg-[#243df5] text-white dark:border-[#5b72ff] dark:bg-[#5b72ff]'
-                    : 'border-[#171715]/10 bg-white text-[#171715]/80 hover:border-[#171715]/25 dark:border-white/12 dark:bg-[#22221f] dark:text-[#e6e5df]'
+                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                    : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                 }`}
               >
                 {ratio}
@@ -444,7 +455,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
             Expanded Hero
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -454,10 +465,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={expandedMediaAspect === ratio}
                 onClick={() => setExpandedMediaAspect(ratio)}
-                className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] dark:focus-visible:outline-[#6b82ff] ${
+                className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                   expandedMediaAspect === ratio
-                    ? 'border-[#243df5] bg-[#243df5] text-white dark:border-[#5b72ff] dark:bg-[#5b72ff]'
-                    : 'border-[#171715]/10 bg-white text-[#171715]/80 hover:border-[#171715]/25 dark:border-white/12 dark:bg-[#22221f] dark:text-[#e6e5df]'
+                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                    : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                 }`}
               >
                 {ratio}
@@ -467,7 +478,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
             Spring Feel
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -477,10 +488,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={springKey === key}
                 onClick={() => setSpringKey(key)}
-                className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] dark:focus-visible:outline-[#6b82ff] ${
+                className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                   springKey === key
-                    ? 'border-[#243df5] bg-[#243df5] text-white dark:border-[#5b72ff] dark:bg-[#5b72ff]'
-                    : 'border-[#171715]/10 bg-white text-[#171715]/80 hover:border-[#171715]/25 dark:border-white/12 dark:bg-[#22221f] dark:text-[#e6e5df]'
+                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                    : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                 }`}
               >
                 {SPRING_PRESETS[key].label}
@@ -493,11 +504,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="ec-radius"
-              className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase"
             >
               Corner Radius
             </label>
-            <span className="font-mono text-[11px] tabular-nums text-[#171715] dark:text-[#f5f4ef]">
+            <span className="font-mono text-[11px] tabular-nums text-[var(--ink)]">
               {radius}px
             </span>
           </div>
@@ -509,7 +520,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={2}
             value={radius}
             onChange={(e) => setRadius(Number(e.target.value))}
-            className="w-full accent-[#243df5] dark:accent-[#6b82ff]"
+            className="w-full cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
           />
         </div>
 
@@ -517,11 +528,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="ec-blur"
-              className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase"
             >
               Backdrop Blur
             </label>
-            <span className="font-mono text-[11px] tabular-nums text-[#171715] dark:text-[#f5f4ef]">
+            <span className="font-mono text-[11px] tabular-nums text-[var(--ink)]">
               {backdropBlur}px
             </span>
           </div>
@@ -533,15 +544,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={2}
             value={backdropBlur}
             onChange={(e) => setBackdropBlur(Number(e.target.value))}
-            className="w-full accent-[#243df5] dark:accent-[#6b82ff]"
+            className="w-full cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
           />
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
             Behavior
           </span>
-          <div className="flex flex-wrap gap-x-3.5 gap-y-2 pt-0.5 text-xs text-[#171715]/85 dark:text-[#e6e5df]">
+          <div className="flex flex-wrap gap-x-3.5 gap-y-2 pt-0.5 text-xs text-[var(--ink)]">
             <label className="inline-flex cursor-pointer items-center gap-1.5">
               <input
                 type="checkbox"
@@ -551,7 +562,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                   setEnableDetails(next);
                   if (!next) setOpen(false);
                 }}
-                className="h-3.5 w-3.5 accent-[#243df5] dark:accent-[#6b82ff]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Details modal
             </label>
@@ -560,7 +571,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={closeOnEscape}
                 onChange={(e) => setCloseOnEscape(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#243df5] dark:accent-[#6b82ff]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Escape
             </label>
@@ -569,11 +580,19 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={closeOnOutsideClick}
                 onChange={(e) => setCloseOnOutsideClick(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#243df5] dark:accent-[#6b82ff]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Backdrop
             </label>
           </div>
+        </div>
+
+        <div className="sm:col-span-2">
+          <ColorField
+            label="Status badge"
+            value={statusColor ?? '#171717'}
+            onChange={setStatusColor}
+          />
         </div>
       </div>
     </div>
@@ -617,6 +636,12 @@ export const meta = {
       type: 'string',
       description:
         'Rolling status label that animates vertically and announces changes politely to screen readers.',
+    },
+    {
+      name: 'statusColor',
+      type: 'string',
+      description:
+        'Optional custom hex color for the status badge with automatic high-contrast foreground text.',
     },
     {
       name: 'action',

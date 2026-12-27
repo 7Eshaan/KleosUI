@@ -31,6 +31,8 @@ export interface ImageAccordionProps {
   height?: number | string;
   /** Controls when item captions are visible. */
   captionVisibility?: 'active' | 'always' | 'never';
+  /** Optional custom border color applied to the expanded active panel. */
+  activeBorderColor?: string;
   className?: string;
   style?: React.CSSProperties;
   ariaLabel?: string;
@@ -67,6 +69,7 @@ export function ImageAccordion({
   radius = 16,
   height = 280,
   captionVisibility = 'active',
+  activeBorderColor,
   className = '',
   style,
   ariaLabel = 'Interactive image accordion',
@@ -246,7 +249,7 @@ export function ImageAccordion({
               setFocusedIndex(index);
             }}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className="group relative min-w-0 cursor-pointer overflow-hidden border-0 bg-neutral-900 p-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF9F6]"
+            className="group relative min-w-0 cursor-pointer overflow-hidden border-0 bg-neutral-900 p-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-black"
             style={{
               flexBasis: 0,
               flexShrink: 1,
@@ -274,10 +277,13 @@ export function ImageAccordion({
 
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
+              className="pointer-events-none absolute inset-0 transition-shadow duration-200"
               style={{
                 borderRadius: `${safeRadius}px`,
-                boxShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.14)',
+                boxShadow:
+                  isExpanded && activeBorderColor
+                    ? `inset 0 0 0 2.5px ${activeBorderColor}`
+                    : 'inset 0 0 0 1px rgba(255, 255, 255, 0.14)',
               }}
             />
 

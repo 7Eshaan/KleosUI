@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Huddle, type HuddleParticipant } from '@/components/kleos/huddle';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_ORIGIN = 'https://kleosui.vercel.app';
@@ -27,6 +29,7 @@ interface HuddleConfig {
   muted: boolean;
   autoSimulate: boolean;
   manualSpeakers: string[];
+  accentColor: string | null;
 }
 
 const DEFAULTS: HuddleConfig = {
@@ -36,6 +39,7 @@ const DEFAULTS: HuddleConfig = {
   muted: false,
   autoSimulate: true,
   manualSpeakers: ['ines'],
+  accentColor: null,
 };
 
 function buildUsageCode(config: HuddleConfig): string {
@@ -46,6 +50,9 @@ function buildUsageCode(config: HuddleConfig): string {
 
   const resolvedLocalName = config.localName.trim() || 'You';
   const localObj = `{ id: 'you', name: ${JSON.stringify(resolvedLocalName)}, isLocal: true }`;
+  const accentLine = config.accentColor
+    ? `\n      accentColor={${JSON.stringify(config.accentColor)}}`
+    : '';
 
   if (config.autoSimulate) {
     return `'use client';
@@ -93,7 +100,7 @@ export function VoiceRoom() {
         setStep(0);
       }}
       muted={muted}
-      onMuteChange={setMuted}
+      onMuteChange={setMuted}${accentLine}
     />
   );
 }`;
@@ -125,13 +132,14 @@ export function VoiceRoom() {
         setMuted(false);
       }}
       muted={muted}
-      onMuteChange={setMuted}
+      onMuteChange={setMuted}${accentLine}
     />
   );
 }`;
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted } = useTheme();
   const [joined, setJoined] = useState(DEFAULTS.joined);
   const [muted, setMuted] = useState(DEFAULTS.muted);
   const [title, setTitle] = useState(DEFAULTS.title);
@@ -141,6 +149,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [manualSpeakers, setManualSpeakers] = useState<string[]>(
     DEFAULTS.manualSpeakers,
   );
+  const [accentColor, setAccentColor] = useState<string | null>(
+    DEFAULTS.accentColor,
+  );
+
+  const defaultAccentHex = mounted && theme === 'dark' ? '#ffffff' : '#0a0a0a';
 
   const code = useMemo(
     () =>
@@ -153,8 +166,18 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             muted,
             autoSimulate,
             manualSpeakers,
+            accentColor,
           }),
-    [autoSimulate, compact, joined, localName, manualSpeakers, muted, title],
+    [
+      accentColor,
+      autoSimulate,
+      compact,
+      joined,
+      localName,
+      manualSpeakers,
+      muted,
+      title,
+    ],
   );
 
   usePlaygroundCode(compact ? null : code);
@@ -220,7 +243,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
-      <div className="flex min-h-[200px] w-full min-w-0 items-center justify-center rounded-2xl border border-black/[0.06] bg-[#F5F4F0] px-2.5 py-6 dark:border-white/[0.08] dark:bg-[#1e1d1b] sm:min-h-[210px] sm:px-6 sm:py-8">
+      <div className="flex min-h-[200px] w-full min-w-0 items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50 px-2.5 py-6 dark:border-neutral-800 dark:bg-neutral-900/60 sm:min-h-[210px] sm:px-6 sm:py-8">
         <Huddle
           title={title}
           participants={REMOTE_PARTICIPANTS}
@@ -231,48 +254,59 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           onLeave={handleLeave}
           muted={muted}
           onMuteChange={setMuted}
+          accentColor={accentColor ?? undefined}
         />
       </div>
 
-      <div className="rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:p-4">
+      <div className="rounded-xl border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--panel,#fafafa)] p-3.5 sm:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+          <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted,#666666)] uppercase">
             Simulation Controls
           </span>
-          <span className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted)]">
+          <span className="rounded-full border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--surface,#ffffff)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted,#666666)]">
             {joined ? (muted ? 'Joined · Muted' : 'Joined · Live') : 'Idle'}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs text-[var(--ink-muted)]">Room title</span>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-3">
+          <label className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-xs font-medium text-[var(--ink-muted,#666666)]">
+              Room title
+            </span>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--cobalt)] focus:ring-2 focus:ring-[var(--cobalt)]/25"
+              className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline,rgba(0,0,0,0.12))] bg-[var(--surface,#ffffff)] px-2.5 text-xs text-[var(--ink,#000000)] outline-none transition-colors focus:border-[var(--ink,#000000)] focus:ring-2 focus:ring-[var(--ink,#000000)]/15"
             />
           </label>
 
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs text-[var(--ink-muted)]">Your name</span>
+          <label className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-xs font-medium text-[var(--ink-muted,#666666)]">
+              Your name
+            </span>
             <input
               type="text"
               value={localName}
               onChange={(e) => setLocalName(e.target.value)}
-              className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--cobalt)] focus:ring-2 focus:ring-[var(--cobalt)]/25"
+              className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline,rgba(0,0,0,0.12))] bg-[var(--surface,#ffffff)] px-2.5 text-xs text-[var(--ink,#000000)] outline-none transition-colors focus:border-[var(--ink,#000000)] focus:ring-2 focus:ring-[var(--ink,#000000)]/15"
             />
           </label>
+
+          <ColorField
+            label="Accent color"
+            value={accentColor ?? defaultAccentHex}
+            onChange={setAccentColor}
+          />
 
           <div
             role="group"
             aria-labelledby="huddle-speakers-label"
-            className="flex min-w-0 flex-col gap-1.5 sm:col-span-2"
+            className="flex min-w-0 flex-col gap-1.5 sm:col-span-3"
           >
             <span
               id="huddle-speakers-label"
-              className="text-xs text-[var(--ink-muted)]"
+              className="text-xs text-[var(--ink-muted,#666666)]"
             >
               Active speakers{!joined ? ' (join room to test)' : ''}
             </span>
@@ -288,10 +322,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     disabled={!joined}
                     aria-pressed={active}
                     onClick={() => toggleManualSpeaker(person.id)}
-                    className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] disabled:cursor-not-allowed disabled:opacity-45 ${
+                    className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#000000)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel,#fafafa)] disabled:cursor-not-allowed disabled:opacity-45 ${
                       active
-                        ? 'border-transparent bg-[var(--primary)] text-white'
-                        : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                        ? 'border-transparent bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                        : 'border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] hover:border-[var(--ink,#000000)]/30 hover:text-[var(--ink,#000000)]'
                     }`}
                   >
                     {person.name}
@@ -301,13 +335,13 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink)]">
+          <div className="flex flex-wrap items-center gap-5 sm:col-span-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink,#000000)]">
               <input
                 type="checkbox"
                 checked={autoSimulate}
                 onChange={(e) => setAutoSimulate(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+                className="h-3.5 w-3.5 cursor-pointer accent-[var(--ink,#000000)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#000000)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel,#fafafa)]"
               />
               Auto-cycle speakers while joined
             </label>
@@ -391,6 +425,12 @@ export const meta = {
       name: 'onMuteChange',
       type: '(muted: boolean) => void',
       description: 'Fired when local mute is toggled or reset on leave.',
+    },
+    {
+      name: 'accentColor',
+      type: 'string',
+      description:
+        'Optional accent color for active speaking indicators and Join button. Defaults to adaptive monochrome.',
     },
   ],
 };

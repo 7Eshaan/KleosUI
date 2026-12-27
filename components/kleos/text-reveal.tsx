@@ -48,6 +48,8 @@ export interface TextRevealProps {
   onComplete?: () => void;
   /** Additional CSS classes on the root element. */
   className?: string;
+  /** Inline styles applied to the root element. */
+  style?: React.CSSProperties;
 }
 
 interface IndexedToken {
@@ -132,6 +134,7 @@ export function TextReveal({
   replayKey = 0,
   onComplete,
   className,
+  style,
 }: TextRevealProps) {
   const reducedMotion = useHydratedReducedMotion();
   const rootRef = useRef<HTMLElement | null>(null);
@@ -214,7 +217,7 @@ export function TextReveal({
   };
 
   return (
-    <Tag ref={setNodeRef as React.Ref<never>} className={className}>
+    <Tag ref={setNodeRef as React.Ref<never>} className={className} style={style}>
       <span className="sr-only">{children}</span>
 
       <span

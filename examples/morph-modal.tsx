@@ -21,7 +21,22 @@ import {
   MorphModalClose,
   type MorphModalSpring,
 } from '@/components/kleos/morph-modal';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
+
+function getContrastTextColor(hex: string): '#000000' | '#ffffff' {
+  const clean = hex.trim().replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#ffffff';
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const luminance =
+    0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance > 0.179 ? '#000000' : '#ffffff';
+}
 
 const SPRING_PRESETS: Record<
   string,
@@ -40,9 +55,6 @@ const SPRING_PRESETS: Record<
     config: { stiffness: 220, damping: 25, mass: 1.0 },
   },
 };
-
-const MODAL_CONTENT_DARK_CLASS =
-  'dark:border-white/12 dark:bg-[#1a1b20] dark:text-[var(--ink,#f2f1ec)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.55)] [&_button[aria-label="Close_dialog"]]:dark:text-[#a6a59f] [&_button[aria-label="Close_dialog"]]:dark:hover:bg-white/10 [&_button[aria-label="Close_dialog"]]:dark:hover:text-white';
 
 export const meta = {
   description:
@@ -152,6 +164,7 @@ function SharePanelContent({
   onCopy,
   onRevoke,
   showNested,
+  accentColor,
 }: {
   access: 'private' | 'public';
   onAccessChange: (next: 'private' | 'public') => void;
@@ -161,26 +174,35 @@ function SharePanelContent({
   onCopy: () => void;
   onRevoke: () => void;
   showNested: boolean;
+  accentColor?: string | null;
 }) {
+  const accentStyle = accentColor
+    ? {
+        backgroundColor: accentColor,
+        color: getContrastTextColor(accentColor),
+      }
+    : undefined;
+
   return (
     <>
       <MorphModalHeader>
-        <MorphModalTitle className="dark:text-[var(--ink,#f2f1ec)]">
-          Share Design Spec
-        </MorphModalTitle>
-        <MorphModalDescription className="dark:text-[var(--ink-muted,#a6a59f)]">
+        <MorphModalTitle>Share Design Spec</MorphModalTitle>
+        <MorphModalDescription>
           Control who can inspect tokens and copy the live document URL.
         </MorphModalDescription>
       </MorphModalHeader>
 
       <MorphModalBody className="flex flex-col gap-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--surface,#ffffff)] p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 dark:border-neutral-800 dark:bg-neutral-900">
           <div className="flex min-w-0 items-center gap-3">
             <span
+              style={access === 'public' ? accentStyle : undefined}
               className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                 access === 'public'
-                  ? 'bg-[var(--cobalt,#243df5)]/12 text-[var(--cobalt,#243df5)]'
-                  : 'bg-black/[0.06] text-[var(--ink-muted,#5c5b56)] dark:bg-white/[0.08]'
+                  ? accentStyle
+                    ? ''
+                    : 'bg-neutral-950 text-white dark:bg-white dark:text-black'
+                  : 'bg-neutral-200/80 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
               }`}
             >
               {access === 'public' ? (
@@ -190,10 +212,10 @@ function SharePanelContent({
               )}
             </span>
             <div className="flex min-w-0 flex-col">
-              <span className="text-sm font-medium text-[var(--ink,#171715)]">
+              <span className="text-sm font-medium text-neutral-950 dark:text-neutral-50">
                 {access === 'public' ? 'Anyone with link' : 'Restricted access'}
               </span>
-              <span className="text-xs text-[var(--ink-muted,#5c5b56)]">
+              <span className="text-xs text-neutral-600 dark:text-neutral-400">
                 {access === 'public'
                   ? `External visitors can ${role === 'editor' ? 'edit' : 'view'}`
                   : 'Only invited team members'}
@@ -206,27 +228,27 @@ function SharePanelContent({
             onClick={() =>
               onAccessChange(access === 'public' ? 'private' : 'public')
             }
-            className="shrink-0 rounded-lg border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--panel,#faf9f5)] px-2.5 py-1 text-xs font-medium text-[var(--ink,#171715)] transition-colors hover:border-[var(--cobalt,#243df5)]/50 hover:text-[var(--cobalt,#243df5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)]"
+            className="shrink-0 cursor-pointer rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-950 transition-colors hover:border-neutral-400 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:hover:border-neutral-500 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
           >
             {access === 'public' ? 'Make private' : 'Enable link'}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--surface,#ffffff)] px-3.5 py-2.5">
-          <span className="text-xs font-medium text-[var(--ink-muted,#5c5b56)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 dark:border-neutral-800 dark:bg-neutral-900">
+          <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
             Default permission
           </span>
-          <div className="inline-flex rounded-lg bg-black/[0.05] p-0.5 dark:bg-white/[0.08]">
+          <div className="inline-flex rounded-lg bg-neutral-200/80 p-0.5 dark:bg-neutral-800">
             {(['viewer', 'editor'] as const).map((level) => (
               <button
                 key={level}
                 type="button"
                 aria-pressed={role === level}
                 onClick={() => onRoleChange(level)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
                   role === level
-                    ? 'bg-[var(--surface,#ffffff)] text-[var(--ink,#171715)] shadow-xs dark:bg-[#2c2e38]'
-                    : 'text-[var(--ink-muted,#5c5b56)] hover:text-[var(--ink,#171715)]'
+                    ? 'bg-white text-neutral-950 shadow-xs dark:bg-neutral-950 dark:text-white'
+                    : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
                 }`}
               >
                 {level}
@@ -236,17 +258,18 @@ function SharePanelContent({
         </div>
       </MorphModalBody>
 
-      <MorphModalFooter className="flex-wrap justify-between gap-2 dark:border-white/10 dark:bg-[#141519]/90">
+      <MorphModalFooter className="flex-wrap justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onCopy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-3 py-1.5 text-xs font-medium text-[var(--ink,#171715)] transition-colors hover:border-[var(--cobalt,#243df5)]/50 hover:text-[var(--cobalt,#243df5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-950 transition-colors hover:border-neutral-400 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:hover:border-neutral-500 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
           >
             {copied ? (
               <>
                 <Check
-                  className="h-3.5 w-3.5 text-[var(--cobalt,#243df5)]"
+                  style={accentColor ? { color: accentColor } : undefined}
+                  className={`h-3.5 w-3.5 ${accentColor ? '' : 'text-neutral-950 dark:text-white'}`}
                   aria-hidden="true"
                 />
                 Copied URL
@@ -261,29 +284,27 @@ function SharePanelContent({
 
           {showNested && access === 'public' ? (
             <MorphModal>
-              <MorphModalTrigger className="rounded-lg border-red-200 bg-white px-2.5 py-1.5 text-xs text-red-600 shadow-none hover:border-red-300 hover:bg-red-50 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400 dark:hover:border-red-400/50 dark:hover:bg-red-500/18">
+              <MorphModalTrigger className="rounded-lg border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-700 shadow-none hover:border-neutral-950 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-white dark:hover:bg-neutral-800 dark:hover:text-white">
                 Revoke…
               </MorphModalTrigger>
-              <MorphModalContent
-                className={`max-w-sm ${MODAL_CONTENT_DARK_CLASS}`}
-              >
+              <MorphModalContent className="max-w-sm">
                 <MorphModalHeader>
-                  <MorphModalTitle className="flex items-center gap-2 dark:text-[var(--ink,#f2f1ec)]">
+                  <MorphModalTitle className="flex items-center gap-2">
                     <ShieldAlert
-                      className="h-4 w-4 text-red-600 dark:text-red-400"
+                      className="h-4 w-4 text-neutral-950 dark:text-white"
                       aria-hidden="true"
                     />
                     Revoke public link?
                   </MorphModalTitle>
-                  <MorphModalDescription className="dark:text-[var(--ink-muted,#a6a59f)]">
+                  <MorphModalDescription>
                     Visitors using the shared URL will lose access immediately.
                   </MorphModalDescription>
                 </MorphModalHeader>
-                <MorphModalFooter className="dark:border-white/10 dark:bg-[#141519]/90">
+                <MorphModalFooter>
                   <MorphModalClose asChild>
                     <button
                       type="button"
-                      className="rounded-lg border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-3 py-1.5 text-xs font-medium text-[var(--ink,#171715)] hover:bg-black/5 dark:hover:bg-white/10"
+                      className="cursor-pointer rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-950 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
                     >
                       Cancel
                     </button>
@@ -292,7 +313,7 @@ function SharePanelContent({
                     <button
                       type="button"
                       onClick={onRevoke}
-                      className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700"
+                      className="cursor-pointer rounded-lg bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:bg-white dark:text-black dark:hover:bg-neutral-200 dark:focus-visible:outline-white"
                     >
                       Revoke access
                     </button>
@@ -306,7 +327,12 @@ function SharePanelContent({
         <MorphModalClose asChild>
           <button
             type="button"
-            className="rounded-lg bg-[var(--primary,#243df5)] px-3.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)]"
+            style={accentStyle}
+            className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-medium transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
+              accentStyle
+                ? 'hover:opacity-90'
+                : 'bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200'
+            }`}
           >
             Done
           </button>
@@ -317,6 +343,7 @@ function SharePanelContent({
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted } = useTheme();
   const [open, setOpen] = useState<boolean>(false);
   const [access, setAccess] = useState<'private' | 'public'>('public');
   const [role, setRole] = useState<'viewer' | 'editor'>('viewer');
@@ -329,6 +356,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [springKey, setSpringKey] = useState<string>('snappy');
   const [showCloseButton, setShowCloseButton] = useState<boolean>(true);
   const [panelRadius, setPanelRadius] = useState<number>(20);
+  const [accentColor, setAccentColor] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -339,6 +367,13 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   }, []);
 
   const activeSpring = SPRING_PRESETS[springKey] ?? SPRING_PRESETS.snappy;
+  const defaultAccentHex = mounted && theme === 'dark' ? '#ffffff' : '#0a0a0a';
+  const accentStyle = accentColor
+    ? {
+        backgroundColor: accentColor,
+        color: getContrastTextColor(accentColor),
+      }
+    : undefined;
 
   const generatedCode = useMemo(() => {
     if (compact) return null;
@@ -363,6 +398,27 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       contentProps.length > 0
         ? `      <MorphModalContent ${contentProps.join(' ')}>`
         : '      <MorphModalContent>';
+
+    const contrastInk = accentColor
+      ? getContrastTextColor(accentColor)
+      : undefined;
+    const badgeTag = accentColor
+      ? `        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: ${JSON.stringify(accentColor)}, color: ${JSON.stringify(contrastInk)} }}>`
+      : '        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-950 text-white dark:bg-white dark:text-black">';
+    const doneButtonLines = accentColor
+      ? [
+          '            <button',
+          '              type="button"',
+          `              style={{ backgroundColor: ${JSON.stringify(accentColor)}, color: ${JSON.stringify(contrastInk)} }}`,
+          '              className="rounded-lg px-3.5 py-1.5 text-xs font-medium"',
+          '            >',
+        ]
+      : [
+          '            <button',
+          '              type="button"',
+          '              className="rounded-lg bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white dark:bg-white dark:text-black"',
+          '            >',
+        ];
 
     return [
       "'use client';",
@@ -391,7 +447,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       ...modalProps,
       '    >',
       '      <MorphModalTrigger className="gap-3 rounded-2xl px-4 py-3 text-left">',
-      '        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#243df5] text-white">',
+      badgeTag,
       '          <Share2 className="h-4 w-4" />',
       '        </span>',
       '        <span className="flex flex-col">',
@@ -413,24 +469,21 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       '          <button',
       '            type="button"',
       "            onClick={() => setAccess(access === 'public' ? 'private' : 'public')}",
-      '            className="rounded-lg border px-3 py-2 text-left text-xs font-medium"',
+      '            className="rounded-lg border border-neutral-200 px-3 py-2 text-left text-xs font-medium dark:border-neutral-800"',
       '          >',
       "            Access: {access === 'public' ? 'Anyone with link' : 'Restricted'}",
       '          </button>',
       '          <button',
       '            type="button"',
       "            onClick={() => setRole(role === 'viewer' ? 'editor' : 'viewer')}",
-      '            className="rounded-lg border px-3 py-2 text-left text-xs font-medium"',
+      '            className="rounded-lg border border-neutral-200 px-3 py-2 text-left text-xs font-medium dark:border-neutral-800"',
       '          >',
       '            Permission: {role}',
       '          </button>',
       '        </MorphModalBody>',
       '        <MorphModalFooter>',
       '          <MorphModalClose asChild>',
-      '            <button',
-      '              type="button"',
-      '              className="rounded-lg bg-[#243df5] px-3.5 py-1.5 text-xs font-medium text-white"',
-      '            >',
+      ...doneButtonLines,
       '              Done',
       '            </button>',
       '          </MorphModalClose>',
@@ -450,6 +503,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     panelRadius,
     access,
     role,
+    accentColor,
   ]);
 
   usePlaygroundCode(compact ? null : generatedCode);
@@ -485,21 +539,21 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     return (
       <div className="flex h-full min-h-[200px] w-full items-center justify-center px-3">
         <MorphModal>
-          <MorphModalTrigger className="group max-w-full gap-2.5 rounded-2xl border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-3.5 py-2.5 text-left text-[var(--ink,#171715)] shadow-[0_2px_10px_rgba(23,23,21,0.06)] hover:border-[var(--cobalt,#243df5)]/50 dark:bg-[var(--surface,#202127)] dark:text-[var(--ink,#f2f1ec)] dark:shadow-none">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary,#243df5)] text-white shadow-[0_3px_10px_rgba(36,61,245,0.28)] transition-transform group-hover:scale-[1.04]">
+          <MorphModalTrigger className="group max-w-full gap-2.5 rounded-2xl border-neutral-200 bg-white px-3.5 py-2.5 text-left text-neutral-950 shadow-[0_2px_10px_rgba(0,0,0,0.06)] hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:shadow-none dark:hover:border-neutral-600">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-white transition-transform group-hover:scale-[1.04] dark:bg-white dark:text-black">
               <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold tracking-tight text-[var(--ink,#171715)]">
+              <span className="truncate text-sm font-semibold tracking-tight text-neutral-950 dark:text-neutral-50">
                 Share Design Spec
               </span>
-              <span className="truncate text-xs text-[var(--ink-muted,#5c5b56)]">
+              <span className="truncate text-xs text-neutral-500 dark:text-neutral-400">
                 {access === 'public' ? `Public · ${role}` : 'Private draft'}
               </span>
             </span>
           </MorphModalTrigger>
 
-          <MorphModalContent className={MODAL_CONTENT_DARK_CLASS}>
+          <MorphModalContent>
             <SharePanelContent
               access={access}
               onAccessChange={setAccess}
@@ -517,8 +571,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-5 font-sans text-[var(--ink,#171715)]">
-      <div className="flex min-h-[240px] w-full flex-col items-center justify-center gap-4 rounded-2xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[#faf9f5] px-4 py-10 dark:bg-[#16171b] sm:px-6 sm:py-12">
+    <div className="flex w-full min-w-0 flex-col gap-5 text-[var(--ink,#000000)]">
+      <div className="flex min-h-[240px] w-full flex-col items-center justify-center gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-10 dark:border-neutral-800 dark:bg-neutral-900/60 sm:px-6 sm:py-12">
         <MorphModal
           open={open}
           onOpenChange={setOpen}
@@ -527,15 +581,22 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           backdropBlur={backdropBlur}
           spring={activeSpring.config}
         >
-          <MorphModalTrigger className="group max-w-full gap-3 rounded-2xl border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-4 py-3 text-left text-[var(--ink,#171715)] shadow-[0_3px_14px_rgba(23,23,21,0.07)] hover:border-[var(--cobalt,#243df5)]/50 dark:bg-[var(--surface,#202127)] dark:text-[var(--ink,#f2f1ec)] dark:shadow-none sm:px-5 sm:py-3.5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary,#243df5)] text-white shadow-[0_4px_12px_rgba(36,61,245,0.3)] transition-transform group-hover:scale-[1.04] sm:h-10 sm:w-10">
+          <MorphModalTrigger className="group max-w-full gap-3 rounded-2xl border-neutral-200 bg-white px-4 py-3 text-left text-neutral-950 shadow-[0_3px_14px_rgba(0,0,0,0.07)] hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:shadow-none dark:hover:border-neutral-600 sm:px-5 sm:py-3.5">
+            <span
+              style={accentStyle}
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-[1.04] sm:h-10 sm:w-10 ${
+                accentStyle
+                  ? ''
+                  : 'bg-neutral-950 text-white dark:bg-white dark:text-black'
+              }`}
+            >
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold tracking-tight text-[var(--ink,#171715)]">
+              <span className="truncate text-sm font-semibold tracking-tight text-neutral-950 dark:text-neutral-50">
                 Share Design Spec
               </span>
-              <span className="truncate text-xs text-[var(--ink-muted,#5c5b56)]">
+              <span className="truncate text-xs text-neutral-500 dark:text-neutral-400">
                 {access === 'public'
                   ? `Anyone with link · ${role}`
                   : 'Restricted to workspace'}
@@ -546,7 +607,6 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <MorphModalContent
             showCloseButton={showCloseButton}
             panelRadius={panelRadius}
-            className={MODAL_CONTENT_DARK_CLASS}
           >
             <SharePanelContent
               access={access}
@@ -557,18 +617,19 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               onCopy={handleCopy}
               onRevoke={() => setAccess('private')}
               showNested
+              accentColor={accentColor}
             />
           </MorphModalContent>
         </MorphModal>
 
-        <span className="text-center font-mono text-[11px] text-[var(--ink-muted,#5c5b56)]">
+        <span className="text-center font-mono text-[11px] text-[var(--ink-muted,#666666)]">
           State: {open ? 'open' : 'closed'} · Nested modal available inside
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--panel,#f7f6f1)] p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--panel,#fafafa)] p-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
             Spring Feel
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -578,10 +639,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={springKey === key}
                 onClick={() => setSpringKey(key)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
                   springKey === key
-                    ? 'bg-[var(--primary,#243df5)] text-white'
-                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
+                    ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {preset.label}
@@ -594,11 +655,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="morph-blur"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase"
             >
               Backdrop Blur
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#666666)]">
               {backdropBlur}px
             </span>
           </div>
@@ -610,7 +671,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={2}
             value={backdropBlur}
             onChange={(e) => setBackdropBlur(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)]"
+            className="accent-[var(--ink,#000000)]"
           />
         </div>
 
@@ -618,11 +679,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="morph-radius"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase"
             >
               Panel Radius
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#666666)]">
               {panelRadius}px
             </span>
           </div>
@@ -634,21 +695,27 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={2}
             value={panelRadius}
             onChange={(e) => setPanelRadius(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)]"
+            className="accent-[var(--ink,#000000)]"
           />
         </div>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
+        <ColorField
+          label="Button color"
+          value={accentColor ?? defaultAccentHex}
+          onChange={setAccentColor}
+        />
+
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
             Dismissal &amp; Chrome
           </span>
-          <div className="flex flex-wrap gap-x-3 gap-y-1.5 pt-0.5 text-xs font-medium text-[var(--ink,#171715)]">
+          <div className="flex flex-wrap gap-x-3 gap-y-1.5 pt-0.5 text-xs font-medium text-[var(--ink,#000000)]">
             <label className="inline-flex cursor-pointer items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={closeOnEscape}
                 onChange={(e) => setCloseOnEscape(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--primary,#243df5)]"
+                className="h-3.5 w-3.5 rounded accent-[var(--ink,#000000)]"
               />
               Escape key
             </label>
@@ -657,7 +724,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={closeOnOutsideClick}
                 onChange={(e) => setCloseOnOutsideClick(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--primary,#243df5)]"
+                className="h-3.5 w-3.5 rounded accent-[var(--ink,#000000)]"
               />
               Outside click
             </label>
@@ -666,7 +733,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={showCloseButton}
                 onChange={(e) => setShowCloseButton(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--primary,#243df5)]"
+                className="h-3.5 w-3.5 rounded accent-[var(--ink,#000000)]"
               />
               Close button
             </label>

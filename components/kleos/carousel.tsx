@@ -48,6 +48,8 @@ export interface CarouselProps {
   showPagination?: boolean;
   /** Show play/pause toggle with live progress ring when autoplay is enabled. */
   showPlayPause?: boolean;
+  /** Optional custom color for the active worm pagination indicator and autoplay progress ring. */
+  indicatorColor?: string;
   /** Additional classes for the carousel root container. */
   className?: string;
   /** Additional classes applied to each slide shell. */
@@ -168,8 +170,8 @@ function CarouselSlideItem({
       className={cx(
         'relative shrink-0 origin-center overflow-hidden rounded-[18px] transition-shadow duration-300 will-change-transform',
         isActive
-          ? 'shadow-[0_20px_42px_-18px_rgba(23,23,21,0.34),0_6px_16px_-8px_rgba(23,23,21,0.16)] ring-1 ring-[#171715]/10 dark:shadow-[0_24px_50px_-16px_rgba(0,0,0,0.82)] dark:ring-white/14'
-          : 'cursor-pointer shadow-[0_10px_24px_-14px_rgba(23,23,21,0.22)] ring-1 ring-[#171715]/8 dark:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.65)] dark:ring-white/8',
+          ? 'shadow-[0_20px_42px_-18px_rgba(0,0,0,0.34),0_6px_16px_-8px_rgba(0,0,0,0.16)] ring-1 ring-black/10 dark:shadow-[0_24px_50px_-16px_rgba(0,0,0,0.82)] dark:ring-white/14'
+          : 'cursor-pointer shadow-[0_10px_24px_-14px_rgba(0,0,0,0.22)] ring-1 ring-black/8 dark:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.65)] dark:ring-white/8',
         slideClassName,
       )}
     >
@@ -186,7 +188,7 @@ function CarouselSlideItem({
       <motion.div
         aria-hidden="true"
         style={{ opacity: measured ? scrimOpacity : isActive ? 0 : 0.24 }}
-        className="pointer-events-none absolute inset-0 bg-[#171715] dark:bg-black"
+        className="pointer-events-none absolute inset-0 bg-black"
       />
     </motion.div>
   );
@@ -199,6 +201,7 @@ interface WormPaginationProps {
   count: number;
   currentIndex: number;
   progress: MotionValue<number>;
+  indicatorColor?: string;
   slideLabel: (index: number, total: number) => string;
   onSelect: (index: number) => void;
 }
@@ -207,6 +210,7 @@ function WormPagination({
   count,
   currentIndex,
   progress,
+  indicatorColor,
   slideLabel,
   onSelect,
 }: WormPaginationProps) {
@@ -260,11 +264,11 @@ function WormPagination({
             aria-current={active ? 'true' : undefined}
             onClick={() => onSelect(idx)}
             style={{ left: `${centerX}px` }}
-            className="group absolute top-1/2 flex h-7 w-5 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] dark:focus-visible:ring-[#6b82ff]"
+            className="group absolute top-1/2 flex h-7 w-5 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 dark:focus-visible:ring-white"
           >
             <span
               aria-hidden="true"
-              className="h-[6px] w-[6px] rounded-full bg-[#171715]/22 transition-colors group-hover:bg-[#171715]/48 dark:bg-white/24 dark:group-hover:bg-white/52"
+              className="h-[6px] w-[6px] rounded-full bg-black/22 transition-colors group-hover:bg-black/48 dark:bg-white/24 dark:group-hover:bg-white/52"
             />
           </button>
         );
@@ -276,8 +280,12 @@ function WormPagination({
         style={{
           x: wormX,
           width: wormWidth,
+          ...(indicatorColor ? { backgroundColor: indicatorColor } : {}),
         }}
-        className="pointer-events-none absolute top-1/2 left-0 h-[6px] -translate-y-1/2 rounded-full bg-[#171715] shadow-[0_1px_3px_rgba(23,23,21,0.22)] dark:bg-[#f5f4ef]"
+        className={cx(
+          'pointer-events-none absolute top-1/2 left-0 h-[6px] -translate-y-1/2 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.22)]',
+          !indicatorColor && 'bg-neutral-950 dark:bg-white',
+        )}
       />
     </div>
   );
@@ -287,6 +295,7 @@ interface AutoplayControlProps {
   paused: boolean;
   disabledByReducedMotion: boolean;
   progressRatio: MotionValue<number>;
+  indicatorColor?: string;
   onToggle: () => void;
 }
 
@@ -294,6 +303,7 @@ function AutoplayControl({
   paused,
   disabledByReducedMotion,
   progressRatio,
+  indicatorColor,
   onToggle,
 }: AutoplayControlProps) {
   const circumference = 2 * Math.PI * 11;
@@ -315,7 +325,7 @@ function AutoplayControl({
             : 'Pause autoplay'
       }
       aria-pressed={!disabledByReducedMotion && paused}
-      className="relative inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#171715]/10 bg-white/90 text-[#171715] shadow-xs transition-colors hover:border-[#171715]/24 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/12 dark:bg-[#1f1f1c] dark:text-[#f5f4ef] dark:hover:border-white/25 dark:focus-visible:outline-[#6b82ff]"
+      className="relative inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-black/10 bg-white/90 text-neutral-950 shadow-xs transition-colors hover:border-black/25 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/15 dark:bg-neutral-900 dark:text-white dark:hover:border-white/28 dark:focus-visible:outline-white"
     >
       <svg
         aria-hidden="true"
@@ -337,12 +347,12 @@ function AutoplayControl({
             cy="13"
             r="11"
             fill="none"
-            stroke="currentColor"
+            stroke={indicatorColor ?? 'currentColor'}
             strokeWidth="1.75"
             strokeLinecap="round"
             strokeDasharray={circumference}
             style={{ strokeDashoffset }}
-            className="text-[#243df5] dark:text-[#7c92ff]"
+            className={indicatorColor ? undefined : 'text-neutral-950 dark:text-white'}
           />
         ) : null}
       </svg>
@@ -369,6 +379,7 @@ export function Carousel({
   showArrows = true,
   showPagination = true,
   showPlayPause = true,
+  indicatorColor,
   className,
   slideClassName,
 }: CarouselProps) {
@@ -972,7 +983,7 @@ export function Carousel({
             WebkitTapHighlightColor: 'transparent',
           }}
           className={cx(
-            'relative w-full overflow-hidden rounded-[22px] py-3 outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent dark:focus-visible:ring-[#6b82ff]',
+            'relative w-full overflow-hidden rounded-[22px] py-3 outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent dark:focus-visible:ring-white',
             count > 1
               ? isDragging
                 ? 'cursor-grabbing'
@@ -1024,7 +1035,7 @@ export function Carousel({
               onClick={() =>
                 commitIndex(currentIndex - 1, { announce: true })
               }
-              className="absolute top-1/2 left-2.5 z-30 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md transition-[opacity,transform,background-color] hover:bg-black/65 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] disabled:pointer-events-none disabled:opacity-0 dark:border-white/20 dark:bg-black/60 dark:hover:bg-black/80"
+              className="absolute top-1/2 left-2.5 z-30 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md transition-[opacity,transform,background-color] hover:bg-black/65 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:pointer-events-none disabled:opacity-0 dark:border-white/20 dark:bg-black/60 dark:hover:bg-black/80 dark:focus-visible:outline-white"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1035,7 +1046,7 @@ export function Carousel({
               onClick={() =>
                 commitIndex(currentIndex + 1, { announce: true })
               }
-              className="absolute top-1/2 right-2.5 z-30 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md transition-[opacity,transform,background-color] hover:bg-black/65 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] disabled:pointer-events-none disabled:opacity-0 dark:border-white/20 dark:bg-black/60 dark:hover:bg-black/80"
+              className="absolute top-1/2 right-2.5 z-30 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md transition-[opacity,transform,background-color] hover:bg-black/65 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:pointer-events-none disabled:opacity-0 dark:border-white/20 dark:bg-black/60 dark:hover:bg-black/80 dark:focus-visible:outline-white"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1051,6 +1062,7 @@ export function Carousel({
               count={count}
               currentIndex={currentIndex}
               progress={progress}
+              indicatorColor={indicatorColor}
               slideLabel={slideLabel}
               onSelect={(idx) => commitIndex(idx, { announce: true })}
             />
@@ -1061,6 +1073,7 @@ export function Carousel({
               paused={userPaused}
               disabledByReducedMotion={reducedMotion}
               progressRatio={autoplayProgress}
+              indicatorColor={indicatorColor}
               onToggle={() => setUserPaused((p) => !p)}
             />
           ) : null}

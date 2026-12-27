@@ -47,6 +47,8 @@ export interface ExpandableCardProps {
   meta?: React.ReactNode;
   /** Optional status label with vertical rolling transition and polite live announcement. */
   status?: string;
+  /** Optional custom hex color for the status pill badge. */
+  statusColor?: string;
   /** Isolated interactive action (e.g. bookmark button) kept outside the card trigger. */
   action?: React.ReactNode;
   /** Optional body content rendered inside the collapsed card. */
@@ -106,6 +108,28 @@ function cx(...parts: Array<string | false | null | undefined>): string {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function isDarkHexColor(color: string): boolean {
+  const hex = color.trim().replace(/^#/, '');
+  const normalized =
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex.length === 6
+        ? hex
+        : null;
+  if (!normalized || !/^[0-9a-fA-F]{6}$/.test(normalized)) return true;
+  const r = parseInt(normalized.slice(0, 2), 16) / 255;
+  const g = parseInt(normalized.slice(2, 4), 16) / 255;
+  const b = parseInt(normalized.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  const luminance =
+    0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance < 0.179;
 }
 
 function parseAspectRatio(ratio: string | undefined, fallback: number): number {
@@ -299,6 +323,7 @@ export function ExpandableCard({
   avatar,
   meta,
   status,
+  statusColor,
   action,
   children,
   details,
@@ -746,15 +771,26 @@ export function ExpandableCard({
     triggerLabel ?? (titleText ? `Open details for ${titleText}` : 'Expand card details');
 
   const hideCollapsedCard = portalMounted && !reducedMotion;
+  const hasCustomStatusColor = Boolean(statusColor);
+  const darkStatusBadge = statusColor ? isDarkHexColor(statusColor) : true;
+  const customStatusStyle: React.CSSProperties | undefined = statusColor
+    ? {
+        backgroundColor: statusColor,
+        color: darkStatusBadge ? '#ffffff' : '#000000',
+        borderColor: darkStatusBadge
+          ? 'rgba(255, 255, 255, 0.22)'
+          : 'rgba(0, 0, 0, 0.14)',
+      }
+    : undefined;
 
   const cardSurface = (
     <article
       ref={cardRef}
       style={{ borderRadius: `${safeRadius}px` }}
       className={cx(
-        'group/card relative w-full min-w-0 overflow-hidden border border-[#171715]/10 bg-white text-[#171715] shadow-[0_8px_28px_-14px_rgba(23,23,21,0.18),0_2px_6px_-2px_rgba(23,23,21,0.08)] transition-[opacity,box-shadow,border-color] duration-200 dark:border-white/10 dark:bg-[#191917] dark:text-[#f5f4ef] dark:shadow-[0_14px_34px_-16px_rgba(0,0,0,0.65),0_2px_8px_-2px_rgba(0,0,0,0.4)]',
+        'group/card relative w-full min-w-0 overflow-hidden border border-black/10 bg-white text-neutral-950 shadow-[0_8px_28px_-14px_rgba(0,0,0,0.18),0_2px_6px_-2px_rgba(0,0,0,0.08)] transition-[opacity,box-shadow,border-color] duration-200 dark:border-white/12 dark:bg-neutral-950 dark:text-white dark:shadow-[0_14px_34px_-16px_rgba(0,0,0,0.65),0_2px_8px_-2px_rgba(0,0,0,0.4)]',
         hasDetails &&
-          'hover:border-[#171715]/20 hover:shadow-[0_14px_34px_-14px_rgba(23,23,21,0.24),0_4px_10px_-4px_rgba(23,23,21,0.1)] dark:hover:border-white/20',
+          'hover:border-black/20 hover:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.24),0_4px_10px_-4px_rgba(0,0,0,0.1)] dark:hover:border-white/25',
         hideCollapsedCard && 'opacity-0',
         className,
       )}
@@ -766,7 +802,7 @@ export function ExpandableCard({
           type="button"
           aria-label={resolvedTriggerLabel}
           onClick={() => captureCard()}
-          className="absolute inset-0 z-10 cursor-pointer rounded-[inherit] bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#243df5] dark:focus-visible:ring-[#6b82ff]"
+          className="absolute inset-0 z-10 cursor-pointer rounded-[inherit] bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-950 dark:focus-visible:ring-white"
         />
       ) : null}
 
@@ -787,7 +823,7 @@ export function ExpandableCard({
           <div
             ref={cardMediaRef}
             style={{ aspectRatio: mediaAspect }}
-            className="relative w-full shrink-0 overflow-hidden bg-[#ebe9e2] dark:bg-[#242420]"
+            className="relative w-full shrink-0 overflow-hidden bg-neutral-100 dark:bg-neutral-900"
           >
             {renderMediaContent(media)}
             <div
@@ -796,10 +832,22 @@ export function ExpandableCard({
             />
             {status ? (
               <div className="absolute bottom-2.5 left-3 z-10">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/48 px-2.5 py-0.5 text-[11px] font-medium tracking-[0.01em] text-white backdrop-blur-md">
+                <span
+                  style={customStatusStyle}
+                  className={cx(
+                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-[0.01em]',
+                    !hasCustomStatusColor &&
+                      'border-white/20 bg-black/55 text-white backdrop-blur-md',
+                  )}
+                >
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300"
+                    className={cx(
+                      'h-1.5 w-1.5 shrink-0 rounded-full',
+                      hasCustomStatusColor
+                        ? 'bg-current opacity-85'
+                        : 'bg-white/90',
+                    )}
                   />
                   <RollingStatus
                     status={status}
@@ -815,10 +863,22 @@ export function ExpandableCard({
         <div className="flex min-w-0 flex-col gap-2 p-4">
           {!hasMedia && status ? (
             <div className="flex items-center justify-between gap-2 pr-9">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#171715]/10 bg-[#171715]/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-[#171715]/80 dark:border-white/12 dark:bg-white/[0.06] dark:text-[#f5f4ef]/80">
+              <span
+                style={customStatusStyle}
+                className={cx(
+                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                  !hasCustomStatusColor &&
+                    'border-black/10 bg-black/[0.04] text-neutral-800 dark:border-white/12 dark:bg-white/[0.06] dark:text-neutral-200',
+                )}
+              >
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#243df5] dark:bg-[#6b82ff]"
+                  className={cx(
+                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                    hasCustomStatusColor
+                      ? 'bg-current opacity-85'
+                      : 'bg-neutral-950 dark:bg-white',
+                  )}
                 />
                 <RollingStatus
                   status={status}
@@ -837,12 +897,12 @@ export function ExpandableCard({
           >
             <h3
               id={titleId}
-              className="text-[19px] leading-snug font-medium tracking-[-0.02em] text-[#171715] dark:text-[#f5f4ef]"
+              className="text-[19px] leading-snug font-medium tracking-[-0.02em] text-neutral-950 dark:text-white"
             >
               {title}
             </h3>
             {description ? (
-              <p className="mt-1 text-[13px] leading-relaxed text-[#5c5b56] dark:text-[#a8a7a0]">
+              <p className="mt-1 text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-400">
                 {description}
               </p>
             ) : null}
@@ -851,11 +911,11 @@ export function ExpandableCard({
           {children ? <div className="min-w-0">{children}</div> : null}
 
           {avatar || meta ? (
-            <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2.5 border-t border-[#171715]/[0.07] pt-2.5 dark:border-white/[0.08]">
+            <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2.5 border-t border-black/8 pt-2.5 dark:border-white/10">
               <div className="flex min-w-0 items-center gap-2">
                 {avatar ? <div className="shrink-0">{avatar}</div> : null}
                 {meta ? (
-                  <div className="min-w-0 truncate text-[12px] text-[#5c5b56] dark:text-[#a8a7a0]">
+                  <div className="min-w-0 truncate text-[12px] text-neutral-600 dark:text-neutral-400">
                     {meta}
                   </div>
                 ) : null}
@@ -863,7 +923,7 @@ export function ExpandableCard({
               {hasDetails ? (
                 <span
                   aria-hidden="true"
-                  className="shrink-0 text-[11px] font-medium text-[#243df5] transition-transform duration-200 group-hover/card:translate-x-0.5 dark:text-[#8095ff]"
+                  className="shrink-0 text-[11px] font-medium text-neutral-950 transition-transform duration-200 group-hover/card:translate-x-0.5 dark:text-white"
                 >
                   Read →
                 </span>
@@ -908,7 +968,7 @@ export function ExpandableCard({
                   safeBlur > 0 ? `blur(${safeBlur}px)` : undefined,
               }}
               className={cx(
-                'fixed inset-0 z-50 bg-[#171715]/40 dark:bg-black/68',
+                'fixed inset-0 z-50 bg-black/45 dark:bg-black/72',
                 !isOpen && 'pointer-events-none',
               )}
             />
@@ -948,7 +1008,7 @@ export function ExpandableCard({
                 opacity: mvPanelOpacity,
               }}
               className={cx(
-                'fixed top-0 left-0 z-50 flex flex-col overflow-hidden border border-[#171715]/12 bg-[#fbfaf7] text-[#171715] shadow-[0_30px_80px_-20px_rgba(23,23,21,0.34),0_8px_24px_-8px_rgba(23,23,21,0.16)] outline-none dark:border-white/12 dark:bg-[#191917] dark:text-[#f5f4ef] dark:shadow-[0_32px_90px_-18px_rgba(0,0,0,0.85)]',
+                'fixed top-0 left-0 z-50 flex flex-col overflow-hidden border border-black/12 bg-white text-neutral-950 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.34),0_8px_24px_-8px_rgba(0,0,0,0.16)] outline-none dark:border-white/14 dark:bg-neutral-950 dark:text-white dark:shadow-[0_32px_90px_-18px_rgba(0,0,0,0.85)]',
                 !isOpen && 'pointer-events-none',
                 modalClassName,
               )}
@@ -961,10 +1021,10 @@ export function ExpandableCard({
                   aria-label={closeLabel}
                   onClick={() => captureCard()}
                   className={cx(
-                    'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] dark:focus-visible:outline-[#6b82ff]',
+                    'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white',
                     hasMedia
-                      ? 'border border-white/25 bg-black/48 text-white hover:bg-black/68'
-                      : 'border border-[#171715]/12 bg-white/90 text-[#171715]/75 hover:bg-[#171715]/8 hover:text-[#171715] dark:border-white/14 dark:bg-[#232320]/90 dark:text-[#f5f4ef]/80 dark:hover:bg-white/14',
+                      ? 'border border-white/25 bg-black/50 text-white hover:bg-black/70'
+                      : 'border border-black/12 bg-white/90 text-neutral-700 hover:bg-black/8 hover:text-neutral-950 dark:border-white/14 dark:bg-neutral-900/90 dark:text-neutral-200 dark:hover:bg-white/14',
                   )}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -982,7 +1042,7 @@ export function ExpandableCard({
                   <motion.div
                     ref={modalMediaRef}
                     style={{ height: mvMediaH }}
-                    className="relative w-full shrink-0 overflow-hidden bg-[#ebe9e2] dark:bg-[#242420]"
+                    className="relative w-full shrink-0 overflow-hidden bg-neutral-100 dark:bg-neutral-900"
                   >
                     {renderMediaContent(media)}
                     <div
@@ -991,10 +1051,22 @@ export function ExpandableCard({
                     />
                     {status ? (
                       <div className="absolute bottom-3.5 left-5 z-10">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/52 px-3 py-1 text-[11.5px] font-medium tracking-[0.01em] text-white backdrop-blur-md">
+                        <span
+                          style={customStatusStyle}
+                          className={cx(
+                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-medium tracking-[0.01em]',
+                            !hasCustomStatusColor &&
+                              'border-white/20 bg-black/55 text-white backdrop-blur-md',
+                          )}
+                        >
                           <span
                             aria-hidden="true"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300"
+                            className={cx(
+                              'h-1.5 w-1.5 shrink-0 rounded-full',
+                              hasCustomStatusColor
+                                ? 'bg-current opacity-85'
+                                : 'bg-white/90',
+                            )}
                           />
                           <RollingStatus
                             status={status}
@@ -1010,10 +1082,22 @@ export function ExpandableCard({
                 <div className="flex min-w-0 flex-col gap-3 px-5 pt-5 pb-6 sm:px-6">
                   {!hasMedia && status ? (
                     <div className="pr-20">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#171715]/10 bg-[#171715]/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-[#171715]/80 dark:border-white/12 dark:bg-white/[0.08] dark:text-[#f5f4ef]/80">
+                      <span
+                        style={customStatusStyle}
+                        className={cx(
+                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                          !hasCustomStatusColor &&
+                            'border-black/10 bg-black/[0.05] text-neutral-800 dark:border-white/12 dark:bg-white/[0.08] dark:text-neutral-200',
+                        )}
+                      >
                         <span
                           aria-hidden="true"
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#243df5] dark:bg-[#6b82ff]"
+                          className={cx(
+                            'h-1.5 w-1.5 shrink-0 rounded-full',
+                            hasCustomStatusColor
+                              ? 'bg-current opacity-85'
+                              : 'bg-neutral-950 dark:bg-white',
+                          )}
                         />
                         <RollingStatus
                           status={status}
@@ -1025,11 +1109,11 @@ export function ExpandableCard({
                   ) : null}
 
                   <div className={cx('min-w-0', !hasMedia && !status && 'pr-20')}>
-                    <DialogPrimitive.Title className="text-[24px] leading-tight font-medium tracking-[-0.025em] text-[#171715] sm:text-[28px] dark:text-[#f5f4ef]">
+                    <DialogPrimitive.Title className="text-[24px] leading-tight font-medium tracking-[-0.025em] text-neutral-950 sm:text-[28px] dark:text-white">
                       {title}
                     </DialogPrimitive.Title>
                     {description ? (
-                      <DialogPrimitive.Description className="mt-1.5 text-[14px] leading-relaxed text-[#5c5b56] dark:text-[#a8a7a0]">
+                      <DialogPrimitive.Description className="mt-1.5 text-[14px] leading-relaxed text-neutral-600 dark:text-neutral-400">
                         {description}
                       </DialogPrimitive.Description>
                     ) : (
@@ -1040,10 +1124,10 @@ export function ExpandableCard({
                   </div>
 
                   {avatar || meta ? (
-                    <div className="flex flex-wrap items-center gap-2.5 border-b border-[#171715]/[0.08] pb-3.5 dark:border-white/[0.08]">
+                    <div className="flex flex-wrap items-center gap-2.5 border-b border-black/8 pb-3.5 dark:border-white/10">
                       {avatar ? <div className="shrink-0">{avatar}</div> : null}
                       {meta ? (
-                        <div className="min-w-0 text-[12.5px] text-[#5c5b56] dark:text-[#a8a7a0]">
+                        <div className="min-w-0 text-[12.5px] text-neutral-600 dark:text-neutral-400">
                           {meta}
                         </div>
                       ) : null}

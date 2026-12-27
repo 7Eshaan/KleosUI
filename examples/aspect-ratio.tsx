@@ -5,6 +5,8 @@ import {
   AspectRatio,
   AspectRatioImage,
 } from '@/components/kleos/aspect-ratio';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_ORIGIN = 'https://kleosui.vercel.app';
@@ -64,6 +66,7 @@ interface AspectRatioConfig {
   objectFit: FitMode;
   radius: number;
   animate: boolean;
+  borderColor: string | null;
 }
 
 const DEFAULTS: AspectRatioConfig = {
@@ -73,6 +76,7 @@ const DEFAULTS: AspectRatioConfig = {
   objectFit: 'cover',
   radius: 16,
   animate: true,
+  borderColor: null,
 };
 
 function buildUsageCode(config: AspectRatioConfig): string {
@@ -87,6 +91,9 @@ function buildUsageCode(config: AspectRatioConfig): string {
   ];
   if (!config.animate) {
     frameProps.push('animate={false}');
+  }
+  if (config.borderColor) {
+    frameProps.push(`borderColor=${JSON.stringify(config.borderColor)}`);
   }
 
   const imageLines: string[] = [
@@ -128,6 +135,7 @@ ${imageLines.join('\n')}
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted } = useTheme();
   const [ratio, setRatio] = useState<string>(DEFAULTS.ratio);
   const [photoIndex, setPhotoIndex] = useState<number>(DEFAULTS.photoIndex);
   const [objectPosition, setObjectPosition] = useState<string>(
@@ -136,6 +144,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [objectFit, setObjectFit] = useState<FitMode>(DEFAULTS.objectFit);
   const [radius, setRadius] = useState<number>(DEFAULTS.radius);
   const [animateFrame, setAnimateFrame] = useState<boolean>(DEFAULTS.animate);
+  const [borderColor, setBorderColor] = useState<string | null>(
+    DEFAULTS.borderColor,
+  );
 
   const code = useMemo(
     () =>
@@ -148,13 +159,25 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             objectFit,
             radius,
             animate: animateFrame,
+            borderColor,
           }),
-    [animateFrame, compact, objectFit, objectPosition, photoIndex, radius, ratio],
+    [
+      animateFrame,
+      borderColor,
+      compact,
+      objectFit,
+      objectPosition,
+      photoIndex,
+      radius,
+      ratio,
+    ],
   );
 
   usePlaygroundCode(compact ? null : code);
 
   const photo = PHOTOS[photoIndex] ?? PHOTOS[0];
+  const isDark = mounted && theme === 'dark';
+  const resolvedBorderColor = borderColor ?? (isDark ? '#404040' : '#d4d4d4');
 
   if (compact) {
     return (
@@ -164,7 +187,6 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           maxWidth={256}
           maxHeight={154}
           radius={14}
-          className="dark:bg-neutral-900"
         >
           <AspectRatioImage
             src="/images/bloom.jpg"
@@ -175,7 +197,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
         <fieldset
           aria-label="Aspect ratio presets"
-          className="m-0 inline-flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)]/95 p-0.5 shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.4)]"
+          className="m-0 inline-flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)]/95 p-0.5 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.4)]"
         >
           {COMPACT_RATIOS.map((opt) => {
             const active = ratio === opt.value;
@@ -185,9 +207,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setRatio(opt.value)}
-                className={`cursor-pointer rounded-full px-2.5 py-1 font-mono text-[10.5px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] ${
+                className={`cursor-pointer rounded-full px-2.5 py-1 font-mono text-[10.5px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] ${
                   active
-                    ? 'bg-[var(--primary)] text-white'
+                    ? 'bg-[var(--ink)] text-[var(--paper)]'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -202,14 +224,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
-      <div className="flex min-h-[280px] w-full min-w-0 items-center justify-center rounded-2xl border border-black/[0.06] bg-[#F5F4F0] p-3 dark:border-white/[0.08] dark:bg-[#1e1d1a] sm:min-h-[296px] sm:p-6">
+      <div className="flex min-h-[280px] w-full min-w-0 items-center justify-center rounded-2xl border border-black/10 bg-neutral-100/80 p-3 dark:border-white/10 dark:bg-neutral-950 sm:min-h-[296px] sm:p-6">
         <AspectRatio
           ratio={ratio}
           maxWidth={430}
           maxHeight={250}
           radius={radius}
           animate={animateFrame}
-          className="dark:bg-neutral-900"
+          borderColor={borderColor ?? undefined}
         >
           <AspectRatioImage
             src={photo.src}
@@ -248,9 +270,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setRatio(opt.value)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                       active
-                        ? 'border-transparent bg-[var(--primary)] text-white'
+                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
                         : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                     }`}
                   >
@@ -282,7 +304,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setPhotoIndex(idx)}
-                      className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                      className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                         active
                           ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
                           : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
@@ -312,9 +334,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setObjectFit(mode)}
-                      className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium capitalize transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                      className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium capitalize transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                         active
-                          ? 'border-transparent bg-[var(--primary)] text-white'
+                          ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
                           : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                       }`}
                     >
@@ -343,7 +365,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 step={1}
                 value={radius}
                 onChange={(e) => setRadius(Number(e.target.value))}
-                className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+                className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
             </div>
 
@@ -352,44 +374,52 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={animateFrame}
                 onChange={(e) => setAnimateFrame(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Spring morph
             </label>
           </div>
 
-          <div
-            role="group"
-            aria-labelledby="ar-focal-label"
-            className="flex min-w-0 flex-col gap-1.5"
-          >
-            <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-              <span id="ar-focal-label">Focal position</span>
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
-                {objectPosition}
-              </span>
+          <div className="flex min-w-0 flex-col gap-3">
+            <div
+              role="group"
+              aria-labelledby="ar-focal-label"
+              className="flex min-w-0 flex-col gap-1.5"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+                <span id="ar-focal-label">Focal position</span>
+                <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink)]">
+                  {objectPosition}
+                </span>
+              </div>
+              <div className="grid w-32 max-w-full grid-cols-3 gap-1">
+                {FOCAL_POINTS.map((pt) => {
+                  const active = objectPosition === pt.value;
+                  return (
+                    <button
+                      key={pt.label}
+                      type="button"
+                      aria-label={`Focal point ${pt.label}`}
+                      aria-pressed={active}
+                      onClick={() => setObjectPosition(pt.value)}
+                      className={`flex h-7 cursor-pointer items-center justify-center rounded-md border font-mono text-[10px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                        active
+                          ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                          : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      {pt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="grid w-32 max-w-full grid-cols-3 gap-1">
-              {FOCAL_POINTS.map((pt) => {
-                const active = objectPosition === pt.value;
-                return (
-                  <button
-                    key={pt.label}
-                    type="button"
-                    aria-label={`Focal point ${pt.label}`}
-                    aria-pressed={active}
-                    onClick={() => setObjectPosition(pt.value)}
-                    className={`flex h-7 cursor-pointer items-center justify-center rounded-md border font-mono text-[10px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
-                      active
-                        ? 'border-transparent bg-[var(--primary)] text-white'
-                        : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    {pt.label}
-                  </button>
-                );
-              })}
-            </div>
+
+            <ColorField
+              label="Frame border"
+              value={resolvedBorderColor}
+              onChange={setBorderColor}
+            />
           </div>
         </div>
       </div>
@@ -439,6 +469,12 @@ export const meta = {
       type: 'number',
       default: '16',
       description: 'Corner radius of the clipping frame in pixels.',
+    },
+    {
+      name: 'borderColor',
+      type: 'string',
+      description:
+        'Optional custom CSS/hex border color for the frame (defaults to a monochrome hairline).',
     },
     {
       name: 'AspectRatioImage.src',

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { BeforeAfter } from '@/components/kleos/before-after';
+import { ColorField } from '@/components/site/color-field';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_ORIGIN = 'https://kleosui.vercel.app';
@@ -63,6 +64,7 @@ interface BeforeAfterConfig {
   afterLabel: string;
   hintSweep: boolean;
   disabled: boolean;
+  dividerColor: string | null;
 }
 
 const DEFAULTS: BeforeAfterConfig = {
@@ -74,6 +76,7 @@ const DEFAULTS: BeforeAfterConfig = {
   afterLabel: SCENES[0].defaultAfterLabel,
   hintSweep: false,
   disabled: false,
+  dividerColor: null,
 };
 
 function buildUsageCode(config: BeforeAfterConfig): string {
@@ -99,6 +102,9 @@ function buildUsageCode(config: BeforeAfterConfig): string {
   }
   if (config.compliance !== DEFAULTS.compliance) {
     propLines.push(`      compliance={${Number(config.compliance.toFixed(2))}}`);
+  }
+  if (config.dividerColor) {
+    propLines.push(`      dividerColor=${JSON.stringify(config.dividerColor)}`);
   }
   if (config.hintSweep) {
     propLines.push('      hintSweep');
@@ -173,6 +179,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [afterLabel, setAfterLabel] = useState(DEFAULTS.afterLabel);
   const [hintSweep, setHintSweep] = useState(DEFAULTS.hintSweep);
   const [disabled, setDisabled] = useState(DEFAULTS.disabled);
+  const [dividerColor, setDividerColor] = useState<string | null>(
+    DEFAULTS.dividerColor,
+  );
   const [hintKey, setHintKey] = useState(0);
 
   const code = useMemo(
@@ -188,6 +197,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             afterLabel,
             hintSweep,
             disabled,
+            dividerColor,
           }),
     [
       afterLabel,
@@ -195,6 +205,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       compact,
       compliance,
       disabled,
+      dividerColor,
       hintSweep,
       sceneIndex,
       showLabels,
@@ -219,7 +230,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             beforeLabel="Mono"
             afterLabel="Color"
             hintSweep
-            className="aspect-[15/10] w-full shadow-[0_12px_28px_-12px_rgba(15,23,42,0.22)] dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.6)]"
+            className="aspect-[15/10] w-full shadow-[0_12px_28px_-12px_rgba(0,0,0,0.22)] dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.6)]"
           />
         </div>
       </div>
@@ -251,9 +262,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             beforeLabel={showLabels && beforeLabel ? beforeLabel : undefined}
             afterLabel={showLabels && afterLabel ? afterLabel : undefined}
             compliance={compliance}
+            dividerColor={dividerColor ?? undefined}
             disabled={disabled}
             hintSweep={hintSweep || hintKey > 0}
-            className="aspect-[16/10] w-full shadow-[0_16px_36px_-14px_rgba(15,23,42,0.24)] dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.65)]"
+            className="aspect-[16/10] w-full shadow-[0_16px_36px_-14px_rgba(0,0,0,0.24)] dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.65)]"
           />
         </div>
       </div>
@@ -266,7 +278,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <button
             type="button"
             onClick={() => setHintKey((k) => k + 1)}
-            className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+            className="cursor-pointer rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/25 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
           >
             Replay hint
           </button>
@@ -290,7 +302,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleSelectScene(idx)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                       active
                         ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
                         : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
@@ -321,7 +333,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={1}
               value={value}
               onChange={(e) => setValue(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
             />
           </div>
 
@@ -343,7 +355,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.02}
               value={compliance}
               onChange={(e) => setCompliance(Number(e.target.value))}
-              className="w-full min-w-0 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+              className="w-full min-w-0 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <ColorField
+              label="Divider color"
+              value={dividerColor ?? '#ffffff'}
+              onChange={setDividerColor}
             />
           </div>
 
@@ -353,7 +373,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={showLabels}
                 onChange={(e) => setShowLabels(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Show labels
             </label>
@@ -366,7 +386,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                   setHintSweep(next);
                   if (next) setHintKey((k) => k + 1);
                 }}
-                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Hint sweep
             </label>
@@ -375,7 +395,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={disabled}
                 onChange={(e) => setDisabled(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-[var(--primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Disabled
             </label>
@@ -391,7 +411,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                   type="text"
                   value={beforeLabel}
                   onChange={(e) => setBeforeLabel(e.target.value)}
-                  className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--cobalt)] focus:ring-2 focus:ring-[var(--cobalt)]/25"
+                  className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--ink)] focus:ring-2 focus:ring-[var(--ink)]/20"
                 />
               </label>
 
@@ -403,7 +423,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                   type="text"
                   value={afterLabel}
                   onChange={(e) => setAfterLabel(e.target.value)}
-                  className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--cobalt)] focus:ring-2 focus:ring-[var(--cobalt)]/25"
+                  className="h-8 w-full min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--ink)] focus:ring-2 focus:ring-[var(--ink)]/20"
                 />
               </label>
             </>
@@ -480,6 +500,12 @@ export const meta = {
       default: '0.72',
       description:
         'Divider filament bend flexibility from 0 (rigid line) to 1 (fluid trail).',
+    },
+    {
+      name: 'dividerColor',
+      type: 'string',
+      description:
+        'Optional custom hex color for the divider filament and drag handle.',
     },
     {
       name: 'ariaLabel',

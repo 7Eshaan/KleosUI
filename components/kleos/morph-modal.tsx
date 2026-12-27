@@ -282,7 +282,7 @@ export function MorphModalTrigger({
         onClick?.(e);
       }}
       className={cx(
-        'inline-flex cursor-pointer items-center justify-center rounded-xl border border-[#171715]/12 bg-white px-4 py-2.5 text-sm font-medium text-[#171715] shadow-[0_1px_2px_rgba(23,23,21,0.06)] transition-[opacity,background-color,border-color] duration-150 hover:border-[#243df5]/35 hover:bg-[#faf9f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5]',
+        'inline-flex cursor-pointer items-center justify-center rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[opacity,background-color,border-color] duration-150 hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:shadow-none dark:hover:border-neutral-600 dark:hover:bg-neutral-900 dark:focus-visible:outline-white',
         hiddenDuringMorph && 'pointer-events-none opacity-0',
         className,
       )}
@@ -396,7 +396,7 @@ export function MorphModalContent({
                     backdropBlur > 0 ? `blur(${backdropBlur}px)` : undefined,
                 }}
                 className={cx(
-                  'fixed inset-0 bg-[#171715]/32',
+                  'fixed inset-0 bg-black/40 dark:bg-black/65',
                   overlayClassName,
                 )}
                 initial={{ opacity: 0 }}
@@ -440,7 +440,7 @@ export function MorphModalContent({
                 <motion.div
                   ref={panelRef}
                   className={cx(
-                    'pointer-events-auto relative max-h-[88vh] w-full max-w-md overflow-hidden border border-[#171715]/12 bg-[#faf9f5] text-[#171715] shadow-[0_24px_64px_rgba(23,23,21,0.22),0_2px_10px_rgba(23,23,21,0.08)] outline-none',
+                    'pointer-events-auto relative max-h-[88vh] w-full max-w-md overflow-hidden border border-neutral-200 bg-white text-neutral-950 shadow-[0_24px_64px_rgba(0,0,0,0.18),0_2px_10px_rgba(0,0,0,0.08)] outline-none dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:shadow-[0_24px_64px_rgba(0,0,0,0.7)]',
                     className,
                   )}
                   initial={
@@ -520,7 +520,7 @@ export function MorphModalContent({
                       type="button"
                       aria-label={closeLabel}
                       onClick={() => captureTrigger()}
-                      className="absolute top-3.5 right-3.5 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#171715]/55 transition-colors hover:bg-[#171715]/[0.07] hover:text-[#171715] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5]"
+                      className="absolute top-3.5 right-3.5 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:outline-white"
                     >
                       <X className="h-4 w-4" />
                     </DialogPrimitive.Close>
@@ -554,7 +554,7 @@ export function MorphModalTitle({
   return (
     <DialogPrimitive.Title
       className={cx(
-        'text-lg leading-snug font-semibold tracking-[-0.025em] text-[#171715]',
+        'text-lg leading-snug font-semibold tracking-[-0.025em] text-neutral-950 dark:text-neutral-50',
         className,
       )}
       {...props}
@@ -568,7 +568,7 @@ export function MorphModalDescription({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
-      className={cx('text-sm leading-relaxed text-[#171715]/65', className)}
+      className={cx('text-sm leading-relaxed text-neutral-600 dark:text-neutral-400', className)}
       {...props}
     />
   );
@@ -588,7 +588,7 @@ export function MorphModalFooter({
   return (
     <div
       className={cx(
-        'flex items-center justify-end gap-2 border-t border-[#171715]/8 bg-[#f4f3ed]/70 px-6 py-3.5',
+        'flex items-center justify-end gap-2 border-t border-neutral-200 bg-neutral-50/80 px-6 py-3.5 dark:border-neutral-800 dark:bg-neutral-900/60',
         className,
       )}
       {...props}

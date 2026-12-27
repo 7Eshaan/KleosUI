@@ -143,6 +143,8 @@ export interface TooltipProps {
   arrow?: boolean;
   /** Simple mode: custom className for TooltipContent. */
   contentClassName?: string;
+  /** Simple mode: custom inline styles for TooltipContent. */
+  contentStyle?: React.CSSProperties;
   children: React.ReactNode;
 }
 
@@ -161,6 +163,7 @@ export function Tooltip({
   sideOffset = 8,
   arrow = true,
   contentClassName,
+  contentStyle,
   children,
 }: TooltipProps) {
   const hasProvider = useContext(ProviderPresenceContext);
@@ -228,6 +231,7 @@ export function Tooltip({
               arrow={arrow}
               shortcut={shortcut}
               className={contentClassName}
+              style={contentStyle}
             >
               {content}
             </TooltipContent>
@@ -374,6 +378,8 @@ export interface TooltipContentProps {
   shortcut?: string;
   /** Additional CSS classes on the tooltip surface. */
   className?: string;
+  /** Inline styles on the tooltip surface (backgroundColor also tints the arrow). */
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
@@ -399,6 +405,7 @@ export function TooltipContent({
   arrow = true,
   shortcut,
   className,
+  style,
   children,
 }: TooltipContentProps) {
   const { open, followCursor, followX, followY } = useTooltipInstance();
@@ -459,6 +466,7 @@ export function TooltipContent({
             <div className="z-50 outline-none">
               <motion.div
                 style={{
+                  ...style,
                   transformOrigin: 'var(--radix-tooltip-content-transform-origin)',
                   x: followCursor && !reducedMotion ? followX : undefined,
                   y: followCursor && !reducedMotion ? followY : undefined,
@@ -505,13 +513,20 @@ export function TooltipContent({
                       }
                 }
                 className={cx(
-                  'relative inline-flex items-center gap-2 rounded-lg bg-[#171715] px-2.5 py-1.5 text-xs leading-none font-medium text-[#faf9f5] shadow-[0_8px_24px_rgba(23,23,21,0.2),0_1px_3px_rgba(23,23,21,0.12)] ring-1 ring-white/10 select-none',
+                  'relative inline-flex items-center gap-2 rounded-lg bg-neutral-950 px-2.5 py-1.5 text-xs leading-none font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.2),0_1px_3px_rgba(0,0,0,0.12)] ring-1 ring-black/10 select-none dark:bg-white dark:text-neutral-950 dark:shadow-[0_8px_24px_rgba(0,0,0,0.5),0_1px_3px_rgba(0,0,0,0.3)] dark:ring-white/15',
                   className,
                 )}
               >
                 <span>{children}</span>
                 {shortcut ? (
-                  <kbd className="inline-flex items-center rounded bg-white/14 px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#faf9f5]/85">
+                  <kbd
+                    className={cx(
+                      'inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] leading-none',
+                      style?.backgroundColor || style?.color
+                        ? 'border border-current/25 bg-transparent text-current opacity-85'
+                        : 'bg-white/15 text-white/90 dark:bg-black/10 dark:text-neutral-900',
+                    )}
+                  >
                     {shortcut}
                   </kbd>
                 ) : null}
@@ -519,7 +534,16 @@ export function TooltipContent({
                   <TooltipPrimitive.Arrow
                     width={10}
                     height={5}
-                    className="fill-[#171715]"
+                    style={
+                      style?.backgroundColor
+                        ? { fill: style.backgroundColor }
+                        : undefined
+                    }
+                    className={
+                      style?.backgroundColor
+                        ? undefined
+                        : 'fill-neutral-950 dark:fill-white'
+                    }
                   />
                 ) : null}
               </motion.div>

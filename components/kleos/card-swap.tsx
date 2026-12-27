@@ -37,8 +37,10 @@ export interface CardSwapProps {
   offsetX?: number;
   /** Vertical upward peek per layer in pixels (negative peeks up). */
   offsetY?: number;
-  /** Inset white paper frame thickness in pixels. */
+  /** Inset frame thickness in pixels. */
   framePadding?: number;
+  /** Optional custom frame surface color (defaults to monochrome white/dark neutral). */
+  frameColor?: string;
   /** Allow drag and fling gestures on the front card. */
   draggable?: boolean;
   className?: string;
@@ -80,6 +82,7 @@ interface DeckCardProps {
   width: number;
   height: number;
   framePadding: number;
+  frameColor?: string;
   scale: number;
   draggable: boolean;
   canInteract: boolean;
@@ -106,6 +109,7 @@ function DeckCard({
   width,
   height,
   framePadding,
+  frameColor,
   scale,
   draggable,
   canInteract,
@@ -334,10 +338,10 @@ function DeckCard({
   const zIndex = isFlying ? visibleCount + 4 : visibleCount - clampedDepth;
   const cardShadow =
     clampedDepth === 0
-      ? '0 18px 34px -14px rgba(15, 23, 42, 0.32), 0 6px 14px -6px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.08)'
+      ? '0 18px 34px -14px rgba(0, 0, 0, 0.34), 0 6px 14px -6px rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.08)'
       : clampedDepth === 1
-        ? '0 12px 24px -12px rgba(15, 23, 42, 0.22), 0 3px 8px -4px rgba(15, 23, 42, 0.12)'
-        : '0 8px 18px -12px rgba(15, 23, 42, 0.16), 0 2px 6px -3px rgba(15, 23, 42, 0.09)';
+        ? '0 12px 24px -12px rgba(0, 0, 0, 0.24), 0 3px 8px -4px rgba(0, 0, 0, 0.12)'
+        : '0 8px 18px -12px rgba(0, 0, 0, 0.18), 0 2px 6px -3px rgba(0, 0, 0, 0.1)';
 
   return (
     <motion.div
@@ -362,7 +366,9 @@ function DeckCard({
             }
           : undefined
       }
-      className={`absolute overflow-hidden rounded-[15px] bg-[#FDFCFA] ring-1 ring-black/[0.08] ${
+      className={`absolute overflow-hidden rounded-[15px] ring-1 ring-black/10 dark:ring-white/15 ${
+        frameColor ? '' : 'bg-white dark:bg-neutral-900'
+      } ${
         isFront
           ? draggable
             ? draggingLocal
@@ -377,6 +383,7 @@ function DeckCard({
         width: `${width}px`,
         height: `${height}px`,
         padding: `${framePadding}px`,
+        ...(frameColor ? { backgroundColor: frameColor } : {}),
         zIndex,
         boxShadow: cardShadow,
         x,
@@ -392,7 +399,7 @@ function DeckCard({
         WebkitTapHighlightColor: 'transparent',
       }}
     >
-      <div className="relative h-full w-full overflow-hidden rounded-[10px] bg-neutral-200">
+      <div className="relative h-full w-full overflow-hidden rounded-[10px] bg-neutral-200 dark:bg-neutral-800">
         {/* oxlint-disable-next-line nextjs/no-img-element */}
         <img
           src={item.src}
@@ -445,6 +452,7 @@ export function CardSwap({
   offsetX = 14,
   offsetY = -10,
   framePadding = 6,
+  frameColor,
   draggable = true,
   className = '',
   ariaLabel = 'Interactive photo card deck',
@@ -618,7 +626,7 @@ export function CardSwap({
         onPointerLeave={() => setIsHovered(false)}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        className="relative select-none rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-4 focus-visible:ring-offset-[#FAF9F6]"
+        className="relative select-none rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-4 focus-visible:ring-offset-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-black"
         style={{
           width: `${Math.round(naturalWidth * scale)}px`,
           height: `${Math.round(naturalHeight * scale)}px`,
@@ -661,6 +669,7 @@ export function CardSwap({
                 width={safeWidth}
                 height={safeHeight}
                 framePadding={safeFrame}
+                frameColor={frameColor}
                 scale={scale}
                 draggable={draggable}
                 canInteract={count > 1}

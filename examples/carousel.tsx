@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { Carousel } from '@/components/kleos/carousel';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_IMAGE_BASE = 'https://kleosui.vercel.app/images';
@@ -71,6 +73,7 @@ interface UsageConfig {
   interval: number;
   showArrows: boolean;
   showPagination: boolean;
+  indicatorColor: string | null;
 }
 
 const DEFAULTS: UsageConfig = {
@@ -80,6 +83,7 @@ const DEFAULTS: UsageConfig = {
   interval: 4500,
   showArrows: true,
   showPagination: true,
+  indicatorColor: null,
 };
 
 function buildUsageCode(cfg: UsageConfig): string {
@@ -110,6 +114,9 @@ function buildUsageCode(cfg: UsageConfig): string {
   }
   if (!cfg.showPagination) {
     props.push(`      showPagination={false}`);
+  }
+  if (cfg.indicatorColor) {
+    props.push(`      indicatorColor=${JSON.stringify(cfg.indicatorColor)}`);
   }
   props.push(
     `      slideLabel={(i, total) => \`\${SLIDES[i]?.title ?? 'Slide'} (\${i + 1} of \${total})\`}`,
@@ -148,7 +155,7 @@ ${props.join('\n')}
           />
           <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white">
             <div className="min-w-0">
-              <p className="font-serif text-xl leading-tight">{slide.title}</p>
+              <p className="text-lg font-medium leading-tight tracking-[-0.02em]">{slide.title}</p>
               <p className="text-xs text-white/75">{slide.region}</p>
             </div>
             <span className="shrink-0 font-mono text-[11px] tabular-nums text-white/75">
@@ -163,6 +170,7 @@ ${props.join('\n')}
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme, mounted } = useTheme();
   const [index, setIndex] = useState<number>(0);
   const [slideSize, setSlideSize] = useState<number>(DEFAULTS.slideSize);
   const [gap, setGap] = useState<number>(DEFAULTS.gap);
@@ -172,21 +180,40 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [showPagination, setShowPagination] = useState<boolean>(
     DEFAULTS.showPagination,
   );
+  const [indicatorColor, setIndicatorColor] = useState<string | null>(
+    DEFAULTS.indicatorColor,
+  );
 
   const code = useMemo(
     () =>
-      buildUsageCode({
-        slideSize,
-        gap,
-        autoplay,
-        interval,
-        showArrows,
-        showPagination,
-      }),
-    [slideSize, gap, autoplay, interval, showArrows, showPagination],
+      compact
+        ? ''
+        : buildUsageCode({
+            slideSize,
+            gap,
+            autoplay,
+            interval,
+            showArrows,
+            showPagination,
+            indicatorColor,
+          }),
+    [
+      autoplay,
+      compact,
+      gap,
+      indicatorColor,
+      interval,
+      showArrows,
+      showPagination,
+      slideSize,
+    ],
   );
 
   usePlaygroundCode(compact ? null : code);
+
+  const isDark = mounted && theme === 'dark';
+  const resolvedIndicatorColor =
+    indicatorColor ?? (isDark ? '#ffffff' : '#0a0a0a');
 
   if (compact) {
     return (
@@ -205,7 +232,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           {SLIDES.map((slide, idx) => (
             <figure
               key={slide.id}
-              className="relative h-[142px] w-full overflow-hidden bg-[#1e1e1b]"
+              className="relative h-[142px] w-full overflow-hidden bg-neutral-900"
             >
               <img
                 src={`/images/${slide.file}`}
@@ -219,7 +246,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               />
               <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 px-3 pb-2.5 text-white">
                 <div className="min-w-0">
-                  <p className="truncate font-serif text-[16px] leading-tight">
+                  <p className="truncate text-[15px] font-medium leading-tight tracking-[-0.02em]">
                     {slide.title}
                   </p>
                   <p className="truncate text-[10.5px] text-white/75">
@@ -241,7 +268,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
-      <div className="flex w-full min-w-0 flex-col items-center gap-3 rounded-2xl border border-[#171715]/8 bg-[#f4f1ea]/80 px-2 py-5 sm:px-5 sm:py-7 dark:border-white/10 dark:bg-[#141412]">
+      <div className="flex w-full min-w-0 flex-col items-center gap-3 rounded-2xl border border-black/10 bg-neutral-100/80 px-2 py-5 sm:px-5 sm:py-7 dark:border-white/10 dark:bg-neutral-950">
         <div className="w-full max-w-[600px] min-w-0">
           <Carousel
             label="Editorial destinations"
@@ -253,6 +280,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             interval={interval}
             showArrows={showArrows}
             showPagination={showPagination}
+            indicatorColor={indicatorColor ?? undefined}
             slideLabel={(i, total) =>
               `${SLIDES[i]?.title ?? 'Slide'} (${i + 1} of ${total})`
             }
@@ -260,7 +288,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             {SLIDES.map((slide, idx) => (
               <figure
                 key={slide.id}
-                className="relative aspect-[16/10] min-h-[150px] w-full overflow-hidden bg-[#1e1e1b]"
+                className="relative aspect-[16/10] min-h-[150px] w-full overflow-hidden bg-neutral-900"
               >
                 <img
                   src={`/images/${slide.file}`}
@@ -274,7 +302,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 />
                 <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 sm:p-4 text-white">
                   <div className="min-w-0">
-                    <p className="truncate font-serif text-[19px] leading-tight sm:text-[24px]">
+                    <p className="truncate text-[18px] font-medium leading-tight tracking-[-0.02em] sm:text-[22px]">
                       {slide.title}
                     </p>
                     <p className="truncate text-[11px] text-white/78 sm:text-xs">
@@ -293,7 +321,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
         {/* Live current index & quick jump bar */}
         <div className="flex w-full max-w-[600px] flex-wrap items-center justify-between gap-2 px-1">
-          <span className="font-mono text-[11px] tabular-nums text-[#5c5b56] dark:text-[#9c9b93]">
+          <span className="font-mono text-[11px] tabular-nums text-neutral-600 dark:text-neutral-400">
             Index {index + 1} / {SLIDES.length} · {activeSlide.title}
           </span>
           <div className="flex flex-wrap items-center gap-1">
@@ -303,10 +331,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={index === idx}
                 onClick={() => setIndex(idx)}
-                className={`cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10.5px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] dark:focus-visible:outline-[#6b82ff] ${
+                className={`cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10.5px] tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                   index === idx
-                    ? 'border-[#171715] bg-[#171715] text-white dark:border-[#f5f4ef] dark:bg-[#f5f4ef] dark:text-[#171715]'
-                    : 'border-[#171715]/10 bg-white/85 text-[#5c5b56] hover:text-[#171715] dark:border-white/12 dark:bg-[#1f1f1c] dark:text-[#a8a7a0] dark:hover:text-white'
+                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                    : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                 }`}
               >
                 {String(idx + 1).padStart(2, '0')}
@@ -317,16 +345,16 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Responsive customization controls (works cleanly down to 220px width) */}
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#171715]/10 bg-white/80 p-3.5 sm:grid-cols-2 sm:p-4 dark:border-white/10 dark:bg-[#191917]/90">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:grid-cols-2 sm:p-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="car-slide-size"
-              className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase"
             >
               Slide Size
             </label>
-            <span className="font-mono text-[11px] tabular-nums text-[#171715] dark:text-[#f5f4ef]">
+            <span className="font-mono text-[11px] tabular-nums text-[var(--ink)]">
               {Math.round(slideSize * 100)}%
             </span>
           </div>
@@ -338,7 +366,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={0.02}
             value={slideSize}
             onChange={(e) => setSlideSize(Number(e.target.value))}
-            className="w-full accent-[#243df5] dark:accent-[#6b82ff]"
+            className="w-full cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
           />
         </div>
 
@@ -346,11 +374,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="car-gap"
-              className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]"
+              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase"
             >
               Slide Gap
             </label>
-            <span className="font-mono text-[11px] tabular-nums text-[#171715] dark:text-[#f5f4ef]">
+            <span className="font-mono text-[11px] tabular-nums text-[var(--ink)]">
               {gap}px
             </span>
           </div>
@@ -362,12 +390,12 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={2}
             value={gap}
             onChange={(e) => setGap(Number(e.target.value))}
-            className="w-full accent-[#243df5] dark:accent-[#6b82ff]"
+            className="w-full cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
           />
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
             Autoplay
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -375,10 +403,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               type="button"
               aria-pressed={!autoplay}
               onClick={() => setAutoplay(false)}
-              className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] dark:focus-visible:outline-[#6b82ff] ${
+              className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                 !autoplay
-                  ? 'border-[#243df5] bg-[#243df5] text-white dark:border-[#5b72ff] dark:bg-[#5b72ff]'
-                  : 'border-[#171715]/10 bg-white text-[#171715]/80 hover:border-[#171715]/25 dark:border-white/12 dark:bg-[#22221f] dark:text-[#e6e5df]'
+                  ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                  : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
               }`}
             >
               Off
@@ -394,10 +422,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     setAutoplay(true);
                     setIntervalMs(opt.ms);
                   }}
-                  className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243df5] dark:focus-visible:outline-[#6b82ff] ${
+                  className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
                     active
-                      ? 'border-[#243df5] bg-[#243df5] text-white dark:border-[#5b72ff] dark:bg-[#5b72ff]'
-                      : 'border-[#171715]/10 bg-white text-[#171715]/80 hover:border-[#171715]/25 dark:border-white/12 dark:bg-[#22221f] dark:text-[#e6e5df]'
+                      ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                      : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
                   }`}
                 >
                   {opt.label}
@@ -408,16 +436,16 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#5c5b56] uppercase dark:text-[#9e9d95]">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
             Chrome
           </span>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-0.5 text-xs text-[#171715]/85 dark:text-[#e6e5df]">
+          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-0.5 text-xs text-[var(--ink)]">
             <label className="inline-flex cursor-pointer items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={showArrows}
                 onChange={(e) => setShowArrows(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#243df5] dark:accent-[#6b82ff]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Arrows
             </label>
@@ -426,11 +454,19 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="checkbox"
                 checked={showPagination}
                 onChange={(e) => setShowPagination(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#243df5] dark:accent-[#6b82ff]"
+                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
               />
               Worm pagination
             </label>
           </div>
+        </div>
+
+        <div className="sm:col-span-2">
+          <ColorField
+            label="Indicator color"
+            value={resolvedIndicatorColor}
+            onChange={setIndicatorColor}
+          />
         </div>
       </div>
     </div>
@@ -519,6 +555,12 @@ export const meta = {
       type: 'boolean',
       default: 'true',
       description: 'Displays the play/pause progress toggle when autoplay is enabled.',
+    },
+    {
+      name: 'indicatorColor',
+      type: 'string',
+      description:
+        'Optional custom hex color for the active worm pagination indicator and autoplay progress ring.',
     },
   ],
 };

@@ -42,6 +42,8 @@ export interface HuddleProps {
   defaultMuted?: boolean;
   /** Fired when the user toggles local mute. */
   onMuteChange?: (muted: boolean) => void;
+  /** Optional accent color for active speaking indicators and Join button. Defaults to adaptive monochrome. */
+  accentColor?: string;
   className?: string;
 }
 
@@ -80,17 +82,28 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+function getContrastTextColor(hex: string): '#000000' | '#ffffff' {
+  const clean = hex.trim().replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#ffffff';
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const luminance =
+    0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance > 0.179 ? '#000000' : '#ffffff';
+}
+
 function SoundBars({
   active,
   reducedMotion,
-  tone = 'cobalt',
+  accentColor,
 }: {
   active: boolean;
   reducedMotion: boolean;
-  tone?: 'cobalt' | 'white';
+  accentColor?: string;
 }) {
-  const barColor =
-    tone === 'white' ? 'bg-white' : 'bg-[#1D4ED8] dark:bg-[#60A5FA]';
   const heights: [number[], number[], number[]] = [
     [4, 12, 6, 10, 4],
     [6, 14, 5, 13, 6],
@@ -106,8 +119,13 @@ function SoundBars({
       {[0, 1, 2].map((bar) => (
         <motion.span
           key={bar}
+          style={active && accentColor ? { backgroundColor: accentColor } : undefined}
           className={`w-[2.5px] rounded-full ${
-            active ? barColor : 'bg-neutral-300 dark:bg-neutral-600'
+            active
+              ? accentColor
+                ? ''
+                : 'bg-neutral-950 dark:bg-white'
+              : 'bg-neutral-300 dark:bg-neutral-700'
           }`}
           initial={false}
           animate={
@@ -146,10 +164,12 @@ export function Huddle({
   muted,
   defaultMuted = false,
   onMuteChange,
+  accentColor,
   className = '',
 }: HuddleProps) {
   const prefersReducedMotion = useHydratedReducedMotion();
   const panelId = useId();
+  const accentInk = accentColor ? getContrastTextColor(accentColor) : undefined;
 
   const isJoinedControlled = joined !== undefined;
   const isMutedControlled = muted !== undefined;
@@ -230,22 +250,25 @@ export function Huddle({
       aria-labelledby={`${panelId}-title`}
       layout={!prefersReducedMotion}
       transition={spring}
-      className={`w-full max-w-[320px] overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-3.5 text-neutral-900 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-10px_rgba(15,23,42,0.12)] dark:border-white/[0.1] dark:bg-[#191b1f] dark:text-neutral-100 dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_14px_32px_-10px_rgba(0,0,0,0.65)] ${className}`}
+      className={`w-full max-w-[320px] overflow-hidden rounded-2xl border border-neutral-200 bg-white p-3.5 text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_28px_-10px_rgba(0,0,0,0.1)] dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:shadow-[0_1px_2px_rgba(0,0,0,0.5),0_14px_32px_-10px_rgba(0,0,0,0.75)] ${className}`}
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
+            style={isJoined && accentColor ? { backgroundColor: accentColor } : undefined}
             className={`h-2 w-2 shrink-0 rounded-full transition-colors ${
               isJoined
-                ? 'bg-emerald-500 dark:bg-emerald-400'
-                : 'bg-[#1D4ED8] dark:bg-[#60A5FA]'
+                ? accentColor
+                  ? ''
+                  : 'bg-neutral-950 dark:bg-white'
+                : 'bg-neutral-400 dark:bg-neutral-600'
             }`}
           />
           <h3
             id={`${panelId}-title`}
-            className="truncate text-[13px] font-semibold tracking-[-0.01em] text-neutral-900 dark:text-neutral-100"
+            className="truncate text-[13px] font-semibold tracking-[-0.01em] text-neutral-950 dark:text-neutral-50"
           >
             {title}
           </h3>
@@ -255,6 +278,7 @@ export function Huddle({
           <SoundBars
             active={isJoined && anySpeaking}
             reducedMotion={prefersReducedMotion}
+            accentColor={accentColor}
           />
           <span className="text-[11px] font-medium tabular-nums text-neutral-500 dark:text-neutral-400">
             {visibleParticipants.length} live
@@ -306,11 +330,20 @@ export function Huddle({
                           ? { duration: 0 }
                           : { duration: 0.2 }
                       }
-                      className="pointer-events-none absolute -inset-[3px] rounded-full ring-2 ring-[#1D4ED8] dark:ring-[#60A5FA]"
+                      style={
+                        accentColor
+                          ? { boxShadow: `0 0 0 2px ${accentColor}` }
+                          : undefined
+                      }
+                      className={`pointer-events-none absolute -inset-[3px] rounded-full ${
+                        accentColor
+                          ? ''
+                          : 'ring-2 ring-neutral-950 dark:ring-white'
+                      }`}
                     />
 
                     {/* Avatar Circle */}
-                    <div className="relative h-10 w-10 overflow-hidden rounded-full border border-black/[0.08] bg-neutral-100 dark:border-white/[0.12] dark:bg-neutral-800">
+                    <div className="relative h-10 w-10 overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900">
                       {person.avatar ? (
                         /* oxlint-disable-next-line nextjs/no-img-element */
                         <img
@@ -320,7 +353,7 @@ export function Huddle({
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <span className="flex h-full w-full items-center justify-center bg-[#EEF2FF] text-[12px] font-semibold text-[#1D4ED8] dark:bg-[#1D4ED8]/25 dark:text-[#93C5FD]">
+                        <span className="flex h-full w-full items-center justify-center bg-neutral-100 text-[12px] font-semibold text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100">
                           {getInitials(person.name)}
                         </span>
                       )}
@@ -348,7 +381,7 @@ export function Huddle({
                               ? { duration: 0 }
                               : { duration: 0.16 }
                           }
-                          className="absolute -right-0.5 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 border-white bg-rose-600 text-white dark:border-[#191b1f] dark:bg-rose-500"
+                          className="absolute -right-0.5 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 border-white bg-neutral-950 text-white dark:border-neutral-950 dark:bg-white dark:text-black"
                         >
                           <MicOff className="h-2.5 w-2.5" strokeWidth={2.4} />
                         </motion.span>
@@ -372,19 +405,42 @@ export function Huddle({
                               ? { duration: 0 }
                               : { duration: 0.16 }
                           }
-                          className="absolute -right-0.5 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 border-white bg-[#1D4ED8] dark:border-[#191b1f] dark:bg-[#3B82F6]"
+                          style={
+                            accentColor
+                              ? { backgroundColor: accentColor }
+                              : undefined
+                          }
+                          className={`absolute -right-0.5 -bottom-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 border-white dark:border-neutral-950 ${
+                            accentColor ? '' : 'bg-neutral-950 dark:bg-white'
+                          }`}
                         >
-                          <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                          <span
+                            style={
+                              accentInk
+                                ? { backgroundColor: accentInk }
+                                : undefined
+                            }
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              accentInk ? '' : 'bg-white dark:bg-black'
+                            }`}
+                          />
                         </motion.span>
                       ) : null}
                     </AnimatePresence>
                   </div>
 
                   <span
+                    style={
+                      isSpeaking && accentColor
+                        ? { color: accentColor }
+                        : undefined
+                    }
                     className={`max-w-[54px] truncate text-[11px] leading-tight ${
                       isSpeaking
-                        ? 'font-semibold text-[#1D4ED8] dark:text-[#60A5FA]'
-                        : 'font-medium text-neutral-600 dark:text-neutral-300'
+                        ? accentColor
+                          ? 'font-semibold'
+                          : 'font-semibold text-neutral-950 dark:text-white'
+                        : 'font-medium text-neutral-500 dark:text-neutral-400'
                     }`}
                   >
                     {person.name}
@@ -401,7 +457,16 @@ export function Huddle({
             type="button"
             onClick={handleJoin}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#1D4ED8] px-4 text-[12.5px] font-medium text-white shadow-[0_2px_8px_-2px_rgba(29,78,216,0.55)] transition-colors hover:bg-[#1E40AF] outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 dark:bg-[#2563EB] dark:shadow-[0_2px_10px_-2px_rgba(37,99,235,0.55)] dark:hover:bg-[#3B82F6] dark:focus-visible:ring-[#60A5FA] dark:focus-visible:ring-offset-[#191b1f]"
+            style={
+              accentColor
+                ? { backgroundColor: accentColor, color: accentInk }
+                : undefined
+            }
+            className={`inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full px-4 text-[12.5px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.12)] transition-[background-color,opacity] outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 dark:shadow-[0_1px_2px_rgba(0,0,0,0.4)] dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950 ${
+              accentColor
+                ? 'hover:opacity-90'
+                : 'bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200'
+            }`}
           >
             Join
           </motion.button>
@@ -427,15 +492,15 @@ export function Huddle({
             transition={spring}
             className="overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.08]">
+            <div className="flex items-center justify-between gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
               <button
                 type="button"
                 aria-pressed={isMuted}
                 onClick={handleToggleMute}
-                className={`inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-[12px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-1 dark:focus-visible:ring-[#60A5FA] dark:focus-visible:ring-offset-[#191b1f] ${
+                className={`inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-[12px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-1 dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950 ${
                   isMuted
-                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25'
-                    : 'border-black/[0.08] bg-neutral-50 text-neutral-800 hover:bg-neutral-100 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:bg-white/[0.1]'
+                    ? 'border-neutral-950 bg-neutral-950 text-white hover:bg-neutral-800 dark:border-white dark:bg-white dark:text-black dark:hover:bg-neutral-200'
+                    : 'border-neutral-200 bg-neutral-50 text-neutral-900 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800'
                 }`}
               >
                 {isMuted ? (
@@ -454,7 +519,7 @@ export function Huddle({
               <button
                 type="button"
                 onClick={handleLeave}
-                className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-rose-200/80 bg-white px-3 text-[12px] font-medium text-rose-600 transition-colors hover:bg-rose-50 outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 dark:border-rose-500/30 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/15 dark:focus-visible:ring-rose-400 dark:focus-visible:ring-offset-[#191b1f]"
+                className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-[12px] font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-1 dark:border-neutral-800 dark:bg-transparent dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-900 dark:hover:text-white dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950"
               >
                 <PhoneOff className="h-3.5 w-3.5" strokeWidth={2} />
                 <span>Leave</span>
