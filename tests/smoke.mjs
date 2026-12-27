@@ -173,6 +173,17 @@ async function checkDesktopHome(browser, errors) {
   await page.keyboard.press('Escape');
   await searchDialog.waitFor({ state: 'hidden', timeout: 3000 });
 
+  // Tilt Card gallery preview: displays only "Kleos" (no credit-card details)
+  const tiltStage = stage(page, 'tilt-card');
+  await centerInView(tiltStage);
+  await tiltStage.getByText('Kleos').first().waitFor({ state: 'visible', timeout: 3000 });
+  const tiltText = (await tiltStage.innerText()).replace(/\s+/g, ' ').trim();
+  assert.match(
+    tiltText,
+    /^kleos$/i,
+    `Tilt Card gallery preview should display only "Kleos", got ${JSON.stringify(tiltText)}`,
+  );
+
   // Liquid Toggle & Checkbox (pointer click + Space)
   for (const [slug, role, pick] of [['liquid-toggle', 'switch', 'first'], ['checkbox', 'checkbox', 'last']]) {
     const loc = stage(page, slug).getByRole(role)[pick]();
@@ -392,6 +403,93 @@ async function checkLiquidTogglePlaygroundCopy(browser, errors) {
   console.log('PASS Liquid Toggle playground copy updates after range key adjustment');
 }
 
+async function checkTiltCardColorCustomization(browser, errors) {
+  const { ctx, page } = await openContext(
+    browser,
+    {
+      viewport: { width: 1440, height: 900 },
+      colorScheme: 'light',
+      permissions: ['clipboard-read', 'clipboard-write'],
+    },
+    errors,
+  );
+  try {
+    await gotoOk(page, '/components/tilt-card');
+    await page.bringToFront();
+
+    const readClipboard = () => page.evaluate(() => navigator.clipboard.readText());
+    const copyOnce = async (btn, tag, label) => {
+      await btn.waitFor({ state: 'visible', timeout: 5000 });
+      await centerInView(btn);
+      const sentinel = `__kleos_clipboard_${tag}_${Date.now()}__`;
+      await page.evaluate((value) => navigator.clipboard.writeText(value), sentinel);
+      await btn.click();
+      return waitUntil(async () => {
+        const text = await readClipboard();
+        return text.trim().length > 0 && text !== sentinel ? text : false;
+      }, label, 5000);
+    };
+
+    const copyBtn = page.getByRole('button', { name: 'Copy code', exact: true }).first();
+    const originalCode = await copyOnce(copyBtn, 'tilt_initial', 'tilt-card initial copied code');
+    assert(/\bimport\b/.test(originalCode), 'Initial Tilt Card playground code missing import');
+
+    const customHex = '#ba3478';
+    const customHexRe = /#ba3478/i;
+    assert(
+      !customHexRe.test(originalCode),
+      'Initial Tilt Card playground code unexpectedly already contains #ba3478',
+    );
+
+    const preview = page.locator('main section').first();
+    const colorInput = preview.locator('input[type="color"]').first();
+    await colorInput.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(colorInput);
+    await colorInput.fill(customHex);
+    await waitUntil(
+      async () => (await colorInput.inputValue()).toLowerCase() === customHex,
+      'tilt-card color input value #ba3478',
+      3000,
+    );
+
+    let customizedCode = '';
+    await waitUntil(async () => {
+      customizedCode = await copyOnce(copyBtn, 'tilt_custom', 'tilt-card customized copied code');
+      return customizedCode !== originalCode && customHexRe.test(customizedCode);
+    }, 'tilt-card customized code containing #ba3478', 5000);
+    assert(/\bimport\b/.test(customizedCode), 'Customized Tilt Card playground code missing import');
+    assert(customHexRe.test(customizedCode), 'Customized Tilt Card copied code missing #ba3478');
+
+    const copyPromptBtn = page.getByRole('button', { name: /copy ai prompt/i }).first();
+    const aiPrompt = await copyOnce(copyPromptBtn, 'tilt_prompt', 'tilt-card AI prompt copy');
+    assert(
+      aiPrompt.includes(customizedCode.trim()),
+      'Copied AI prompt does not include customized Tilt Card example',
+    );
+    assert(customHexRe.test(aiPrompt), 'Copied AI prompt missing custom hex #ba3478');
+
+    const resetBtn = page.getByRole('button', { name: 'Reset playground', exact: true }).first();
+    await resetBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(resetBtn);
+    await resetBtn.click();
+    await waitUntil(
+      async () => (await colorInput.inputValue()).toLowerCase() !== customHex,
+      'tilt-card color input reset',
+      3000,
+    );
+
+    let resetCode = '';
+    await waitUntil(async () => {
+      resetCode = await copyOnce(copyBtn, 'tilt_reset', 'tilt-card reset copied code');
+      return resetCode === originalCode;
+    }, 'tilt-card reset restores original code', 5000);
+    assert.equal(resetCode, originalCode, 'Reset playground did not restore original Tilt Card code');
+  } finally {
+    await ctx.close();
+  }
+  console.log('PASS Tilt Card color customization, AI prompt sync, and playground reset');
+}
+
 async function checkReducedMotionAndMobile(browser, errors, tested) {
   const rm = await openContext(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, errors);
   await gotoOk(rm.page, '/');
@@ -468,6 +566,7 @@ try {
   const tested = await checkDesktopHome(browser, errors);
   await checkTheme(browser, errors);
   await checkLiquidTogglePlaygroundCopy(browser, errors);
+  await checkTiltCardColorCustomization(browser, errors);
   await checkReducedMotionAndMobile(browser, errors, tested);
   assert.equal(errors.length, 0, `Runtime/hydration errors detected:\n${errors.join('\n')}`);
   console.log('ALL SMOKE CHECKS PASSED');

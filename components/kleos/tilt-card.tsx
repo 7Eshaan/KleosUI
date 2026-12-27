@@ -39,7 +39,7 @@ export interface TiltCardProps {
   scale?: number;
   /** Enables dynamic directional drop shadow opposite the tilt. */
   shadow?: boolean;
-  /** Shadow tint color. */
+  /** Shadow color. */
   shadowColor?: string;
   /** Border radius in pixels shared by the card frame, glare, and illuminated edge. */
   radius?: number;
@@ -95,14 +95,14 @@ export function TiltCard({
   maxTilt = 14,
   perspective = 1000,
   glare = true,
-  glareOpacity = 0.36,
-  glareColor = 'rgba(255, 255, 255, 0.92)',
+  glareOpacity = 0.22,
+  glareColor = 'rgba(255, 255, 255, 0.72)',
   edgeLight = true,
-  edgeColor = 'rgba(186, 214, 255, 0.78)',
+  edgeColor = 'rgba(255, 255, 255, 0.42)',
   depth = 28,
   scale = 1.025,
   shadow = true,
-  shadowColor = 'rgba(15, 23, 42, 0.34)',
+  shadowColor = 'rgba(0, 0, 0, 0.32)',
   radius = 20,
   stiffness = 240,
   damping = 22,
@@ -122,7 +122,7 @@ export function TiltCard({
     2400,
   );
   const safeGlareOpacity = clamp(
-    Number.isFinite(glareOpacity) ? glareOpacity : 0.36,
+    Number.isFinite(glareOpacity) ? glareOpacity : 0.22,
     0,
     1,
   );
@@ -183,7 +183,7 @@ export function TiltCard({
     (v) => 1 + (safeScale - 1) * v,
   );
 
-  // Specular ribbon sweeps diagonally opposite the tilt with subtle angle shift
+  // Quiet specular sheen sweeps diagonally opposite the tilt only while interacting
   const glareAngle = useTransform(
     [springX, springY],
     ([x, y]: number[]) => 118 + x * 28 - y * 18,
@@ -194,27 +194,25 @@ export function TiltCard({
     [springX, springY],
     ([x, y]: number[]) => 50 + x * 34 + y * 24,
   );
-  const glareBandLead = useTransform(glareBandPos, (p) => p - 24);
-  const glareBandCoreStart = useTransform(glareBandPos, (p) => p - 3);
-  const glareBandCoreEnd = useTransform(glareBandPos, (p) => p + 3);
-  const glareBandTrail = useTransform(glareBandPos, (p) => p + 24);
+  const glareBandLead = useTransform(glareBandPos, (p) => p - 36);
+  const glareBandTrail = useTransform(glareBandPos, (p) => p + 36);
 
-  const glareRibbonBackground = useMotionTemplate`linear-gradient(${glareAngle}deg, transparent ${glareBandLead}%, ${glareColor} ${glareBandCoreStart}%, rgba(255, 255, 255, 0.98) ${glareBandPos}%, ${glareColor} ${glareBandCoreEnd}%, transparent ${glareBandTrail}%)`;
-  const glarePoolBackground = useMotionTemplate`radial-gradient(circle 190px at ${glarePosX}% ${glarePosY}%, ${glareColor}, transparent 72%)`;
+  const glareRibbonBackground = useMotionTemplate`linear-gradient(${glareAngle}deg, transparent ${glareBandLead}%, ${glareColor} ${glareBandPos}%, transparent ${glareBandTrail}%)`;
+  const glarePoolBackground = useMotionTemplate`radial-gradient(circle 200px at ${glarePosX}% ${glarePosY}%, ${glareColor}, transparent 74%)`;
   const glareAlpha = useTransform(
-    springEngage,
-    (v) => v * safeGlareOpacity,
-  );
-  const glarePoolAlpha = useTransform(
     springEngage,
     (v) => v * safeGlareOpacity * 0.55,
   );
+  const glarePoolAlpha = useTransform(
+    springEngage,
+    (v) => v * safeGlareOpacity * 0.42,
+  );
 
-  // Illuminated directional rim light
+  // Directional illuminated rim light (strictly 0 at rest)
   const edgePosX = useTransform(springX, (v) => 50 + v * 52);
   const edgePosY = useTransform(springY, (v) => 50 + v * 52);
-  const edgeBackground = useMotionTemplate`radial-gradient(240px circle at ${edgePosX}% ${edgePosY}%, rgba(255, 255, 255, 0.96) 0%, ${edgeColor} 38%, rgba(255, 255, 255, 0.14) 72%, transparent 100%)`;
-  const edgeAlpha = useTransform(springEngage, (v) => 0.22 + v * 0.78);
+  const edgeBackground = useMotionTemplate`radial-gradient(220px circle at ${edgePosX}% ${edgePosY}%, rgba(255, 255, 255, 0.68) 0%, ${edgeColor} 40%, rgba(255, 255, 255, 0.06) 72%, transparent 100%)`;
+  const edgeAlpha = useTransform(springEngage, (v) => v * 0.85);
 
   // Dynamic directional elevation shadow
   const shadowOffsetX = useTransform(springX, (v) => -v * 18);
@@ -224,7 +222,7 @@ export function TiltCard({
   );
   const shadowBlur = useTransform(springEngage, (e) => 28 + e * 18);
   const shadowSpread = useTransform(springEngage, (e) => -10 - e * 4);
-  const dynamicShadow = useMotionTemplate`${shadowOffsetX}px ${shadowOffsetY}px ${shadowBlur}px ${shadowSpread}px ${shadowColor}, 0px 4px 12px -4px rgba(15, 23, 42, 0.16)`;
+  const dynamicShadow = useMotionTemplate`${shadowOffsetX}px ${shadowOffsetY}px ${shadowBlur}px ${shadowSpread}px ${shadowColor}, 0px 4px 12px -4px rgba(0, 0, 0, 0.14)`;
 
   // Independent raised depth layer parallax (starts at 0px at rest for crisp text)
   const depthX = useTransform(springX, (v) => v * (safeDepth * 0.26));
@@ -312,7 +310,7 @@ export function TiltCard({
         boxShadow: shadow
           ? interactive
             ? dynamicShadow
-            : `0 12px 28px -12px ${shadowColor}, 0 3px 10px -4px rgba(15, 23, 42, 0.14)`
+            : `0 12px 28px -12px ${shadowColor}, 0 3px 10px -4px rgba(0, 0, 0, 0.14)`
           : undefined,
       }}
     >
@@ -326,7 +324,7 @@ export function TiltCard({
       >
         {children}
 
-        {/* Specular glare ribbon & radial sheen */}
+        {/* Quiet specular sheen & radial highlight (interactive only) */}
         {glare && interactive ? (
           <>
             <motion.div
@@ -336,7 +334,7 @@ export function TiltCard({
                 borderRadius: `${safeRadius}px`,
                 backgroundImage: glareRibbonBackground,
                 opacity: glareAlpha,
-                mixBlendMode: 'overlay',
+                mixBlendMode: 'screen',
               }}
             />
             <motion.div
@@ -346,24 +344,22 @@ export function TiltCard({
                 borderRadius: `${safeRadius}px`,
                 backgroundImage: glarePoolBackground,
                 opacity: glarePoolAlpha,
-                mixBlendMode: 'soft-light',
+                mixBlendMode: 'screen',
               }}
             />
           </>
         ) : null}
 
-        {/* Directional illuminated perimeter edge */}
-        {edgeLight ? (
+        {/* Directional illuminated perimeter edge (interactive only) */}
+        {edgeLight && interactive ? (
           <motion.div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               borderRadius: `${safeRadius}px`,
               padding: '1.25px',
-              backgroundImage: interactive
-                ? edgeBackground
-                : `linear-gradient(135deg, ${edgeColor}, transparent 55%)`,
-              opacity: interactive ? edgeAlpha : 0.35,
+              backgroundImage: edgeBackground,
+              opacity: edgeAlpha,
               WebkitMask:
                 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
               WebkitMaskComposite: 'xor',
@@ -415,7 +411,7 @@ export function TiltCard({
         onBlur={resetTilt}
         onKeyDown={handleKeyDown}
         className={cx(
-          'relative select-none outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-4 focus-visible:ring-offset-transparent',
+          'relative select-none outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/70 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent dark:focus-visible:ring-white/80',
           className,
         )}
         style={wrapperStyle}
