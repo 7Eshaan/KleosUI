@@ -6,7 +6,9 @@
 
 KleosUI is a free collection of animated React components. Try a gesture, tune the motion, then take the TypeScript source into your project. Each component lives in one file. You can change it without installing a KleosUI runtime or signing up for an account.
 
-The first collection includes 14 components and 17 loader variants. Start with the [Liquid Toggle](https://kleosui.vercel.app/components/liquid-toggle), drag the [Before & After](https://kleosui.vercel.app/components/before-after) divider, or flick through [Card Swap](https://kleosui.vercel.app/components/card-swap).
+The collection includes 21 components and 17 loader variants. Try scattering the dots in [Particles](https://kleosui.vercel.app/components/particles), drawing on the [Signature Pad](https://kleosui.vercel.app/components/signature-pad), or dragging the [Elastic Slider](https://kleosui.vercel.app/components/elastic-slider) past its limit.
+
+Each component page has a playground. Change a setting, then choose **Copy code** for a TSX example with those settings. **Source** contains the reusable implementation. The sun and moon button in the header switches between light and dark themes. The site follows your device until you choose a theme.
 
 ## Quick Start
 
@@ -24,6 +26,13 @@ For manual installation, copy [the standalone switch](./components/kleos/liquid-
 
 | Component | Family | Install |
 | --- | --- | --- |
+| [Tilt Card](https://kleosui.vercel.app/components/tilt-card) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/tilt-card.json` |
+| [Particles](https://kleosui.vercel.app/components/particles) | Feedback | `npx shadcn@latest add https://kleosui.vercel.app/r/particles.json` |
+| [Signature Pad](https://kleosui.vercel.app/components/signature-pad) | Controls | `npx shadcn@latest add https://kleosui.vercel.app/r/signature-pad.json` |
+| [Range Histogram Slider](https://kleosui.vercel.app/components/range-histogram-slider) | Controls | `npx shadcn@latest add https://kleosui.vercel.app/r/range-histogram-slider.json` |
+| [Expandable Card](https://kleosui.vercel.app/components/expandable-card) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/expandable-card.json` |
+| [Carousel](https://kleosui.vercel.app/components/carousel) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/carousel.json` |
+| [Elastic Slider](https://kleosui.vercel.app/components/elastic-slider) | Controls | `npx shadcn@latest add https://kleosui.vercel.app/r/elastic-slider.json` |
 | [Image Accordion](https://kleosui.vercel.app/components/image-accordion) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/image-accordion.json` |
 | [Liquid Toggle](https://kleosui.vercel.app/components/liquid-toggle) | Controls | `npx shadcn@latest add https://kleosui.vercel.app/r/liquid-toggle.json` |
 | [Card Swap](https://kleosui.vercel.app/components/card-swap) | Media | `npx shadcn@latest add https://kleosui.vercel.app/r/card-swap.json` |

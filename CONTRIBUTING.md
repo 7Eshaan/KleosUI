@@ -14,6 +14,7 @@ Write an original implementation. When an existing interaction inspires you, des
 2. Create the matching file under `examples`. Provide a compact working preview and a full example with controls that make the interaction easy to explore. Keep sample data in the example.
 3. Document dependencies, a runnable usage snippet, defaults, callbacks and accessibility behavior in the example's `meta` export. Mention any assets the consumer needs to supply.
 4. Register the example in the catalog and demo map. Regenerate the registry with `npm run generate`. Edit the original component when making changes so the demo and downloaded file stay in sync.
+5. Call `usePlaygroundCode` from `@/lib/playground` in the demo before any early returns. Pass `null` in compact mode and a complete TSX example in the playground. Build the example from the same values that drive the preview. Serialize editable strings safely and keep transient input such as signature strokes out of the snippet.
 
 ## Review before submitting
 
@@ -22,5 +23,6 @@ Write an original implementation. When an existing interaction inspires you, des
 - Interrupt the animation, reverse direction, cancel a gesture and unmount mid-transition. Verify that timers, observers, pointer capture and audio resources are released.
 - Test reduced motion, disabled states, repeated inputs and a controlled parent that declines a change. Verify that callbacks fire once per action.
 - Copy the published file into a clean project. Check its dependencies and confirm that it looks and behaves like the example. Run lint, type checking and the production build.
+- Check light and dark themes. Adjust a setting, copy the example, and confirm it reproduces your change. Reset the playground and confirm the copied example returns to its defaults.
 
 Include a short interaction recording or screenshots in your pull request, along with the checks you ran. Describe any remaining limitations so reviewers can reproduce them.
