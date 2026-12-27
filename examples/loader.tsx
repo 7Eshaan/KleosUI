@@ -7,6 +7,8 @@ import {
   LOADER_VARIANTS,
   type LoaderVariant,
 } from '@/components/kleos/loader';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const DETERMINATE_VARIANTS = new Set<LoaderVariant>([
@@ -61,66 +63,6 @@ const CATEGORY_OPTIONS: Array<{
   },
 ];
 
-interface InkSwatch {
-  key: string;
-  label: string;
-  preview: string;
-  dot: string;
-  codeClassName: string;
-}
-
-const INK_SWATCHES: readonly InkSwatch[] = [
-  {
-    key: 'cobalt',
-    label: 'Cobalt',
-    preview: 'var(--cobalt, #243df5)',
-    dot: '#243df5',
-    codeClassName: 'text-[#243df5]',
-  },
-  {
-    key: 'ink',
-    label: 'Adaptive Ink',
-    preview: 'var(--ink, #171715)',
-    dot: 'var(--ink, #171715)',
-    codeClassName: 'text-neutral-900 dark:text-neutral-100',
-  },
-  {
-    key: 'cyan',
-    label: 'Cyan',
-    preview: '#06b6d4',
-    dot: '#06b6d4',
-    codeClassName: 'text-[#06b6d4]',
-  },
-  {
-    key: 'emerald',
-    label: 'Emerald',
-    preview: '#10b981',
-    dot: '#10b981',
-    codeClassName: 'text-[#10b981]',
-  },
-  {
-    key: 'violet',
-    label: 'Violet',
-    preview: '#8b5cf6',
-    dot: '#8b5cf6',
-    codeClassName: 'text-[#8b5cf6]',
-  },
-  {
-    key: 'amber',
-    label: 'Amber',
-    preview: '#f59e0b',
-    dot: '#f59e0b',
-    codeClassName: 'text-[#f59e0b]',
-  },
-  {
-    key: 'rose',
-    label: 'Rose',
-    preview: '#f43f5e',
-    dot: '#f43f5e',
-    codeClassName: 'text-[#f43f5e]',
-  },
-];
-
 function formatJsxStringProp(value: string): string {
   const serialized = JSON.stringify(value);
   return /[\\"&<>\r\n\u2028\u2029]/.test(value) ? `{${serialized}}` : serialized;
@@ -134,7 +76,7 @@ export const meta = {
 
 export function LoadingState() {
   return (
-    <div className="flex items-center gap-6 text-[#243df5]">
+    <div className="flex items-center gap-6 text-neutral-950 dark:text-white">
       <Loader variant="morph" size={32} label="Loading workspace" />
       <Loader variant="metaballs" size={32} />
       <Loader variant="percent" size={36} progress={72} label="Upload progress" />
@@ -208,6 +150,7 @@ export function LoadingState() {
 };
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme } = useTheme();
   const [variant, setVariant] = useState<LoaderVariant>('morph');
   const [category, setCategory] = useState<LoaderCategory>('all');
   const [hoveredVariant, setHoveredVariant] = useState<LoaderVariant | null>(null);
@@ -216,7 +159,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [paused, setPaused] = useState<boolean>(false);
   const [determinate, setDeterminate] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(68);
-  const [swatchKey, setSwatchKey] = useState<string>('cobalt');
+  const [customColor, setCustomColor] = useState<string | null>(null);
   const [label, setLabel] = useState<string>('Loading workspace');
   const [scrambleText, setScrambleText] = useState<string>('SYNCED');
   const [scrambleChars, setScrambleChars] = useState<string>('01KLEOS/+-*#');
@@ -224,8 +167,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   const supportsProgress = DETERMINATE_VARIANTS.has(variant);
   const activeProgress = supportsProgress && determinate ? progress : undefined;
-  const activeSwatch =
-    INK_SWATCHES.find((item) => item.key === swatchKey) ?? INK_SWATCHES[0]!;
+  const defaultColorHex = theme === 'dark' ? '#ffffff' : '#0a0a0a';
+  const resolvedColorHex = customColor ?? defaultColorHex;
   const effectiveLabel = label.trim() || 'Loading';
   const effectiveScrambleChars = scrambleChars.length > 0 ? scrambleChars : '01';
   const effectiveScrambleText =
@@ -261,7 +204,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       );
     }
     propsLines.push(`      label=${formatJsxStringProp(effectiveLabel)}`);
-    propsLines.push(`      className=${JSON.stringify(activeSwatch.codeClassName)}`);
+    if (customColor) {
+      propsLines.push(`      style={{ color: ${JSON.stringify(customColor)} }}`);
+    } else {
+      propsLines.push('      className="text-neutral-950 dark:text-white"');
+    }
 
     return [
       "import { Loader } from '@/components/kleos/loader';",
@@ -285,7 +232,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     scrambleLength,
     effectiveScrambleChars,
     effectiveLabel,
-    activeSwatch.codeClassName,
+    customColor,
   ]);
 
   usePlaygroundCode(compact ? null : generatedCode);
@@ -293,7 +240,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div className="flex h-full min-h-[200px] w-full items-center justify-center px-3">
-        <div className="flex max-w-full flex-wrap items-center justify-center gap-4 text-[var(--cobalt,#243df5)] sm:gap-6">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-4 text-neutral-950 dark:text-white sm:gap-6">
           <Loader variant="morph" size={30} label="Morphing shape loader" />
           <Loader variant="metaballs" size={30} label="Liquid metaballs loader" />
           <Loader variant="helix" size={28} label="Double helix loader" />
@@ -308,15 +255,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const visibleVariants = LOADER_VARIANTS.filter(activeCategoryObj.filter);
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-5 font-sans text-[var(--ink,#171715)]">
+    <div className="flex w-full min-w-0 flex-col gap-5 font-sans text-neutral-950 dark:text-neutral-50">
       {/* Studio Stage */}
-      <div className="relative flex min-h-[230px] w-full flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[#faf9f5] px-4 py-4 dark:bg-[#16171b] sm:px-6">
+      <div className="relative flex min-h-[230px] w-full flex-col items-center justify-between gap-4 rounded-2xl border border-black/[0.08] bg-neutral-50 px-4 py-4 dark:border-white/[0.1] dark:bg-black sm:px-6">
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ink,#171715)]">
+            <span className="rounded-md border border-black/[0.1] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-neutral-950 dark:border-white/[0.12] dark:bg-neutral-950 dark:text-neutral-50">
               {variant}
             </span>
-            <span className="font-mono text-[11px] text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
               {size}px · {speed.toFixed(1)}x ·{' '}
               {activeProgress !== undefined ? `${activeProgress}%` : 'indeterminate'}
             </span>
@@ -326,10 +273,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             type="button"
             aria-pressed={paused}
             onClick={() => setPaused((p) => !p)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
               paused
-                ? 'border-transparent bg-[var(--primary,#243df5)] text-white'
-                : 'border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] text-[var(--ink,#171715)] hover:bg-black/[0.03] dark:hover:bg-white/[0.06]'
+                ? 'border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black'
+                : 'border-black/[0.1] bg-white text-neutral-950 hover:bg-neutral-100 dark:border-white/[0.12] dark:bg-neutral-950 dark:text-neutral-50 dark:hover:bg-neutral-900'
             }`}
           >
             {paused ? (
@@ -347,30 +294,30 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex min-h-[96px] items-center justify-center py-2">
-          <div style={{ color: activeSwatch.preview }}>
-            <Loader
-              variant={variant}
-              size={size}
-              speed={speed}
-              paused={paused}
-              progress={activeProgress}
-              scrambleChars={effectiveScrambleChars}
-              scrambleText={
-                variant === 'scramble' ? effectiveScrambleText : undefined
-              }
-              scrambleLength={scrambleLength}
-              label={effectiveLabel}
-            />
-          </div>
+          <Loader
+            variant={variant}
+            size={size}
+            speed={speed}
+            paused={paused}
+            progress={activeProgress}
+            scrambleChars={effectiveScrambleChars}
+            scrambleText={
+              variant === 'scramble' ? effectiveScrambleText : undefined
+            }
+            scrambleLength={scrambleLength}
+            label={effectiveLabel}
+            className={customColor ? undefined : 'text-neutral-950 dark:text-white'}
+            style={customColor ? { color: customColor } : undefined}
+          />
         </div>
 
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline,rgba(23,23,21,0.08))] pt-2.5 font-mono text-[11px] text-[var(--ink-muted,#5c5b56)]">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-black/[0.08] pt-2.5 font-mono text-[11px] text-neutral-500 dark:border-white/[0.1] dark:text-neutral-400">
           <span className="truncate">
             role=&quot;{activeProgress !== undefined ? 'progressbar' : 'status'}&quot; ·
             aria-label=&quot;{effectiveLabel}&quot;
           </span>
           <span className="shrink-0">
-            {paused ? 'Paused' : activeSwatch.label}
+            {paused ? 'Paused' : customColor ? customColor.toUpperCase() : 'Adaptive'}
           </span>
         </div>
       </div>
@@ -391,10 +338,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setCategory(opt.key)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
                     active
-                      ? 'bg-[var(--ink,#171715)] text-[var(--paper,#fbfaf7)]'
-                      : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
+                      ? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
+                      : 'bg-white text-neutral-600 ring-1 ring-black/[0.1] hover:text-neutral-950 dark:bg-neutral-950 dark:text-neutral-400 dark:ring-white/[0.12] dark:hover:bg-neutral-900 dark:hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -402,7 +349,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               );
             })}
           </div>
-          <span className="font-mono text-[10.5px] text-[var(--ink-muted,#5c5b56)]">
+          <span className="font-mono text-[10.5px] text-neutral-500 dark:text-neutral-400">
             Dot = determinate progress
           </span>
         </div>
@@ -421,10 +368,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 onPointerLeave={() =>
                   setHoveredVariant((prev) => (prev === item ? null : prev))
                 }
-                className={`relative flex flex-col items-center justify-center gap-2 rounded-xl border px-2 py-3 text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                className={`relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border px-2 py-3 text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
                   active
-                    ? 'border-[var(--cobalt,#243df5)] bg-[var(--cobalt,#243df5)]/[0.08] text-[var(--cobalt,#243df5)]'
-                    : 'border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] hover:border-[var(--ink-muted,#5c5b56)]/45 hover:text-[var(--ink,#171715)]'
+                    ? 'border-neutral-950 bg-neutral-950/[0.06] text-neutral-950 dark:border-white dark:bg-white/[0.08] dark:text-white'
+                    : 'border-black/[0.08] bg-white text-neutral-500 hover:border-neutral-400 hover:text-neutral-950 dark:border-white/[0.1] dark:bg-neutral-950 dark:text-neutral-400 dark:hover:border-neutral-600 dark:hover:text-white'
                 }`}
               >
                 {itemSupportsProgress ? (
@@ -433,8 +380,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     title="Supports determinate progress"
                     className={`absolute top-2 right-2 h-1.5 w-1.5 rounded-full ${
                       active
-                        ? 'bg-[var(--cobalt,#243df5)]'
-                        : 'bg-[var(--ink-muted,#5c5b56)]/35'
+                        ? 'bg-neutral-950 dark:bg-white'
+                        : 'bg-neutral-400/50 dark:bg-neutral-500/50'
                     }`}
                   />
                 ) : null}
@@ -455,7 +402,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     label={item}
                   />
                 </span>
-                <span className="max-w-full truncate font-mono text-[10px] leading-none tracking-tight text-[var(--ink-muted,#5c5b56)]">
+                <span className="max-w-full truncate font-mono text-[10px] leading-none tracking-tight text-neutral-500 dark:text-neutral-400">
                   {item}
                 </span>
               </button>
@@ -465,16 +412,16 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Studio Controls */}
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--panel,#f7f6f1)] p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-black/[0.08] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/[0.1] dark:bg-neutral-950">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <label
               htmlFor="loader-size"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
             >
               Size
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
               {size}px
             </span>
           </div>
@@ -486,7 +433,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={2}
             value={size}
             onChange={(e) => setSize(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)]"
+            className="accent-neutral-950 dark:accent-white"
           />
         </div>
 
@@ -494,11 +441,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="loader-speed"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
             >
               Speed
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
               {speed.toFixed(1)}x
             </span>
           </div>
@@ -510,7 +457,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={0.1}
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)]"
+            className="accent-neutral-950 dark:accent-white"
           />
         </div>
 
@@ -519,8 +466,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             <label
               className={`inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.06em] uppercase ${
                 supportsProgress
-                  ? 'cursor-pointer text-[var(--ink-muted,#5c5b56)]'
-                  : 'cursor-not-allowed text-[var(--ink-muted,#5c5b56)]/50'
+                  ? 'cursor-pointer text-neutral-500 dark:text-neutral-400'
+                  : 'cursor-not-allowed text-neutral-400 dark:text-neutral-600'
               }`}
             >
               <input
@@ -528,11 +475,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 checked={supportsProgress && determinate}
                 disabled={!supportsProgress}
                 onChange={(e) => setDeterminate(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--primary,#243df5)] disabled:opacity-40"
+                className="h-3.5 w-3.5 rounded accent-neutral-950 disabled:opacity-40 dark:accent-white"
               />
               Progress
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
               {!supportsProgress
                 ? 'N/A'
                 : determinate
@@ -549,51 +496,20 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             disabled={!supportsProgress || !determinate}
             value={progress}
             onChange={(e) => setProgress(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)] disabled:opacity-35"
+            className="accent-neutral-950 disabled:opacity-35 dark:accent-white"
           />
         </div>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
-              Ink Swatch
-            </span>
-            <span className="font-mono text-[11px] text-[var(--ink-muted,#5c5b56)]">
-              {activeSwatch.label}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            {INK_SWATCHES.map((swatch) => {
-              const selected = swatch.key === swatchKey;
-              return (
-                <button
-                  key={swatch.key}
-                  type="button"
-                  aria-label={`Color swatch: ${swatch.label}`}
-                  aria-pressed={selected}
-                  title={swatch.label}
-                  onClick={() => setSwatchKey(swatch.key)}
-                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
-                    selected
-                      ? 'border-[var(--cobalt,#243df5)] ring-2 ring-[var(--cobalt,#243df5)]/35'
-                      : 'border-[var(--hairline,rgba(23,23,21,0.18))]'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-4 w-4 rounded-full"
-                    style={{ backgroundColor: swatch.dot }}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <ColorField
+          label="Loader color"
+          value={resolvedColorHex}
+          onChange={setCustomColor}
+        />
 
         <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
           <label
             htmlFor="loader-accessible-label"
-            className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+            className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
           >
             Accessible Label (aria-label &amp; screen reader status)
           </label>
@@ -603,18 +519,18 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="Loading workspace"
-            className="w-full min-w-0 rounded-md border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-2.5 py-1.5 text-xs text-[var(--ink,#171715)] placeholder:text-[var(--ink-muted,#5c5b56)]/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cobalt,#243df5)]"
+            className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
           />
         </div>
       </div>
 
       {/* Scramble Studio Options */}
       {variant === 'scramble' ? (
-        <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--panel,#f7f6f1)] p-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 rounded-xl border border-black/[0.08] bg-white p-4 sm:grid-cols-3 dark:border-white/[0.1] dark:bg-neutral-950">
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="loader-scramble-text"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
             >
               Scramble Target Text
             </label>
@@ -624,14 +540,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               value={scrambleText}
               onChange={(e) => setScrambleText(e.target.value)}
               placeholder="Leave blank for random"
-              className="w-full min-w-0 rounded-md border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink,#171715)] placeholder:text-[var(--ink-muted,#5c5b56)]/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cobalt,#243df5)]"
+              className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="loader-scramble-chars"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
             >
               Scramble Alphabet
             </label>
@@ -641,7 +557,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               value={scrambleChars}
               onChange={(e) => setScrambleChars(e.target.value)}
               placeholder="01KLEOS/+-*#"
-              className="w-full min-w-0 rounded-md border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink,#171715)] placeholder:text-[var(--ink-muted,#5c5b56)]/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cobalt,#243df5)]"
+              className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
             />
           </div>
 
@@ -649,11 +565,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             <div className="flex items-center justify-between">
               <label
                 htmlFor="loader-scramble-length"
-                className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+                className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
               >
                 Random Length
               </label>
-              <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+              <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
                 {effectiveScrambleText
                   ? `${effectiveScrambleText.length} (target)`
                   : `${scrambleLength} chars`}
@@ -668,7 +584,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               disabled={Boolean(effectiveScrambleText)}
               value={scrambleLength}
               onChange={(e) => setScrambleLength(Number(e.target.value))}
-              className="accent-[var(--primary,#243df5)] disabled:opacity-35"
+              className="accent-neutral-950 disabled:opacity-35 dark:accent-white"
             />
           </div>
         </div>

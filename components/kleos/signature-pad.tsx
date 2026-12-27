@@ -816,10 +816,10 @@ export function SignaturePad({
           }}
           transition={surfaceTransition}
           className={cx(
-            'relative overflow-hidden border border-[#171715]/[0.11] bg-[#FFFEFB] text-[#18181B] dark:border-white/[0.12] dark:bg-[#131722] dark:text-slate-100',
+            'relative overflow-hidden border border-black/[0.12] bg-white text-neutral-950 dark:border-white/[0.14] dark:bg-neutral-950 dark:text-white',
             isSigned
-              ? 'inline-flex shadow-[0_8px_22px_-12px_rgba(23,23,21,0.28),0_1px_2px_rgba(23,23,21,0.06)] dark:shadow-[0_10px_26px_-12px_rgba(0,0,0,0.68)]'
-              : 'flex w-full flex-col shadow-[0_14px_30px_-20px_rgba(23,23,21,0.28),0_2px_6px_-2px_rgba(23,23,21,0.06)] dark:shadow-[0_16px_34px_-18px_rgba(0,0,0,0.72)]',
+              ? 'inline-flex shadow-[0_8px_22px_-12px_rgba(0,0,0,0.24),0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_26px_-12px_rgba(0,0,0,0.72)]'
+              : 'flex w-full flex-col shadow-[0_14px_30px_-20px_rgba(0,0,0,0.22),0_2px_6px_-2px_rgba(0,0,0,0.05)] dark:shadow-[0_16px_34px_-18px_rgba(0,0,0,0.76)]',
             disabled && 'opacity-65',
           )}
           style={{
@@ -846,7 +846,7 @@ export function SignaturePad({
                 }
                 transition={contentTransition}
                 className={cx(
-                  'group relative z-10 inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-medium tracking-[-0.01em] text-[#171715] transition-colors hover:bg-black/[0.025] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#243df5] dark:text-slate-100 dark:hover:bg-white/[0.04]',
+                  'group relative z-10 inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-medium tracking-[-0.01em] text-neutral-950 transition-colors hover:bg-black/[0.03] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-950 dark:text-white dark:hover:bg-white/[0.05] dark:focus-visible:ring-white',
                   disabled ? 'cursor-not-allowed' : 'cursor-pointer',
                 )}
               >
@@ -863,12 +863,12 @@ export function SignaturePad({
                           damping: 24,
                         }
                   }
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs dark:bg-emerald-500"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white shadow-xs dark:bg-white dark:text-neutral-950"
                 >
                   <Check className="h-3 w-3 stroke-[2.75]" aria-hidden="true" />
                 </motion.span>
                 <span>{signedLabel}</span>
-                <span className="ml-0.5 text-[11px] font-normal text-[#595750] transition-colors group-hover:text-[#243df5] dark:text-slate-300 dark:group-hover:text-[#93A8FF]">
+                <span className="ml-0.5 text-[11px] font-normal text-neutral-500 transition-colors group-hover:text-neutral-950 dark:text-neutral-400 dark:group-hover:text-white">
                   · Sign again
                 </span>
               </motion.button>
@@ -899,11 +899,11 @@ export function SignaturePad({
                 {/* Delicate corner registration hairlines */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-3 h-2 w-2 border-l border-t border-[#171715]/[0.12] dark:border-white/[0.14]"
+                  className="pointer-events-none absolute left-3 top-3 h-2 w-2 border-l border-t border-black/[0.12] dark:border-white/[0.14]"
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-3 top-3 h-2 w-2 border-r border-t border-[#171715]/[0.12] dark:border-white/[0.14]"
+                  className="pointer-events-none absolute right-3 top-3 h-2 w-2 border-r border-t border-black/[0.12] dark:border-white/[0.14]"
                 />
 
                 {/* Drawing / Typing Surface */}
@@ -933,7 +933,7 @@ export function SignaturePad({
                         }
                       }}
                       placeholder={placeholder}
-                      className="w-full border-b border-dashed border-[#171715]/[0.24] bg-transparent pb-1.5 text-center font-serif text-[28px] italic tracking-[-0.01em] outline-none placeholder:font-sans placeholder:text-[13px] placeholder:not-italic placeholder:text-[#636159] focus:border-[#243df5] dark:border-white/[0.22] dark:placeholder:text-slate-400"
+                      className="w-full border-b border-dashed border-black/[0.22] bg-transparent pb-1.5 text-center font-serif text-[28px] italic tracking-[-0.01em] outline-none placeholder:font-sans placeholder:text-[13px] placeholder:not-italic placeholder:text-neutral-500 focus:border-neutral-950 dark:border-white/[0.22] dark:placeholder:text-neutral-400 dark:focus:border-white"
                       style={{
                         color: isAutoInk ? undefined : inkColor,
                       }}
@@ -970,7 +970,7 @@ export function SignaturePad({
                     {/* Understated ruled signing baseline */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-5 bottom-[28%] border-b border-[#171715]/[0.13] dark:border-white/[0.13]"
+                      className="pointer-events-none absolute inset-x-5 bottom-[28%] border-b border-black/[0.12] dark:border-white/[0.14]"
                     />
 
                     {/* Tiny pen nib & whisper-quiet Sign here prompt */}
@@ -986,7 +986,7 @@ export function SignaturePad({
                           ? { duration: 0 }
                           : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
                       }
-                      className="pointer-events-none absolute bottom-[calc(28%+7px)] left-5 flex items-center gap-1.5 text-[#5E5C55] dark:text-slate-300"
+                      className="pointer-events-none absolute bottom-[calc(28%+7px)] left-5 flex items-center gap-1.5 text-neutral-500 dark:text-neutral-400"
                     >
                       <FountainNibIcon className="h-3.5 w-3.5 shrink-0 opacity-85" />
                       <span className="text-[12px] font-normal tracking-[0.01em]">
@@ -1016,7 +1016,7 @@ export function SignaturePad({
                 )}
 
                 {/* Quiet tactile slip footer bar */}
-                <div className="flex h-9 items-center justify-between gap-2 border-t border-[#171715]/[0.06] bg-[#F8F6F1]/75 px-3 dark:border-white/[0.06] dark:bg-white/[0.025]">
+                <div className="flex h-9 items-center justify-between gap-2 border-t border-black/[0.07] bg-neutral-50 px-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
                   <div className="flex items-center gap-1">
                     {allowTypedFallback ? (
                       <button
@@ -1031,7 +1031,7 @@ export function SignaturePad({
                         aria-label={
                           typedMode ? 'Draw signature' : 'Type signature'
                         }
-                        className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-[#595750] transition-colors hover:bg-[#171715]/[0.06] hover:text-[#171715] disabled:cursor-not-allowed disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+                        className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-black/[0.06] hover:text-neutral-950 disabled:cursor-not-allowed disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus-visible:ring-white"
                       >
                         {typedMode ? (
                           <>
@@ -1046,7 +1046,7 @@ export function SignaturePad({
                         )}
                       </button>
                     ) : (
-                      <span className="font-mono text-[10px] tracking-[0.06em] text-[#595750] uppercase dark:text-slate-400">
+                      <span className="font-mono text-[10px] tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400">
                         Ink
                       </span>
                     )}
@@ -1060,7 +1060,7 @@ export function SignaturePad({
                         onClick={handleUndo}
                         aria-label="Undo last stroke"
                         title="Undo"
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#595750] transition-colors hover:bg-[#171715]/[0.06] hover:text-[#171715] disabled:cursor-not-allowed disabled:opacity-35 outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-black/[0.06] hover:text-neutral-950 disabled:cursor-not-allowed disabled:opacity-35 outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus-visible:ring-white"
                       >
                         <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -1072,7 +1072,7 @@ export function SignaturePad({
                       onClick={handleClear}
                       aria-label="Clear signature"
                       title="Clear"
-                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#595750] transition-colors hover:bg-[#171715]/[0.06] hover:text-[#171715] disabled:cursor-not-allowed disabled:opacity-35 outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-black/[0.06] hover:text-neutral-950 disabled:cursor-not-allowed disabled:opacity-35 outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus-visible:ring-white"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -1082,7 +1082,7 @@ export function SignaturePad({
                         type="button"
                         disabled={disabled || !hasContent || isRewinding}
                         onClick={handleManualConfirm}
-                        className="ml-0.5 inline-flex h-6 cursor-pointer items-center gap-1 rounded-full bg-[#171715] px-2.5 text-[11px] font-medium text-[#FFFEFB] transition-colors hover:bg-[#243df5] disabled:cursor-not-allowed disabled:opacity-30 outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-[#6782FF] dark:hover:text-white"
+                        className="ml-0.5 inline-flex h-6 cursor-pointer items-center gap-1 rounded-full bg-neutral-950 px-2.5 text-[11px] font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-30 outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 dark:focus-visible:ring-white"
                       >
                         <Check
                           className="h-3 w-3 stroke-[2.5]"

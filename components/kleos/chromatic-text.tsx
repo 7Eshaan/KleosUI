@@ -12,7 +12,7 @@ export interface ChromaticTextProps {
   suffix?: string;
   /** Sequence of words to cycle through with the diffraction sweep. */
   words: string[];
-  /** Spectral colors used for the sweeping diffraction edge and optical fringe. */
+  /** Gradient stop colors used for the sweeping diffraction edge and optical fringe (defaults to theme-aware monochrome). */
   palette?: string[];
   /** Settled text color for incoming words. Defaults to currentColor. */
   foreground?: string;
@@ -30,7 +30,7 @@ export interface ChromaticTextProps {
   once?: boolean;
   /** IntersectionObserver rootMargin for viewport triggering (e.g. "-40px"). */
   margin?: string;
-  /** Horizontal pixel offset for the subtle RGB optical fringe split. */
+  /** Horizontal pixel offset for the subtle optical fringe split. */
   chromaticOffset?: number;
   /** Semantic wrapper element. */
   as?: ChromaticTextElement;
@@ -40,14 +40,8 @@ export interface ChromaticTextProps {
   wordClassName?: string;
 }
 
-const DEFAULT_PALETTE = [
-  '#243df5',
-  '#00b8ff',
-  '#14d9a6',
-  '#f5b31a',
-  '#ff3b6b',
-  '#7c3aed',
-];
+const LIGHT_DEFAULT_PALETTE = ['#0a0a0a', '#d4d4d4', '#525252'];
+const DARK_DEFAULT_PALETTE = ['#ffffff', '#525252', '#a3a3a3'];
 
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -75,11 +69,47 @@ function useHydratedReducedMotion(): boolean {
   );
 }
 
+function subscribeDarkTheme(cb: () => void): () => void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return () => {};
+  }
+  const observer = new MutationObserver(cb);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme', 'class'],
+  });
+  const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+  mq?.addEventListener('change', cb);
+  return () => {
+    observer.disconnect();
+    mq?.removeEventListener('change', cb);
+  };
+}
+
+function getDarkThemeSnapshot(): boolean {
+  if (typeof document === 'undefined') return false;
+  const root = document.documentElement;
+  const dataTheme = root.getAttribute('data-theme');
+  if (dataTheme === 'dark') return true;
+  if (dataTheme === 'light') return false;
+  if (root.classList.contains('dark')) return true;
+  if (root.classList.contains('light')) return false;
+  return Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+}
+
+function useHydratedDarkTheme(): boolean {
+  return useSyncExternalStore(
+    subscribeDarkTheme,
+    getDarkThemeSnapshot,
+    () => false,
+  );
+}
+
 export function ChromaticText({
   prefix,
   suffix,
   words,
-  palette = DEFAULT_PALETTE,
+  palette,
   foreground = 'currentColor',
   duration = 0.88,
   initialDelay = 0.25,
@@ -94,6 +124,7 @@ export function ChromaticText({
   wordClassName,
 }: ChromaticTextProps) {
   const reducedMotion = useHydratedReducedMotion();
+  const isDark = useHydratedDarkTheme();
   const rootRef = useRef<HTMLElement | null>(null);
 
   const sanitizedWords = useMemo(
@@ -202,7 +233,9 @@ export function ChromaticText({
     wordsKey,
   ]);
 
-  const effectivePalette = palette.length >= 2 ? palette : DEFAULT_PALETTE;
+  const defaultPalette = isDark ? DARK_DEFAULT_PALETTE : LIGHT_DEFAULT_PALETTE;
+  const effectivePalette =
+    palette && palette.length >= 2 ? palette : defaultPalette;
   const spectrumGradient = useMemo(() => {
     const stops = effectivePalette.map((color, i) => {
       const pct = 18 + (i / Math.max(1, effectivePalette.length - 1)) * 64;
@@ -211,9 +244,11 @@ export function ChromaticText({
     return `linear-gradient(92deg, transparent 0%, transparent 10%, ${stops.join(', ')}, transparent 90%, transparent 100%)`;
   }, [effectivePalette]);
 
-  const rgbLeftColor = effectivePalette[0] ?? '#243df5';
+  const rgbLeftColor =
+    effectivePalette[0] ?? (isDark ? '#ffffff' : '#0a0a0a');
   const rgbRightColor =
-    effectivePalette[effectivePalette.length - 1] ?? '#ff3b6b';
+    effectivePalette[effectivePalette.length - 1] ??
+    (isDark ? '#a3a3a3' : '#525252');
 
   const displayWord = reducedMotion ? (sanitizedWords[0] ?? '') : currentWord;
   const accessibleText = `${prefix ?? ''}${displayWord}${suffix ?? ''}`;

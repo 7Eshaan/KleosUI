@@ -5,22 +5,9 @@ import {
   SignaturePad,
   type SignatureData,
 } from '@/components/kleos/signature-pad';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
-
-interface InkPreset {
-  readonly id: string;
-  readonly name: string;
-  readonly value: string;
-  readonly swatch: string;
-}
-
-const INK_PRESETS: readonly InkPreset[] = [
-  { id: 'auto', name: 'Auto Ink', value: 'currentColor', swatch: '#18181B' },
-  { id: 'cobalt', name: 'Cobalt', value: '#243DF5', swatch: '#243DF5' },
-  { id: 'midnight', name: 'Midnight', value: '#1E3A8A', swatch: '#1E3A8A' },
-  { id: 'sepia', name: 'Sepia', value: '#7C2D12', swatch: '#7C2D12' },
-  { id: 'emerald', name: 'Pine', value: '#047857', swatch: '#047857' },
-];
 
 const FOLD_OPTIONS = [
   { label: 'Manual', value: 0 },
@@ -36,7 +23,7 @@ const RADIUS_OPTIONS = [
 ] as const;
 
 interface DemoConfig {
-  inkColor: string;
+  inkColor: string | null;
   penWeight: number;
   smoothing: number;
   autoFoldDelay: number;
@@ -48,7 +35,7 @@ interface DemoConfig {
 }
 
 const DEFAULTS: DemoConfig = {
-  inkColor: 'currentColor',
+  inkColor: null,
   penWeight: 3.2,
   smoothing: 0.55,
   autoFoldDelay: 1600,
@@ -60,11 +47,10 @@ const DEFAULTS: DemoConfig = {
 };
 
 function buildUsageCode(config: DemoConfig): string {
-  const inkProp =
-    config.inkColor !== 'currentColor'
-      ? `\n      inkColor={${JSON.stringify(config.inkColor)}}`
-      : '';
-  const disabledProp = config.disabled ? '\n      disabled' : '';
+  const inkProp = config.inkColor
+    ? `\n        inkColor={${JSON.stringify(config.inkColor)}}`
+    : '';
+  const disabledProp = config.disabled ? '\n        disabled' : '';
 
   return `'use client';
 
@@ -95,7 +81,8 @@ export function DocumentSignSlip() {
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
-  const [inkColor, setInkColor] = useState<string>(DEFAULTS.inkColor);
+  const { theme } = useTheme();
+  const [inkColor, setInkColor] = useState<string | null>(DEFAULTS.inkColor);
   const [penWeight, setPenWeight] = useState(DEFAULTS.penWeight);
   const [smoothing, setSmoothing] = useState(DEFAULTS.smoothing);
   const [autoFoldDelay, setAutoFoldDelay] = useState<number>(
@@ -113,6 +100,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   const [strokeCount, setStrokeCount] = useState(0);
   const [signed, setSigned] = useState(false);
+
+  const defaultInkHex = theme === 'dark' ? '#ffffff' : '#0a0a0a';
+  const resolvedInkHex = inkColor ?? defaultInkHex;
 
   const code = useMemo(
     () =>
@@ -174,10 +164,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
-      <div className="flex min-h-[250px] w-full flex-col items-center justify-center gap-3 rounded-2xl border border-black/[0.06] bg-[#F4F1EA] px-4 py-8 sm:min-h-[270px] sm:px-8 dark:border-white/[0.08] dark:bg-slate-950/85">
+      <div className="flex min-h-[250px] w-full flex-col items-center justify-center gap-3 rounded-2xl border border-black/[0.08] bg-neutral-50 px-4 py-8 sm:min-h-[270px] sm:px-8 dark:border-white/[0.1] dark:bg-black">
         <div className="w-full max-w-[380px]">
           <SignaturePad
-            inkColor={inkColor}
+            inkColor={inkColor ?? 'currentColor'}
             penWeight={penWeight}
             smoothing={smoothing}
             autoFoldDelay={autoFoldDelay}
@@ -195,7 +185,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             }}
           />
         </div>
-        <span className="text-center font-mono text-[10.5px] tabular-nums text-neutral-500 dark:text-slate-400">
+        <span className="text-center font-mono text-[10.5px] tabular-nums text-neutral-500 dark:text-neutral-400">
           {signed
             ? 'Signed · Activate the pill to reopen for a fresh signature'
             : strokeCount > 0
@@ -204,52 +194,29 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </span>
       </div>
 
-      <div className="rounded-xl border border-black/[0.08] bg-white/80 p-4 dark:border-white/[0.1] dark:bg-slate-900/75">
+      <div className="rounded-xl border border-black/[0.08] bg-white p-4 dark:border-white/[0.1] dark:bg-neutral-950">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-500 uppercase dark:text-slate-400">
+          <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-500 uppercase dark:text-neutral-400">
             Parameters
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-xs text-neutral-600 dark:text-slate-300">
-              Ink
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {INK_PRESETS.map((preset) => {
-                const active = inkColor === preset.value;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setInkColor(preset.value)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] ${
-                      active
-                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-slate-950'
-                        : 'border-black/[0.09] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/[0.12] dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="h-2.5 w-2.5 rounded-full border border-black/20 dark:border-white/25"
-                      style={{ backgroundColor: preset.swatch }}
-                    />
-                    {preset.name}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="sm:col-span-2">
+            <ColorField
+              label="Signature ink"
+              value={resolvedInkHex}
+              onChange={setInkColor}
+            />
           </div>
 
           <div className="flex flex-col gap-1">
             <label
               htmlFor="sp-weight"
-              className="flex justify-between text-xs text-neutral-600 dark:text-slate-300"
+              className="flex justify-between text-xs text-neutral-600 dark:text-neutral-300"
             >
               <span>Pen weight</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900 dark:text-slate-100">
+              <span className="font-mono text-[11px] tabular-nums text-neutral-950 dark:text-neutral-100">
                 {penWeight.toFixed(1)}
               </span>
             </label>
@@ -261,17 +228,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.2}
               value={penWeight}
               onChange={(e) => setPenWeight(Number(e.target.value))}
-              className="accent-[#243df5]"
+              className="accent-neutral-950 dark:accent-white"
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label
               htmlFor="sp-smooth"
-              className="flex justify-between text-xs text-neutral-600 dark:text-slate-300"
+              className="flex justify-between text-xs text-neutral-600 dark:text-neutral-300"
             >
               <span>Smoothing</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900 dark:text-slate-100">
+              <span className="font-mono text-[11px] tabular-nums text-neutral-950 dark:text-neutral-100">
                 {Math.round(smoothing * 100)}%
               </span>
             </label>
@@ -283,12 +250,12 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.05}
               value={smoothing}
               onChange={(e) => setSmoothing(Number(e.target.value))}
-              className="accent-[#243df5]"
+              className="accent-neutral-950 dark:accent-white"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-neutral-600 dark:text-slate-300">
+            <span className="text-xs text-neutral-600 dark:text-neutral-300">
               Auto-fold pause
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -298,10 +265,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                   type="button"
                   aria-pressed={autoFoldDelay === opt.value}
                   onClick={() => setAutoFoldDelay(opt.value)}
-                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] ${
+                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 dark:focus-visible:ring-white ${
                     autoFoldDelay === opt.value
-                      ? 'border-[#243df5] bg-[#243df5] text-white'
-                      : 'border-black/[0.09] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/[0.12] dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
+                      ? 'border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black'
+                      : 'border-black/[0.1] bg-white text-neutral-700 hover:bg-neutral-100 dark:border-white/[0.12] dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                   }`}
                 >
                   {opt.label}
@@ -311,7 +278,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-neutral-600 dark:text-slate-300">
+            <span className="text-xs text-neutral-600 dark:text-neutral-300">
               Corner radius
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -321,10 +288,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                   type="button"
                   aria-pressed={radius === opt.value}
                   onClick={() => setRadius(opt.value)}
-                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] ${
+                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 dark:focus-visible:ring-white ${
                     radius === opt.value
-                      ? 'border-[#243df5] bg-[#243df5] text-white'
-                      : 'border-black/[0.09] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/[0.12] dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
+                      ? 'border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black'
+                      : 'border-black/[0.1] bg-white text-neutral-700 hover:bg-neutral-100 dark:border-white/[0.12] dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                   }`}
                 >
                   {opt.label}
@@ -334,39 +301,39 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5 sm:col-span-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-slate-200">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-neutral-200">
               <input
                 type="checkbox"
                 checked={rewind}
                 onChange={(e) => setRewind(e.target.checked)}
-                className="accent-[#243df5]"
+                className="accent-neutral-950 dark:accent-white"
               />
               Reverse rewind
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-slate-200">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-neutral-200">
               <input
                 type="checkbox"
                 checked={allowManualConfirm}
                 onChange={(e) => setAllowManualConfirm(e.target.checked)}
-                className="accent-[#243df5]"
+                className="accent-neutral-950 dark:accent-white"
               />
               Manual confirm
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-slate-200">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-neutral-200">
               <input
                 type="checkbox"
                 checked={allowTypedFallback}
                 onChange={(e) => setAllowTypedFallback(e.target.checked)}
-                className="accent-[#243df5]"
+                className="accent-neutral-950 dark:accent-white"
               />
               Typed fallback
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-slate-200">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-neutral-200">
               <input
                 type="checkbox"
                 checked={disabled}
                 onChange={(e) => setDisabled(e.target.checked)}
-                className="accent-[#243df5]"
+                className="accent-neutral-950 dark:accent-white"
               />
               Disabled
             </label>

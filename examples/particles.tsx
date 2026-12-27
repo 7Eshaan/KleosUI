@@ -5,40 +5,9 @@ import {
   Particles,
   type ParticleShape,
 } from '@/components/kleos/particles';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
-
-interface PalettePreset {
-  readonly id: string;
-  readonly name: string;
-  readonly swatch: string;
-  readonly colors?: readonly string[];
-}
-
-const PALETTE_PRESETS: readonly PalettePreset[] = [
-  {
-    id: 'periwinkle',
-    name: 'Periwinkle',
-    swatch: '#4F6BFF',
-  },
-  {
-    id: 'azure',
-    name: 'Electric Azure',
-    swatch: '#0EA5E9',
-    colors: ['#0284C7', '#0EA5E9', '#38BDF8', '#60A5FA', '#818CF8'],
-  },
-  {
-    id: 'iris',
-    name: 'Violet Iris',
-    swatch: '#7C3AED',
-    colors: ['#4338CA', '#6366F1', '#7C3AED', '#A78BFA', '#C084FC'],
-  },
-  {
-    id: 'mint',
-    name: 'Cobalt Mint',
-    swatch: '#14B8A6',
-    colors: ['#0D9488', '#14B8A6', '#2DD4BF', '#3B82F6', '#60A5FA'],
-  },
-];
 
 const SHAPE_OPTIONS: readonly { value: ParticleShape; label: string }[] = [
   { value: 'flower', label: 'Flower' },
@@ -49,7 +18,7 @@ const SHAPE_OPTIONS: readonly { value: ParticleShape; label: string }[] = [
 
 interface DemoConfig {
   shape: ParticleShape;
-  paletteId: string;
+  inkColor: string | null;
   density: number;
   reach: number;
   force: number;
@@ -58,7 +27,7 @@ interface DemoConfig {
 
 const DEFAULTS: DemoConfig = {
   shape: 'flower',
-  paletteId: 'periwinkle',
+  inkColor: null,
   density: 420,
   reach: 92,
   force: 1,
@@ -66,9 +35,8 @@ const DEFAULTS: DemoConfig = {
 };
 
 function buildUsageCode(config: DemoConfig): string {
-  const preset = PALETTE_PRESETS.find((p) => p.id === config.paletteId);
-  const colorsProp = preset?.colors
-    ? `\n        colors={${JSON.stringify(preset.colors)}}`
+  const colorsProp = config.inkColor
+    ? `\n        colors={[${JSON.stringify(config.inkColor)}]}`
     : '';
 
   return `'use client';
@@ -95,29 +63,36 @@ export function ParticleSculpture() {
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
+  const { theme } = useTheme();
   const [shape, setShape] = useState<ParticleShape>(DEFAULTS.shape);
-  const [paletteId, setPaletteId] = useState(DEFAULTS.paletteId);
+  const [inkColor, setInkColor] = useState<string | null>(DEFAULTS.inkColor);
   const [density, setDensity] = useState(DEFAULTS.density);
   const [reach, setReach] = useState(DEFAULTS.reach);
   const [force, setForce] = useState(DEFAULTS.force);
   const [grain, setGrain] = useState(DEFAULTS.grain);
 
+  const defaultInkHex = theme === 'dark' ? '#ffffff' : '#0a0a0a';
+  const resolvedInkHex = inkColor ?? defaultInkHex;
+
+  const customColors = useMemo(
+    () => (inkColor ? [inkColor] : undefined),
+    [inkColor],
+  );
+
   const code = useMemo(
     () =>
       buildUsageCode({
         shape,
-        paletteId,
+        inkColor,
         density,
         reach,
         force,
         grain,
       }),
-    [density, force, grain, paletteId, reach, shape],
+    [density, force, grain, inkColor, reach, shape],
   );
 
   usePlaygroundCode(compact ? null : code);
-
-  const activePalette = PALETTE_PRESETS.find((p) => p.id === paletteId);
 
   if (compact) {
     return (
@@ -138,7 +113,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
-      <div className="flex min-h-[280px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-[#243DF5]/[0.1] bg-[#EEF1FA] px-3 py-5 sm:min-h-[310px] sm:px-6 dark:border-white/[0.08] dark:bg-slate-950/90">
+      <div className="flex min-h-[280px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.08] bg-neutral-50 px-3 py-5 sm:min-h-[310px] sm:px-6 dark:border-white/[0.1] dark:bg-black">
         <div className="h-[224px] w-full max-w-[380px] sm:h-[248px]">
           <Particles
             shape={shape}
@@ -147,24 +122,24 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             reach={reach}
             force={force}
             grain={grain}
-            colors={activePalette?.colors}
+            colors={customColors}
           />
         </div>
-        <span className="text-center font-mono text-[10.5px] tracking-[0.02em] text-neutral-500 dark:text-slate-400">
+        <span className="text-center font-mono text-[10.5px] tracking-[0.02em] text-neutral-500 dark:text-neutral-400">
           {activeShapeLabel} · Move pointer to repel, click or press Space to morph
         </span>
       </div>
 
-      <div className="rounded-xl border border-black/[0.08] bg-white/80 p-4 dark:border-white/[0.1] dark:bg-slate-900/75">
+      <div className="rounded-xl border border-black/[0.08] bg-white p-4 dark:border-white/[0.1] dark:bg-neutral-950">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-500 uppercase dark:text-slate-400">
+          <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-500 uppercase dark:text-neutral-400">
             Parameters
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-xs text-neutral-600 dark:text-slate-300">
+            <span className="text-xs text-neutral-600 dark:text-neutral-300">
               Shape
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -176,10 +151,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setShape(opt.value)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 dark:focus-visible:ring-white ${
                       active
-                        ? 'border-[#243df5] bg-[#243df5] text-white'
-                        : 'border-black/[0.09] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/[0.12] dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
+                        ? 'border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black'
+                        : 'border-black/[0.1] bg-white text-neutral-700 hover:bg-neutral-100 dark:border-white/[0.12] dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                     }`}
                   >
                     {opt.label}
@@ -189,44 +164,21 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-xs text-neutral-600 dark:text-slate-300">
-              Palette
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {PALETTE_PRESETS.map((preset) => {
-                const active = paletteId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setPaletteId(preset.id)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#243df5] ${
-                      active
-                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-slate-950'
-                        : 'border-black/[0.09] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/[0.12] dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="h-2.5 w-2.5 rounded-full border border-black/15"
-                      style={{ backgroundColor: preset.swatch }}
-                    />
-                    {preset.name}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="sm:col-span-2">
+            <ColorField
+              label="Particle ink"
+              value={resolvedInkHex}
+              onChange={setInkColor}
+            />
           </div>
 
           <div className="flex flex-col gap-1">
             <label
               htmlFor="pt-density"
-              className="flex justify-between text-xs text-neutral-600 dark:text-slate-300"
+              className="flex justify-between text-xs text-neutral-600 dark:text-neutral-300"
             >
               <span>Density</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900 dark:text-slate-100">
+              <span className="font-mono text-[11px] tabular-nums text-neutral-950 dark:text-neutral-100">
                 {density} dots
               </span>
             </label>
@@ -238,17 +190,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={20}
               value={density}
               onChange={(e) => setDensity(Number(e.target.value))}
-              className="accent-[#243df5]"
+              className="accent-neutral-950 dark:accent-white"
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label
               htmlFor="pt-reach"
-              className="flex justify-between text-xs text-neutral-600 dark:text-slate-300"
+              className="flex justify-between text-xs text-neutral-600 dark:text-neutral-300"
             >
               <span>Pointer reach</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900 dark:text-slate-100">
+              <span className="font-mono text-[11px] tabular-nums text-neutral-950 dark:text-neutral-100">
                 {reach}px
               </span>
             </label>
@@ -260,17 +212,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={4}
               value={reach}
               onChange={(e) => setReach(Number(e.target.value))}
-              className="accent-[#243df5]"
+              className="accent-neutral-950 dark:accent-white"
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label
               htmlFor="pt-force"
-              className="flex justify-between text-xs text-neutral-600 dark:text-slate-300"
+              className="flex justify-between text-xs text-neutral-600 dark:text-neutral-300"
             >
               <span>Force</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900 dark:text-slate-100">
+              <span className="font-mono text-[11px] tabular-nums text-neutral-950 dark:text-neutral-100">
                 {force.toFixed(1)}x
               </span>
             </label>
@@ -282,17 +234,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.1}
               value={force}
               onChange={(e) => setForce(Number(e.target.value))}
-              className="accent-[#243df5]"
+              className="accent-neutral-950 dark:accent-white"
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label
               htmlFor="pt-grain"
-              className="flex justify-between text-xs text-neutral-600 dark:text-slate-300"
+              className="flex justify-between text-xs text-neutral-600 dark:text-neutral-300"
             >
               <span>Optical grain</span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-900 dark:text-slate-100">
+              <span className="font-mono text-[11px] tabular-nums text-neutral-950 dark:text-neutral-100">
                 {Math.round(grain * 100)}%
               </span>
             </label>
@@ -304,7 +256,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.05}
               value={grain}
               onChange={(e) => setGrain(Number(e.target.value))}
-              className="accent-[#243df5]"
+              className="accent-neutral-950 dark:accent-white"
             />
           </div>
         </div>
@@ -315,7 +267,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'Responsive HiDPI particle field whose luminous dots elongate with velocity, dodge the pointer, and ripple via shockwave into flower, circle, rounded square, and star forms.',
+    'Responsive HiDPI particle field whose dots elongate with velocity, dodge the pointer, and ripple via shockwave into flower, circle, rounded square, and star forms.',
   dependencies: [],
   usage: buildUsageCode(DEFAULTS),
   props: [
@@ -363,12 +315,12 @@ export const meta = {
       name: 'grain',
       type: 'number',
       default: '0.45',
-      description: 'Dot radius variation and luminous opacity grain from 0 to 1.',
+      description: 'Dot radius variation and opacity grain from 0 to 1.',
     },
     {
       name: 'colors',
       type: 'readonly string[]',
-      description: 'Optional custom color palette (defaults to theme-aware cobalt and periwinkle).',
+      description: 'Optional custom color palette (defaults to theme-aware monochrome ink).',
     },
     {
       name: 'width',

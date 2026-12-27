@@ -28,7 +28,7 @@ export interface ParticlesProps {
   force?: number;
   /** Organic dot radius variation and subtle luminosity grain (0 to 1). */
   grain?: number;
-  /** Optional custom luminous color palette (defaults to theme-aware cobalt & periwinkle). */
+  /** Optional custom color palette (defaults to theme-aware monochrome ink). */
   colors?: readonly string[];
   /** Optional fixed width in CSS pixels (defaults to responsive container width). */
   width?: number;
@@ -69,19 +69,19 @@ const DEFAULT_SHAPES: readonly ParticleShape[] = [
 ];
 
 const LIGHT_DEFAULT_COLORS = [
-  '#1E37E8',
-  '#243DF5',
-  '#3B5BFF',
-  '#5A78FF',
-  '#7B95FF',
+  '#0A0A0A',
+  '#171717',
+  '#262626',
+  '#404040',
+  '#525252',
 ];
 
 const DARK_DEFAULT_COLORS = [
-  '#4F6BFF',
-  '#6782FF',
-  '#829BFF',
-  '#A0B4FF',
-  '#C4D0FF',
+  '#FFFFFF',
+  '#F5F5F5',
+  '#E5E5E5',
+  '#D4D4D4',
+  '#A3A3A3',
 ];
 
 const SHAPE_LABELS: Record<ParticleShape, string> = {
@@ -346,13 +346,15 @@ export function Particles({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
+    const fallbackColor = isDark ? '#FFFFFF' : '#0A0A0A';
+
     // Subtle expanding shockwave ring right after morph click
     const wave = shockwaveRef.current;
     if (wave.active && wave.alpha > 0.01) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(wave.x, wave.y, wave.radius, 0, Math.PI * 2);
-      ctx.strokeStyle = palette[Math.min(2, palette.length - 1)] ?? '#3B5BFF';
+      ctx.strokeStyle = palette[Math.min(2, palette.length - 1)] ?? fallbackColor;
       ctx.globalAlpha = wave.alpha * (isDark ? 0.38 : 0.24);
       ctx.lineWidth = 1.4;
       ctx.stroke();
@@ -364,7 +366,7 @@ export function Particles({
 
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
-      const color = palette[p.colorIndex % palette.length] ?? '#3B5BFF';
+      const color = palette[p.colorIndex % palette.length] ?? fallbackColor;
       const speed = Math.hypot(p.vx, p.vy);
 
       const radiusVariation = 1 + (p.baseRadius - 1) * (0.35 + g * 1.15);
@@ -869,7 +871,7 @@ export function Particles({
       onPointerCancel={handlePointerLeave}
       aria-label={`${ariaLabel}. Current shape: ${SHAPE_LABELS[activeShape]}. Activate to morph into ${SHAPE_LABELS[nextShape]}.`}
       className={cx(
-        'relative block h-full w-full overflow-hidden rounded-2xl bg-transparent p-0 text-left outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-[#243df5] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
+        'relative block h-full w-full overflow-hidden rounded-2xl bg-transparent p-0 text-left outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent dark:focus-visible:ring-white',
         disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
         className,
       )}

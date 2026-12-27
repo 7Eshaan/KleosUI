@@ -3,26 +3,12 @@
 import React, { useMemo, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { ChromaticText } from '@/components/kleos/chromatic-text';
+import { ColorField } from '@/components/site/color-field';
+import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
 
-const PALETTES: Record<string, { label: string; colors: string[] }> = {
-  cobalt: {
-    label: 'Cobalt Prism',
-    colors: ['#243df5', '#00c2ff', '#16dba6', '#f5b31a', '#ff3b6b', '#7c3aed'],
-  },
-  spectral: {
-    label: 'Full Spectrum',
-    colors: ['#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#243df5', '#a855f7'],
-  },
-  ultraviolet: {
-    label: 'Ultraviolet',
-    colors: ['#1d4ed8', '#243df5', '#6366f1', '#a855f7', '#ec4899', '#38bdf8'],
-  },
-  solar: {
-    label: 'Solar Edge',
-    colors: ['#f97316', '#facc15', '#fb7185', '#243df5', '#06b6d4'],
-  },
-};
+const LIGHT_STOP_DEFAULTS = ['#0a0a0a', '#d4d4d4', '#525252'] as const;
+const DARK_STOP_DEFAULTS = ['#ffffff', '#525252', '#a3a3a3'] as const;
 
 const WORD_SETS: Record<string, { label: string; prefix: string; words: string[] }> = {
   editorial: {
@@ -37,42 +23,6 @@ const WORD_SETS: Record<string, { label: string; prefix: string; words: string[]
   },
 };
 
-const INK_SWATCHES: Record<
-  string,
-  { label: string; preview: string; code: string; dot: string }
-> = {
-  cobalt: {
-    label: 'Cobalt',
-    preview: 'var(--cobalt, #243df5)',
-    code: '#243df5',
-    dot: '#243df5',
-  },
-  ink: {
-    label: 'Adaptive Ink',
-    preview: 'currentColor',
-    code: 'currentColor',
-    dot: 'var(--ink, #171715)',
-  },
-  violet: {
-    label: 'Violet',
-    preview: '#8b5cf6',
-    code: '#8b5cf6',
-    dot: '#8b5cf6',
-  },
-  emerald: {
-    label: 'Emerald',
-    preview: '#10b981',
-    code: '#10b981',
-    dot: '#10b981',
-  },
-  rose: {
-    label: 'Rose',
-    preview: '#f43f5e',
-    code: '#f43f5e',
-    dot: '#f43f5e',
-  },
-};
-
 function formatJsxStringProp(value: string): string {
   const serialized = JSON.stringify(value);
   return /[\\"&<>\r\n\u2028\u2029]/.test(value) ? `{${serialized}}` : serialized;
@@ -80,7 +30,7 @@ function formatJsxStringProp(value: string): string {
 
 export const meta = {
   description:
-    'Cycle through words with a sweep of color. The widest word sets the space, so the text around it stays still.',
+    'Cycle through words with a sweeping diffraction gradient. The widest word sets the space, so the text around it stays still.',
   dependencies: ['motion'],
   usage: `import { ChromaticText } from '@/components/kleos/chromatic-text';
 
@@ -90,8 +40,7 @@ export function HeroHeadline() {
       as="h1"
       prefix="Make it "
       words={['luminous', 'tactile', 'effortless', 'unmistakable']}
-      foreground="#243df5"
-      className="text-4xl font-semibold tracking-tight text-[#171715]"
+      className="text-4xl font-semibold tracking-tight text-neutral-950 dark:text-white"
     />
   );
 }`,
@@ -99,7 +48,7 @@ export function HeroHeadline() {
     {
       name: 'words',
       type: 'string[]',
-      description: 'Ordered list of words cycled with the spectral diffraction sweep.',
+      description: 'Ordered list of words cycled with the diffraction sweep.',
     },
     {
       name: 'prefix',
@@ -114,8 +63,8 @@ export function HeroHeadline() {
     {
       name: 'palette',
       type: 'string[]',
-      default: "['#243df5', '#00b8ff', '#14d9a6', '#f5b31a', '#ff3b6b', '#7c3aed']",
-      description: 'Spectrum colors used for the sweeping diffraction edge and RGB optical fringe.',
+      default: 'theme-aware monochrome',
+      description: 'Gradient stop colors used for the sweeping diffraction edge and optical fringe (defaults to theme-aware black/gray/white).',
     },
     {
       name: 'foreground',
@@ -132,7 +81,7 @@ export function HeroHeadline() {
     {
       name: 'initialDelay',
       type: 'number',
-      default: '0.45',
+      default: '0.25',
       description: 'Delay in seconds before the first word transition begins.',
     },
     {
@@ -169,7 +118,7 @@ export function HeroHeadline() {
       name: 'chromaticOffset',
       type: 'number',
       default: '1.6',
-      description: 'Horizontal pixel offset for the transient RGB optical split.',
+      description: 'Horizontal pixel offset for the transient optical fringe split.',
     },
     {
       name: 'as',
@@ -191,7 +140,11 @@ export function HeroHeadline() {
 };
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
-  const [paletteKey, setPaletteKey] = useState<string>('cobalt');
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const defaultStops = isDark ? DARK_STOP_DEFAULTS : LIGHT_STOP_DEFAULTS;
+  const defaultForegroundHex = isDark ? '#ffffff' : '#0a0a0a';
+
   const [wordSetKey, setWordSetKey] = useState<string>('editorial');
   const [prefix, setPrefix] = useState<string>(WORD_SETS.editorial.prefix);
   const [wordsInput, setWordsInput] = useState<string>(
@@ -201,11 +154,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [pause, setPause] = useState<number>(2.2);
   const [chromaticOffset, setChromaticOffset] = useState<number>(1.8);
   const [loop, setLoop] = useState<boolean>(true);
-  const [inkKey, setInkKey] = useState<string>('cobalt');
+  const [customForeground, setCustomForeground] = useState<string | null>(null);
+  const [customPalette, setCustomPalette] = useState<
+    [string, string, string] | null
+  >(null);
   const [runKey, setRunKey] = useState<number>(0);
 
-  const activePalette = PALETTES[paletteKey] ?? PALETTES.cobalt;
-  const activeInk = INK_SWATCHES[inkKey] ?? INK_SWATCHES.cobalt;
+  const resolvedForegroundHex = customForeground ?? defaultForegroundHex;
+  const resolvedStops = customPalette ?? defaultStops;
 
   const parsedWords = useMemo(() => {
     const list = wordsInput
@@ -225,18 +181,22 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     propsLines.push(
       `      words={[${parsedWords.map((w) => JSON.stringify(w)).join(', ')}]}`,
     );
-    propsLines.push(
-      `      palette={[${activePalette.colors.map((c) => JSON.stringify(c)).join(', ')}]}`,
-    );
-    if (activeInk.code !== 'currentColor') {
-      propsLines.push(`      foreground=${formatJsxStringProp(activeInk.code)}`);
+    if (customPalette) {
+      propsLines.push(
+        `      palette={[${customPalette.map((c) => JSON.stringify(c)).join(', ')}]}`,
+      );
+    }
+    if (customForeground) {
+      propsLines.push(
+        `      foreground=${formatJsxStringProp(customForeground)}`,
+      );
     }
     propsLines.push(`      duration={${Number(duration.toFixed(2))}}`);
     propsLines.push(`      pause={${Number(pause.toFixed(1))}}`);
     propsLines.push(`      chromaticOffset={${Number(chromaticOffset.toFixed(1))}}`);
     propsLines.push(`      loop={${loop}}`);
     propsLines.push(
-      '      className="text-4xl leading-[1.06] font-semibold tracking-[-0.04em] text-neutral-900 dark:text-neutral-100 sm:text-5xl"',
+      '      className="text-4xl leading-[1.06] font-semibold tracking-[-0.04em] text-neutral-950 dark:text-white sm:text-5xl"',
     );
 
     return [
@@ -254,8 +214,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     compact,
     prefix,
     parsedWords,
-    activePalette.colors,
-    activeInk.code,
+    customPalette,
+    customForeground,
     duration,
     pause,
     chromaticOffset,
@@ -271,12 +231,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           as="p"
           prefix="Make it "
           words={['luminous', 'tactile', 'effortless', 'memorable']}
-          foreground="var(--cobalt, #243df5)"
           duration={0.86}
           pause={2.1}
           initialDelay={0.3}
           chromaticOffset={1.8}
-          className="max-w-full justify-center text-center font-sans text-[clamp(1.35rem,5.5vw,1.95rem)] leading-[1.1] font-semibold tracking-[-0.04em] text-[var(--ink,#171715)]"
+          className="max-w-full justify-center text-center font-sans text-[clamp(1.35rem,5.5vw,1.95rem)] leading-[1.1] font-semibold tracking-[-0.04em] text-neutral-950 dark:text-white"
         />
       </div>
     );
@@ -291,14 +250,24 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     setRunKey((k) => k + 1);
   };
 
+  const handleStopChange = (index: 0 | 1 | 2, hex: string) => {
+    setCustomPalette((prev) => {
+      const next: [string, string, string] = prev
+        ? [prev[0], prev[1], prev[2]]
+        : [defaultStops[0], defaultStops[1], defaultStops[2]];
+      next[index] = hex;
+      return next;
+    });
+  };
+
   return (
-    <div className="flex w-full min-w-0 flex-col gap-5 font-sans text-[var(--ink,#171715)]">
-      <div className="relative flex min-h-[220px] w-full items-center justify-center rounded-2xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[#faf9f5] px-4 py-12 dark:bg-[#16171b] sm:px-8 sm:py-14">
+    <div className="flex w-full min-w-0 flex-col gap-5 font-sans text-neutral-950 dark:text-neutral-50">
+      <div className="relative flex min-h-[220px] w-full items-center justify-center rounded-2xl border border-black/[0.08] bg-neutral-50 px-4 py-12 dark:border-white/[0.1] dark:bg-black sm:px-8 sm:py-14">
         <button
           type="button"
           onClick={() => setRunKey((k) => k + 1)}
           aria-label="Replay chromatic sweep"
-          className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)]/90 px-2.5 py-1 text-xs font-medium text-[var(--ink-muted,#5c5b56)] transition-colors hover:text-[var(--ink,#171715)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)]"
+          className="absolute top-3 right-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-black/[0.1] bg-white px-2.5 py-1 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:border-white/[0.12] dark:bg-neutral-950 dark:text-neutral-400 dark:hover:text-white dark:focus-visible:outline-white"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Replay
@@ -309,44 +278,44 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           as="h2"
           prefix={prefix || undefined}
           words={parsedWords}
-          palette={activePalette.colors}
-          foreground={activeInk.preview}
+          palette={customPalette ?? undefined}
+          foreground={customForeground ?? 'currentColor'}
           duration={duration}
           pause={pause}
           initialDelay={0.2}
           chromaticOffset={chromaticOffset}
           loop={loop}
           inView={false}
-          className="max-w-full justify-center text-center text-[clamp(1.5rem,4.5vw,3rem)] leading-[1.08] font-semibold tracking-[-0.04em] text-[var(--ink,#171715)]"
+          className="max-w-full justify-center text-center text-[clamp(1.5rem,4.5vw,3rem)] leading-[1.08] font-semibold tracking-[-0.04em] text-neutral-950 dark:text-white"
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(23,23,21,0.1))] bg-[var(--panel,#f7f6f1)] p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
-            Spectrum
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {Object.entries(PALETTES).map(([key, item]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={paletteKey === key}
-                onClick={() => setPaletteKey(key)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
-                  paletteKey === key
-                    ? 'bg-[var(--primary,#243df5)] text-white'
-                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-black/[0.08] bg-white p-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-white/[0.1] dark:bg-neutral-950">
+        <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-4">
+          <ColorField
+            label="Text ink"
+            value={resolvedForegroundHex}
+            onChange={setCustomForeground}
+          />
+          <ColorField
+            label="Sweep start"
+            value={resolvedStops[0]}
+            onChange={(hex) => handleStopChange(0, hex)}
+          />
+          <ColorField
+            label="Sweep mid"
+            value={resolvedStops[1]}
+            onChange={(hex) => handleStopChange(1, hex)}
+          />
+          <ColorField
+            label="Sweep end"
+            value={resolvedStops[2]}
+            onChange={(hex) => handleStopChange(2, hex)}
+          />
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
+          <span className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400">
             Phrase Presets
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -356,10 +325,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={wordSetKey === key}
                 onClick={() => handleSelectWordSet(key)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
                   wordSetKey === key
-                    ? 'bg-[var(--ink,#171715)] text-[var(--paper,#fbfaf7)]'
-                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#5c5b56)] ring-1 ring-[var(--hairline,rgba(23,23,21,0.1))] hover:text-[var(--ink,#171715)] dark:hover:bg-white/[0.06]'
+                    ? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
+                    : 'bg-white text-neutral-600 ring-1 ring-black/[0.1] hover:text-neutral-950 dark:bg-neutral-950 dark:text-neutral-400 dark:ring-white/[0.12] dark:hover:bg-neutral-900 dark:hover:text-white'
                 }`}
               >
                 {set.label}
@@ -368,47 +337,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase">
-              Settled Ink
-            </span>
-            <span className="font-mono text-[11px] text-[var(--ink-muted,#5c5b56)]">
-              {activeInk.label}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {Object.entries(INK_SWATCHES).map(([key, swatch]) => {
-              const selected = inkKey === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-label={`Settled ink: ${swatch.label}`}
-                  aria-pressed={selected}
-                  title={swatch.label}
-                  onClick={() => setInkKey(key)}
-                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt,#243df5)] ${
-                    selected
-                      ? 'border-[var(--cobalt,#243df5)] ring-2 ring-[var(--cobalt,#243df5)]/35'
-                      : 'border-[var(--hairline,rgba(23,23,21,0.18))]'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-4 w-4 rounded-full"
-                    style={{ backgroundColor: swatch.dot }}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="chromatic-prefix"
-            className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+            className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
           >
             Prefix
           </label>
@@ -421,14 +353,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               setPrefix(e.target.value);
             }}
             placeholder="Make it "
-            className="w-full min-w-0 rounded-md border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-2.5 py-1.5 text-xs text-[var(--ink,#171715)] placeholder:text-[var(--ink-muted,#5c5b56)]/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cobalt,#243df5)]"
+            className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
           />
         </div>
 
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <div className="flex flex-col gap-1.5">
           <label
             htmlFor="chromatic-words"
-            className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+            className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
           >
             Rotating Words (comma-separated)
           </label>
@@ -441,7 +373,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               setWordsInput(e.target.value);
             }}
             placeholder="luminous, tactile, effortless"
-            className="w-full min-w-0 rounded-md border border-[var(--hairline,rgba(23,23,21,0.12))] bg-[var(--surface,#ffffff)] px-2.5 py-1.5 text-xs text-[var(--ink,#171715)] placeholder:text-[var(--ink-muted,#5c5b56)]/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cobalt,#243df5)]"
+            className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
           />
         </div>
 
@@ -449,11 +381,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="chromatic-duration"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
             >
               Sweep Duration
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
               {duration.toFixed(2)}s
             </span>
           </div>
@@ -465,7 +397,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={0.05}
             value={duration}
             onChange={(e) => setDuration(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)]"
+            className="accent-neutral-950 dark:accent-white"
           />
         </div>
 
@@ -473,11 +405,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="chromatic-pause"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
             >
               Hold Pause
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
               {pause.toFixed(1)}s
             </span>
           </div>
@@ -489,7 +421,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             step={0.1}
             value={pause}
             onChange={(e) => setPause(Number(e.target.value))}
-            className="accent-[var(--primary,#243df5)]"
+            className="accent-neutral-950 dark:accent-white"
           />
         </div>
 
@@ -497,11 +429,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="chromatic-split"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#5c5b56)] uppercase"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
             >
-              RGB Fringe
+              Optical Fringe
             </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#5c5b56)]">
+            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
               {chromaticOffset.toFixed(1)}px
             </span>
           </div>
@@ -514,14 +446,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               step={0.2}
               value={chromaticOffset}
               onChange={(e) => setChromaticOffset(Number(e.target.value))}
-              className="min-w-0 flex-1 accent-[var(--primary,#243df5)]"
+              className="min-w-0 flex-1 accent-neutral-950 dark:accent-white"
             />
-            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--ink,#171715)]">
+            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-neutral-950 dark:text-neutral-100">
               <input
                 type="checkbox"
                 checked={loop}
                 onChange={(e) => setLoop(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--primary,#243df5)]"
+                className="h-3.5 w-3.5 rounded accent-neutral-950 dark:accent-white"
               />
               Loop
             </label>
