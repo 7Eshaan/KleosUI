@@ -8,7 +8,7 @@ const config = {
     "A studio introduction with two calls to action and a draggable tunnel of work.",
   effect: "fold",
   speed: 0.32,
-  background: "#f2f0ea",
+  background: "#000000",
 } as const;
 export const meta = studyMeta(config);
 export default function Demo({ compact = false }: { compact?: boolean }) {

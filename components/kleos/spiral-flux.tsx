@@ -7,6 +7,7 @@ export interface SpiralFluxProps {
   speed?: number;
   spacing?: number;
   pitch?: number;
+  followPageScroll?: boolean;
   background?: string;
   ink?: string;
   labels?: boolean;
@@ -125,8 +126,9 @@ export function SpiralFlux({
   speed = 0,
   spacing = 1,
   pitch = 1,
-  background = "#ececec",
-  ink = "#181818",
+  followPageScroll = false,
+  background = "#000000",
+  ink = "#ffffff",
   labels = true,
   controls = true,
   className,
@@ -223,10 +225,13 @@ export function SpiralFlux({
     };
     move.current = (step) => nudge(Math.round(target) + step - target);
     const wheel = (e: WheelEvent) => {
-      if (e.ctrlKey || (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)))
-        return;
+      if (e.ctrlKey || e.metaKey || count < 2) return;
+      const unit =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? surface.clientHeight : 1;
+      const delta =
+        Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       e.preventDefault();
-      nudge(((e.deltaX || e.deltaY) * (e.deltaMode === 1 ? 16 : 1)) / 160);
+      nudge((delta * unit) / 160);
     };
     const down = (e: PointerEvent) => {
       if (!e.isPrimary || e.button !== 0) return;
@@ -250,7 +255,21 @@ export function SpiralFlux({
     surface.addEventListener("pointerdown", down, { signal });
     surface.addEventListener("pointermove", drag, { signal });
     surface.addEventListener("lostpointercapture", up, { signal });
-    surface.addEventListener("wheel", wheel, { passive: false, signal });
+    if (followPageScroll) {
+      // Linked previews stay inert, so follow the page without blocking navigation.
+      let previousY = window.scrollY;
+      window.addEventListener(
+        "scroll",
+        () => {
+          const delta = window.scrollY - previousY;
+          previousY = window.scrollY;
+          if (visible && !reduce && count > 1) nudge(delta / 160);
+        },
+        { passive: true, signal },
+      );
+    } else {
+      surface.addEventListener("wheel", wheel, { passive: false, signal });
+    }
     document.addEventListener("visibilitychange", request, { signal });
     return () => {
       events.abort();
@@ -262,7 +281,7 @@ export function SpiralFlux({
       });
       move.current = () => {};
     };
-  }, [sources, count, speed, paused, reduce, spacing, pitch]);
+  }, [sources, count, speed, paused, reduce, spacing, pitch, followPageScroll]);
 
   if (!count) return null;
   const button =
@@ -321,7 +340,7 @@ export function SpiralFlux({
             style={{ background }}
             className="absolute left-[3%] bottom-[5%] px-1 rounded-sm"
           >
-            Drag ↔
+            Scroll or drag
           </span>
           <span
             style={{ background }}

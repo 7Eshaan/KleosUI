@@ -8,7 +8,7 @@ const config = {
     "A looping gallery that bends toward the viewer and stretches into color at its edges.",
   effect: "fold",
   speed: 0.48,
-  background: "#ececec",
+  background: "#000000",
 } as const;
 export const meta = studyMeta(config);
 export default function Demo({ compact = false }: { compact?: boolean }) {

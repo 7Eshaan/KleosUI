@@ -89,7 +89,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Media",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "Spin a continuous helix of photographs with a drag, horizontal scroll or arrow keys.",
+      "Spin a continuous helix of photographs by scrolling, dragging or using the arrow keys.",
   },
   {
     slug: "tunnel-fold-slider",

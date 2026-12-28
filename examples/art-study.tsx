@@ -39,7 +39,7 @@ function defaults(config: Config) {
     spacing: 1,
     [config.effect]: 1,
     labels: true,
-    ink: "#181818",
+    ink: "#ffffff",
     background: config.background,
     ...(config.slug === "tunnel-hero"
       ? {
@@ -82,10 +82,24 @@ export function studyMeta(config: Config): ComponentMeta {
   return {
     description:
       config.description +
-      " Drag, scroll horizontally or use the arrow keys. Reduced motion disables automatic playback.",
+      (config.slug === "spiral-flux"
+        ? " Scroll vertically or horizontally over the artwork."
+        : " Drag, scroll horizontally or use the arrow keys.") +
+      " Reduced motion disables automatic playback.",
     dependencies: [],
     usage: snippet(config, defaults(config)),
     props: [
+      ...(config.slug === "spiral-flux"
+        ? [
+            {
+              name: "followPageScroll",
+              type: "boolean",
+              default: "false",
+              description:
+                "Rotate with page scrolling instead of capturing wheel input over the gallery.",
+            },
+          ]
+        : []),
       {
         name: "images",
         type: "readonly { src: string; alt: string }[]",
@@ -135,7 +149,7 @@ export function studyMeta(config: Config): ComponentMeta {
       {
         name: "ink",
         type: "string",
-        default: "#181818",
+        default: "#ffffff",
         description: "Foreground text and control color.",
       },
       {

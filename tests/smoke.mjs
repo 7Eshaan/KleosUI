@@ -200,6 +200,10 @@ async function checkDesktopHome(browser, errors) {
   for (const slug of [...studies, 'liquid-toggle']) {
     const preview = stage(page, slug);
     await centerInView(preview);
+    if (studies.includes(slug)) {
+      const stageColor = await preview.locator('canvas').evaluate(el => getComputedStyle(el.parentElement).backgroundColor);
+      assert.equal(stageColor, 'rgb(0, 0, 0)', slug + ' gallery background');
+    }
     const box = await preview.boundingBox();
     assert(await preview.locator('[inert]').count());
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -212,6 +216,16 @@ async function checkDesktopHome(browser, errors) {
       if (await pause.count()) await pause.click();
       const read = () => canvas.getAttribute('aria-label');
       const first = await read();
+      assert.equal(await canvas.evaluate(el => getComputedStyle(el.parentElement).backgroundColor), 'rgb(0, 0, 0)');
+      if (slug === 'spiral-flux') {
+        await canvas.hover();
+        const y = await page.evaluate(() => scrollY);
+        await page.mouse.wheel(0, 160);
+        await waitUntil(async () => await read() !== first, 'Spiral Flux vertical scroll');
+        assert.equal(await page.evaluate(() => scrollY), y, 'wheel should rotate the gallery in place');
+        await page.mouse.wheel(0, -160);
+        await waitUntil(async () => await read() === first, 'Spiral Flux reverse scroll');
+      }
       await canvas.press('ArrowRight');
       await waitUntil(async () => await read() !== first, slug+' keyboard');
       await root.getByRole('button',{name:'Previous image'}).click();
