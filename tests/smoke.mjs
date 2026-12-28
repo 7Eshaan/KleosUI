@@ -4,6 +4,8 @@ import { chromium } from 'playwright';
 const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
 const SLUGS = [
+  'page-section-nav', 'ribbed-light', 'dither-timer', 'thread-chart',
+  'hover-members', 'image-reveal', 'card-stack-scroll',
   'scroll-reveal', 'expanding-dock', 'member-spotlight', 'contribution-map',
   'perspective-grid', 'now-playing', 'ascii-footer',
   'image-accordion', 'liquid-toggle', 'card-swap', 'chromatic-text', 'huddle',
@@ -740,6 +742,657 @@ async function checkReducedMotionAndMobile(browser, errors, tested) {
   console.log(`PASS reduced motion, mobile home & ${SLUGS.length} detail pages`);
 }
 
+async function dispatchVerticalTouchSwipe(ctx, page, box, fromYFrac, toYFrac, steps = 10) {
+  const x = Math.round(box.x + box.width * 0.5);
+  const startY = Math.round(box.y + box.height * fromYFrac);
+  const endY = Math.round(box.y + box.height * toYFrac);
+  const cdp = await ctx.newCDPSession(page);
+  try {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y: startY, id: 1 }],
+    });
+    for (let i = 1; i <= steps; i += 1) {
+      await new Promise((r) => setTimeout(r, 16));
+      const y = Math.round(startY + ((endY - startY) * i) / steps);
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y, id: 1 }],
+      });
+    }
+    await new Promise((r) => setTimeout(r, 16));
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+  } finally {
+    await cdp.detach();
+  }
+}
+
+async function checkNewComponentRegressions(browser, errors) {
+  // 1. Hover Members desktop: hover/leave, floating cursor disk size & non-clipping, keyboard + Escape
+  const desk = await openContext(
+    browser,
+    { viewport: { width: 1440, height: 900 }, colorScheme: 'light' },
+    errors,
+  );
+  try {
+    await gotoOk(desk.page, '/components/hover-members');
+    const region = desk.page.locator('main [role="region"][aria-label="Interactive member showcase"]').first();
+    await region.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(region);
+
+    const tiles = region.getByRole('group', { name: 'Member thumbnails' }).locator('button');
+    assert.equal(await tiles.count(), 9, 'Hover Members should render 9 tiles');
+    const readHeadline = async () => ((await region.locator('[aria-live="polite"]').textContent()) ?? '').trim();
+
+    assert.equal(await readHeadline(), 'KLEOSUI', 'Hover Members initial resting wordmark');
+    assert.equal(await tiles.nth(2).getAttribute('data-active'), 'false');
+
+    // Mouse hover activates tile, displays ~70px floating disk offset down/right without clipping
+    const tile2Box = await tiles.nth(2).boundingBox();
+    const stageBox = await region.boundingBox();
+    assert(tile2Box && stageBox, 'Hover Members desktop geometry');
+    const pointerX = tile2Box.x + tile2Box.width / 2;
+    const pointerY = tile2Box.y + tile2Box.height / 2;
+    await desk.page.mouse.move(pointerX, pointerY);
+    await waitUntil(
+      async () =>
+        (await tiles.nth(2).getAttribute('data-active')) === 'true' &&
+        (await readHeadline()) === 'PEAKS',
+      'Hover Members desktop hover activation',
+    );
+
+    const cursor = region.locator('[data-floating-cursor]').first();
+    await waitUntil(async () => {
+      const state = await cursor.getAttribute('data-floating-cursor');
+      if (state !== 'visible') return false;
+      const opacity = await cursor.evaluate((el) => parseFloat(getComputedStyle(el).opacity));
+      const box = await cursor.boundingBox();
+      return opacity > 0.9 && box && box.width >= 58;
+    }, 'Hover Members floating cursor visible & sized');
+
+    const [cursorBox, activeTileBox] = await Promise.all([
+      cursor.boundingBox(),
+      tiles.nth(2).boundingBox(),
+    ]);
+    assert(cursorBox && activeTileBox, 'Hover Members cursor and active tile boxes');
+    assert(
+      cursorBox.width >= 60 && cursorBox.width <= 84 && Math.abs(cursorBox.width - cursorBox.height) <= 2,
+      `Expected ~70px floating cursor disk at desktop stage, got ${Math.round(cursorBox.width)}x${Math.round(cursorBox.height)}`,
+    );
+    assert(
+      cursorBox.x >= pointerX - 1 && cursorBox.y >= pointerY - 1,
+      `Expected floating cursor offset down/right from pointer (${Math.round(pointerX)}, ${Math.round(pointerY)}), got (${Math.round(cursorBox.x)}, ${Math.round(cursorBox.y)})`,
+    );
+    assert(
+      cursorBox.x >= stageBox.x - 1 &&
+        cursorBox.y >= stageBox.y - 1 &&
+        cursorBox.x + cursorBox.width <= stageBox.x + stageBox.width + 1 &&
+        cursorBox.y + cursorBox.height <= stageBox.y + stageBox.height + 1,
+      'Floating cursor disk clipped outside Hover Members stage bounds',
+    );
+
+    // Mouse leave clears unpinned hover back to brand wordmark
+    await desk.page.mouse.move(10, 10);
+    await waitUntil(
+      async () =>
+        (await readHeadline()) === 'KLEOSUI' &&
+        (await tiles.nth(2).getAttribute('data-active')) === 'false',
+      'Hover Members mouse leave clears unpinned state',
+    );
+
+    // Keyboard navigation (focus, ArrowRight, ArrowLeft, End, Home, Escape) + visible focus outline
+    await tiles.nth(0).focus();
+    await waitUntil(
+      async () =>
+        (await tiles.nth(0).getAttribute('data-active')) === 'true' &&
+        (await readHeadline()) === 'SAILBOAT',
+      'Hover Members keyboard focus on first tile',
+    );
+    await desk.page.keyboard.press('ArrowRight');
+    await waitUntil(
+      async () =>
+        (await tiles.nth(1).getAttribute('data-active')) === 'true' &&
+        (await readHeadline()) === 'PANTHER' &&
+        (await tiles.nth(1).evaluate((el) => document.activeElement === el)),
+      'Hover Members ArrowRight focus move',
+    );
+    const focusOutline = await tiles.nth(1).evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        matchesFocusVisible: el.matches(':focus-visible'),
+        outlineStyle: style.outlineStyle,
+        outlineWidth: parseFloat(style.outlineWidth) || 0,
+      };
+    });
+    assert(
+      focusOutline.matchesFocusVisible &&
+        focusOutline.outlineStyle !== 'none' &&
+        focusOutline.outlineWidth >= 2,
+      `Hover Members tile missing visible keyboard focus outline (${JSON.stringify(focusOutline)})`,
+    );
+
+    await desk.page.keyboard.press('End');
+    await waitUntil(
+      async () =>
+        (await readHeadline()) === 'AURORA' &&
+        (await tiles.nth(8).evaluate((el) => document.activeElement === el)),
+      'Hover Members End key',
+    );
+    await desk.page.keyboard.press('Home');
+    await waitUntil(
+      async () =>
+        (await readHeadline()) === 'SAILBOAT' &&
+        (await tiles.nth(0).evaluate((el) => document.activeElement === el)),
+      'Hover Members Home key',
+    );
+    await desk.page.keyboard.press('Escape');
+    await waitUntil(
+      async () =>
+        (await readHeadline()) === 'KLEOSUI' &&
+        (await tiles.nth(0).getAttribute('data-active')) === 'false',
+      'Hover Members Escape clears active tile',
+    );
+    assert(
+      await tiles.nth(0).evaluate((el) => document.activeElement === el),
+      'Hover Members Escape must keep keyboard focus on the tile',
+    );
+  } finally {
+    await desk.ctx.close();
+  }
+
+  // 2. Mobile touch + reduced motion: Hover Members tap toggle, Image Reveal & Card Stack Scroll touch swipes
+  const mobRm = await openContext(
+    browser,
+    {
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      colorScheme: 'light',
+    },
+    errors,
+  );
+  try {
+    // Hover Members touch tap toggle (tap once activates, tapping same tile twice returns to brand text)
+    await gotoOk(mobRm.page, '/components/hover-members');
+    assert(
+      await mobRm.page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
+      'reduced motion active on mobile touch context',
+    );
+    const hmRegion = mobRm.page
+      .locator('main [role="region"][aria-label="Interactive member showcase"]')
+      .first();
+    await hmRegion.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(hmRegion);
+    const hmTiles = hmRegion.getByRole('group', { name: 'Member thumbnails' }).locator('button');
+    const readHmHeadline = async () =>
+      ((await hmRegion.locator('[aria-live="polite"]').textContent()) ?? '').trim();
+
+    assert.equal(await readHmHeadline(), 'KLEOSUI', 'Hover Members touch initial resting wordmark');
+    await hmTiles.nth(1).tap();
+    await waitUntil(
+      async () =>
+        (await hmTiles.nth(1).getAttribute('data-active')) === 'true' &&
+        (await hmTiles.nth(1).getAttribute('aria-pressed')) === 'true' &&
+        (await readHmHeadline()) === 'PANTHER',
+      'Hover Members first touch tap pins tile',
+    );
+
+    // Tapping the same tile a second time must return to resting brand wordmark
+    await hmTiles.nth(1).tap();
+    await waitUntil(
+      async () =>
+        (await hmTiles.nth(1).getAttribute('data-active')) === 'false' &&
+        (await hmTiles.nth(1).getAttribute('aria-pressed')) === 'false' &&
+        (await readHmHeadline()) === 'KLEOSUI',
+      'Hover Members second touch tap on same tile returns to brand wordmark',
+    );
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(
+      await readHmHeadline(),
+      'KLEOSUI',
+      'Hover Members wordmark must stay on brand text after second touch tap',
+    );
+
+    // Image Reveal: actual touch swipes with reduced motion
+    await gotoOk(mobRm.page, '/components/image-reveal');
+    const irStage = mobRm.page.locator('main [role="region"][tabindex="0"]').first();
+    await irStage.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(irStage);
+    const irBox = await irStage.boundingBox();
+    assert(irBox && irBox.height > 150, 'Image Reveal mobile bounding box');
+
+    const readIrState = () =>
+      irStage.evaluate((el) => {
+        const imgs = [...el.querySelectorAll('img')];
+        const visibleIdx = imgs.findIndex(
+          (img) => parseFloat(getComputedStyle(img.parentElement).opacity) > 0.5,
+        );
+        return {
+          scrollTop: el.scrollTop,
+          maxScroll: el.scrollHeight - el.clientHeight,
+          visibleIdx,
+          text: el.innerText.replace(/\s+/g, ' ').trim(),
+        };
+      });
+
+    const ir0 = await readIrState();
+    assert.equal(ir0.scrollTop, 0, 'Image Reveal starts at scrollTop 0');
+    assert.equal(ir0.visibleIdx, 0, 'Image Reveal starts on first poster');
+    assert(ir0.maxScroll > 200, `Image Reveal expected scrollable runway, got ${ir0.maxScroll}`);
+
+    await dispatchVerticalTouchSwipe(mobRm.ctx, mobRm.page, irBox, 0.78, 0.16, 12);
+    await waitUntil(async () => (await readIrState()).scrollTop > 40, 'Image Reveal touch swipe scroll');
+    if ((await readIrState()).visibleIdx === 0) {
+      await dispatchVerticalTouchSwipe(mobRm.ctx, mobRm.page, irBox, 0.78, 0.16, 12);
+    }
+    const irAfterUp = await waitUntil(async () => {
+      const s = await readIrState();
+      return s.scrollTop > 100 && s.visibleIdx >= 1 ? s : false;
+    }, 'Image Reveal touch swipe advances poster under reduced motion');
+    assert(
+      !irAfterUp.text.includes('01/04'),
+      `Image Reveal caption should advance past 01/04, got ${JSON.stringify(irAfterUp.text)}`,
+    );
+
+    // Reverse touch swipe scrolls back down toward start
+    await dispatchVerticalTouchSwipe(mobRm.ctx, mobRm.page, irBox, 0.2, 0.84, 12);
+    await waitUntil(
+      async () => (await readIrState()).scrollTop < irAfterUp.scrollTop - 30,
+      'Image Reveal reverse touch swipe scrolls back up',
+    );
+
+    // Card Stack Scroll: actual touch swipes with reduced motion
+    await gotoOk(mobRm.page, '/components/card-stack-scroll');
+    const csStage = mobRm.page.locator('main [role="region"][tabindex="0"]').first();
+    await csStage.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(csStage);
+    const csBox = await csStage.boundingBox();
+    assert(csBox && csBox.height > 150, 'Card Stack Scroll mobile bounding box');
+
+    const readCsState = () =>
+      csStage.evaluate((el) => {
+        const figures = [...el.querySelectorAll('figure')];
+        const visibleCount = figures.filter(
+          (fig) =>
+            parseFloat(getComputedStyle(fig).opacity) > 0.5 &&
+            fig.getAttribute('aria-hidden') !== 'true',
+        ).length;
+        return {
+          scrollTop: el.scrollTop,
+          maxScroll: el.scrollHeight - el.clientHeight,
+          visibleCount,
+        };
+      });
+
+    const cs0 = await readCsState();
+    assert.equal(cs0.scrollTop, 0, 'Card Stack Scroll starts at scrollTop 0');
+    assert.equal(cs0.visibleCount, 1, 'Card Stack Scroll starts with 1 visible card under reduced motion');
+    assert(cs0.maxScroll > 200, `Card Stack Scroll expected scrollable runway, got ${cs0.maxScroll}`);
+
+    await dispatchVerticalTouchSwipe(mobRm.ctx, mobRm.page, csBox, 0.78, 0.16, 12);
+    await waitUntil(async () => (await readCsState()).scrollTop > 40, 'Card Stack Scroll touch swipe scroll');
+    if ((await readCsState()).visibleCount <= 1) {
+      await dispatchVerticalTouchSwipe(mobRm.ctx, mobRm.page, csBox, 0.78, 0.16, 12);
+    }
+    const csAfterUp = await waitUntil(async () => {
+      const s = await readCsState();
+      return s.scrollTop > 100 && s.visibleCount >= 2 ? s : false;
+    }, 'Card Stack Scroll touch swipe stacks next card under reduced motion');
+
+    // Reverse touch swipe unstacks cleanly
+    await dispatchVerticalTouchSwipe(mobRm.ctx, mobRm.page, csBox, 0.2, 0.84, 12);
+    await waitUntil(
+      async () => (await readCsState()).scrollTop < csAfterUp.scrollTop - 30,
+      'Card Stack Scroll reverse touch swipe scrolls back up',
+    );
+  } finally {
+    await mobRm.ctx.close();
+  }
+  console.log('PASS Hover Members (desktop hover/cursor/keyboard & touch tap toggle) + Image Reveal & Card Stack Scroll touch swipes with reduced motion');
+}
+
+async function checkGeistAndNewInteractiveComponents(browser, errors) {
+  // 1. Desktop checks: rendered Geist Sans font, Page Section Nav, Huddle menu & mute, Ribbed Light, Dither Timer, Thread Chart
+  const desk = await openContext(
+    browser,
+    { viewport: { width: 1440, height: 900 }, colorScheme: 'light' },
+    errors,
+  );
+  try {
+    // 1a. Rendered Geist Sans font & inheritance check
+    await gotoOk(desk.page, '/');
+    await desk.page.evaluate(() => document.fonts.ready);
+    const fontReport = await desk.page.evaluate(() => {
+      const bodyFont = getComputedStyle(document.body).fontFamily;
+      const h1 = document.querySelector('h1');
+      const h1Font = h1 ? getComputedStyle(h1).fontFamily : '';
+      const btn = document.querySelector('header button, main button');
+      const btnFont = btn ? getComputedStyle(btn).fontFamily : '';
+      const mono = document.querySelector('.font-mono, code');
+      const monoFont = mono ? getComputedStyle(mono).fontFamily : '';
+      const loadedFamilies = [...document.fonts]
+        .filter((f) => f.status === 'loaded')
+        .map((f) => f.family.replace(/^['"]|['"]$/g, ''));
+      return { bodyFont, h1Font, btnFont, monoFont, loadedFamilies };
+    });
+    assert(
+      /^["']?Geist Variable["']?/i.test(fontReport.bodyFont.trim()),
+      `Body font should start with Geist Variable, got ${fontReport.bodyFont}`,
+    );
+    assert(
+      /^["']?Geist Variable["']?/i.test(fontReport.h1Font.trim()),
+      `Heading font should inherit Geist Variable, got ${fontReport.h1Font}`,
+    );
+    assert(
+      /^["']?Geist Variable["']?/i.test(fontReport.btnFont.trim()),
+      `Form control/button font should inherit Geist Variable, got ${fontReport.btnFont}`,
+    );
+    assert(
+      !/Inter Variable/i.test(fontReport.bodyFont),
+      `Body font still references Inter: ${fontReport.bodyFont}`,
+    );
+    assert(
+      fontReport.loadedFamilies.some((f) => /Geist Variable/i.test(f)),
+      `Geist Variable font face not loaded. Loaded: ${fontReport.loadedFamilies.join(', ')}`,
+    );
+    if (fontReport.monoFont) {
+      assert(
+        /^["']?Geist Mono Variable["']?/i.test(fontReport.monoFont.trim()),
+        `Mono element should retain Geist Mono Variable, got ${fontReport.monoFont}`,
+      );
+    }
+
+    // 1b. Page Section Nav: 8 links, initial Usage active, hover second bump + no doubling, click spring transfer, keyboard
+    await gotoOk(desk.page, '/components/page-section-nav');
+    const nav = desk.page.locator('main nav[data-active-id]').first();
+    await nav.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(nav);
+    assert.equal(await nav.getAttribute('data-active-id'), 'usage', 'Page Section Nav initial activeId');
+    const navItems = nav.locator('a, button');
+    assert.equal(await navItems.count(), 8, 'Page Section Nav should render 8 links');
+    assert.equal(
+      await nav.locator('[aria-current="location"]').first().textContent(),
+      'Usage',
+      'Usage link should have aria-current="location"',
+    );
+
+    const readRailStats = () =>
+      nav.evaluate((el) => {
+        const parsePoints = (d) => {
+          if (!d) return [];
+          const nums = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+          const pts = [];
+          for (let i = 0; i + 1 < nums.length; i += 2) {
+            pts.push({ x: nums[i], y: nums[i + 1] });
+          }
+          return pts;
+        };
+        const baseD = el.querySelector('path[data-rail="base"]')?.getAttribute('d') ?? '';
+        const activeD = el.querySelector('path[data-rail="active"]')?.getAttribute('d') ?? '';
+        const basePts = parsePoints(baseD);
+        const activePts = parsePoints(activeD);
+        const minX = Math.min(...basePts.map((p) => p.x));
+        const maxX = Math.max(...basePts.map((p) => p.x));
+        const activeMidY =
+          activePts.length > 0
+            ? (activePts[0].y + activePts[activePts.length - 1].y) / 2
+            : 0;
+        const bumpedCount = basePts.filter((p) => p.x > minX + 2).length;
+        return { baseD, activeD, minX, maxX, width: maxX - minX, activeMidY, bumpedCount };
+      });
+
+    const railIdle = await readRailStats();
+    assert(railIdle.width > 3, `Expected active rail bump > 3px, got ${railIdle.width}`);
+
+    // Hovering active row ("Usage") must NOT double bump width
+    await navItems.nth(4).hover();
+    await new Promise((r) => setTimeout(r, 140));
+    const railHoverSame = await readRailStats();
+    assert(
+      Math.abs(railHoverSame.width - railIdle.width) < 0.8,
+      `Hovering active row must not double bump width (${railHoverSame.width} vs ${railIdle.width})`,
+    );
+
+    // Hovering a different row ("Background") introduces second gray bump without doubling max width
+    await navItems.nth(1).hover();
+    await waitUntil(async () => {
+      const s = await readRailStats();
+      return s.bumpedCount > railIdle.bumpedCount + 6;
+    }, 'Page Section Nav second hover bump');
+    const railHoverOther = await readRailStats();
+    assert(
+      railHoverOther.width <= railIdle.width + 0.8,
+      `Second hover bump must not exceed single bump width (${railHoverOther.width} vs ${railIdle.width})`,
+    );
+
+    // Clicking "Background" transfers activeId + blue highlight segment upward
+    await navItems.nth(1).click();
+    await waitUntil(
+      async () =>
+        (await nav.getAttribute('data-active-id')) === 'background' &&
+        (await readRailStats()).activeMidY < railIdle.activeMidY - 40,
+      'Page Section Nav click transfers active bump & blue highlight',
+    );
+
+    // Keyboard ArrowDown + Enter selects "Border"
+    await navItems.nth(1).focus();
+    await desk.page.keyboard.press('ArrowDown');
+    await waitUntil(
+      async () => await navItems.nth(2).evaluate((el) => document.activeElement === el),
+      'Page Section Nav ArrowDown moves focus',
+    );
+    await desk.page.keyboard.press('Enter');
+    await waitUntil(
+      async () => (await nav.getAttribute('data-active-id')) === 'border',
+      'Page Section Nav Enter activates focused section',
+    );
+
+    // 1c. Huddle full demo: Join -> Mute suppresses You speaking -> Options menu (volume, activity switch, Escape focus restore, outside click) -> Leave
+    await gotoOk(desk.page, '/components/huddle');
+    const huddleCard = desk.page.locator('main section[aria-labelledby]').first();
+    await huddleCard.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(huddleCard);
+    const joinHuddleBtn = huddleCard.getByRole('button', { name: /join huddle/i });
+    await joinHuddleBtn.waitFor({ state: 'visible' });
+    assert.equal(await huddleCard.getByRole('listitem').count(), 2, 'Huddle starts with 2 participants');
+    await joinHuddleBtn.click();
+
+    const muteBtn = huddleCard.locator('button[aria-pressed]').first();
+    const optionsBtn = huddleCard.getByRole('button', { name: 'Huddle options' });
+    const leaveBtn = huddleCard.getByRole('button', { name: 'Leave', exact: true });
+    await muteBtn.waitFor({ state: 'visible' });
+    await optionsBtn.waitFor({ state: 'visible' });
+    assert.equal(await huddleCard.getByRole('listitem').count(), 3, 'Huddle join adds You');
+
+    // Mute local mic and verify You never shows speaking indicator even when manually selected as active speaker
+    await muteBtn.click();
+    await waitUntil(async () => (await muteBtn.getAttribute('aria-pressed')) === 'true', 'Huddle mute on');
+    const youSpeakerToggle = desk.page
+      .getByRole('group', { name: /active speakers/i })
+      .getByRole('button', { name: 'You', exact: true });
+    await youSpeakerToggle.click();
+    await new Promise((r) => setTimeout(r, 120));
+    const youSpeaking = await huddleCard
+      .locator('li[data-participant-id="you"]')
+      .getAttribute('data-speaking');
+    assert.equal(youSpeaking, 'false', 'Muted local user must never render active speaking bars');
+
+    // Open ellipsis options menu -> adjust volume -> toggle speaker activity -> Escape closes & restores focus
+    await optionsBtn.click();
+    const optionsDialog = huddleCard.getByRole('dialog', { name: 'Huddle options' });
+    await optionsDialog.waitFor({ state: 'visible', timeout: 3000 });
+    const volRange = optionsDialog.getByRole('slider', { name: 'Huddle volume' });
+    await volRange.focus();
+    await desk.page.keyboard.press('ArrowLeft');
+    const activitySwitch = optionsDialog.getByRole('switch', { name: /toggle speaker activity/i });
+    const actBefore = await activitySwitch.getAttribute('aria-checked');
+    await activitySwitch.click();
+    await waitUntil(
+      async () => (await activitySwitch.getAttribute('aria-checked')) !== actBefore,
+      'Huddle options speaker activity toggle',
+    );
+    await desk.page.keyboard.press('Escape');
+    await optionsDialog.waitFor({ state: 'hidden', timeout: 3000 });
+    assert(
+      await optionsBtn.evaluate((el) => document.activeElement === el),
+      'Huddle options Escape must restore focus to ellipsis button',
+    );
+
+    // Reopen and dismiss by clicking outside
+    await optionsBtn.click();
+    await optionsDialog.waitFor({ state: 'visible', timeout: 3000 });
+    await desk.page.locator('main h1').first().click();
+    await optionsDialog.waitFor({ state: 'hidden', timeout: 3000 });
+
+    await leaveBtn.click();
+    await joinHuddleBtn.waitFor({ state: 'visible', timeout: 3000 });
+
+    // 1d. Ribbed Light: starts at 68%, keyboard arrows + Home/End, pointer drag
+    await gotoOk(desk.page, '/components/ribbed-light');
+    const rlSlider = desk.page.locator('main [role="slider"]').first();
+    await rlSlider.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(rlSlider);
+    assert.equal(await rlSlider.getAttribute('aria-valuenow'), '68', 'Ribbed Light starts at 68%');
+    await rlSlider.focus();
+    await desk.page.keyboard.press('ArrowRight');
+    await waitUntil(async () => (await rlSlider.getAttribute('aria-valuenow')) === '69', 'Ribbed Light ArrowRight');
+    await desk.page.keyboard.press('Home');
+    await waitUntil(async () => (await rlSlider.getAttribute('aria-valuenow')) === '0', 'Ribbed Light Home');
+    await desk.page.keyboard.press('End');
+    await waitUntil(async () => (await rlSlider.getAttribute('aria-valuenow')) === '100', 'Ribbed Light End');
+    const rlBox = await rlSlider.boundingBox();
+    assert(rlBox && rlBox.width > 120, 'Ribbed Light bounding box');
+    await desk.page.mouse.click(rlBox.x + rlBox.width * 0.4, rlBox.y + rlBox.height / 2);
+    await waitUntil(async () => {
+      const v = Number(await rlSlider.getAttribute('aria-valuenow'));
+      return v >= 25 && v <= 55;
+    }, 'Ribbed Light tap updates value');
+
+    // 1e. Dither Timer: starts at 25:00, short test duration countdown -> pause -> resume -> onComplete fires once -> reset
+    await gotoOk(desk.page, '/components/dither-timer');
+    const dtCard = desk.page.locator('main section[data-timer-state]').first();
+    await dtCard.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(dtCard);
+    const dtDisplay = dtCard.locator('[data-timer-display]');
+    assert.equal((await dtDisplay.textContent())?.trim(), '25:00', 'Dither Timer starts at 25:00');
+    assert.equal(await dtDisplay.getAttribute('aria-live'), null, 'Dither Timer display must not have per-second aria-live');
+
+    // Set short 2s duration via playground number input for accurate deadline completion test
+    const durInput = desk.page.locator('main input[type="number"]').first();
+    await durInput.fill('2');
+    await waitUntil(async () => (await dtDisplay.textContent())?.trim() === '00:02', 'Dither Timer 2s duration');
+    const startBtn = dtCard.getByRole('button', { name: /start timer/i });
+    await startBtn.click();
+    await waitUntil(async () => (await dtCard.getAttribute('data-timer-state')) === 'running', 'Dither Timer running');
+    // Wait for accurate completion
+    await waitUntil(
+      async () =>
+        (await dtCard.getAttribute('data-timer-state')) === 'complete' &&
+        (await dtDisplay.textContent())?.trim() === '00:00',
+      'Dither Timer completion',
+      4500,
+    );
+    await new Promise((r) => setTimeout(r, 200));
+    const completionsBadge = desk.page.locator('[data-timer-completions]').first();
+    assert.equal(
+      await completionsBadge.getAttribute('data-timer-completions'),
+      '1',
+      'Dither Timer onComplete must fire exactly once',
+    );
+    // Reset restores 00:02 cleanly
+    await dtCard.getByRole('button', { name: 'Reset timer' }).click();
+    await waitUntil(
+      async () =>
+        (await dtDisplay.textContent())?.trim() === '00:02' &&
+        (await dtCard.getAttribute('data-timer-state')) === 'paused',
+      'Dither Timer reset',
+    );
+
+    // 1f. Thread Chart: parallel curves, hover scrub, keyboard navigation, label sync
+    await gotoOk(desk.page, '/components/thread-chart');
+    const tcSlider = desk.page.locator('main [role="slider"]').first();
+    await tcSlider.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(tcSlider);
+    const threadPaths = await tcSlider.locator('svg path').count();
+    assert(threadPaths >= 20, `Thread Chart should render dozens of parallel curves, got ${threadPaths}`);
+    const tcSection = tcSlider.locator('..');
+    const readTc = async () => ({
+      idx: Number(await tcSlider.getAttribute('aria-valuenow')),
+      val: ((await tcSection.locator('[data-thread-value]').textContent()) ?? '').trim(),
+      date: ((await tcSection.locator('[data-thread-date]').textContent()) ?? '').trim(),
+    });
+    const tc0 = await readTc();
+    await tcSlider.focus();
+    await desk.page.keyboard.press('Home');
+    await waitUntil(async () => (await readTc()).idx === 0, 'Thread Chart Home key');
+    const tcHome = await readTc();
+    assert.notEqual(tcHome.date, tc0.date, 'Thread Chart date updates on Home');
+    await desk.page.keyboard.press('End');
+    await waitUntil(async () => (await readTc()).idx > 10, 'Thread Chart End key');
+    const tcBox = await tcSlider.boundingBox();
+    assert(tcBox && tcBox.width > 120, 'Thread Chart plot box');
+    await desk.page.mouse.move(tcBox.x + tcBox.width * 0.25, tcBox.y + tcBox.height * 0.5);
+    await waitUntil(async () => {
+      const cur = await readTc();
+      return cur.idx >= 2 && cur.idx <= 6;
+    }, 'Thread Chart pointer hover scrub');
+  } finally {
+    await desk.ctx.close();
+  }
+
+  // 2. Mobile touch + reduced motion verification for new components
+  const mobRm = await openContext(
+    browser,
+    {
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      colorScheme: 'dark',
+    },
+    errors,
+  );
+  try {
+    // Ribbed Light touch tap under reduced motion + dark theme
+    await gotoOk(mobRm.page, '/components/ribbed-light');
+    const rl = mobRm.page.locator('main [role="slider"]').first();
+    await rl.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(rl);
+    const rlBox = await rl.boundingBox();
+    assert(rlBox, 'Ribbed Light mobile box');
+    await mobRm.page.touchscreen.tap(rlBox.x + rlBox.width * 0.22, rlBox.y + rlBox.height / 2);
+    await waitUntil(async () => Number(await rl.getAttribute('aria-valuenow')) < 40, 'Ribbed Light touch tap');
+
+    // Thread Chart touch tap under reduced motion on narrow 390px viewport
+    await gotoOk(mobRm.page, '/components/thread-chart');
+    const tc = mobRm.page.locator('main [role="slider"]').first();
+    await tc.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(tc);
+    const tcBox = await tc.boundingBox();
+    assert(tcBox, 'Thread Chart mobile box');
+    await mobRm.page.touchscreen.tap(tcBox.x + tcBox.width * 0.15, tcBox.y + tcBox.height / 2);
+    await waitUntil(async () => Number(await tc.getAttribute('aria-valuenow')) <= 4, 'Thread Chart mobile touch scrub');
+    await assertNoOverflow(mobRm.page, 'mobile dark Thread Chart');
+
+    // Page Section Nav touch tap under reduced motion
+    await gotoOk(mobRm.page, '/components/page-section-nav');
+    const navMob = mobRm.page.locator('main nav[data-active-id]').first();
+    await navMob.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(navMob);
+    await navMob.locator('a, button').nth(7).tap();
+    await waitUntil(
+      async () => (await navMob.getAttribute('data-active-id')) === 'tokens',
+      'Page Section Nav touch tap under reduced motion',
+    );
+  } finally {
+    await mobRm.ctx.close();
+  }
+
+  console.log('PASS Geist Sans font, Page Section Nav, Huddle menu/mute, Ribbed Light, Dither Timer, Thread Chart (desktop, touch & reduced motion)');
+}
+
 const errors = [];
 const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
 try {
@@ -749,6 +1402,8 @@ try {
   await checkLiquidTogglePlaygroundCopy(browser, errors);
   await checkTiltCardColorCustomization(browser, errors);
   await checkPlaygroundRangeInputs(browser, errors);
+  await checkNewComponentRegressions(browser, errors);
+  await checkGeistAndNewInteractiveComponents(browser, errors);
   await checkReducedMotionAndMobile(browser, errors, tested);
   assert.equal(errors.length, 0, `Runtime/hydration errors detected:\n${errors.join('\n')}`);
   console.log('ALL SMOKE CHECKS PASSED');

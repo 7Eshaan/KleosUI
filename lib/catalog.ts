@@ -1,4 +1,11 @@
 export const COMPONENT_SLUGS = [
+  "page-section-nav",
+  "ribbed-light",
+  "dither-timer",
+  "thread-chart",
+  "hover-members",
+  "image-reveal",
+  "card-stack-scroll",
   "scroll-reveal",
   "expanding-dock",
   "member-spotlight",
@@ -65,10 +72,66 @@ export interface CatalogEntry {
 }
 
 /**
- * Canonical 28-component catalog order and neutral monochrome staging metadata.
+ * Canonical 35-component catalog order and neutral monochrome staging metadata.
  * All families share uniform #f7f7f7 light / #111111 dark preview stages.
  */
 export const CATALOG: readonly CatalogEntry[] = [
+  {
+    slug: "page-section-nav",
+    name: "Page Section Nav",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Vertical section navigation with a continuous SVG rail that curves smoothly around the active and hovered rows, tracking the active bump with a spring-driven highlight.",
+  },
+  {
+    slug: "ribbed-light",
+    name: "Ribbed Light",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Fluted lenticular glass light dimmer with 36 procedural vertical ribs refracting an undulating chromatic horizon into near-black.",
+  },
+  {
+    slug: "dither-timer",
+    name: "Dither Timer",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Square dark print countdown timer pairing large tabular cream digits with an ordered-dither pixel sunset that drains accurately to deadline.",
+  },
+  {
+    slug: "thread-chart",
+    name: "Thread Chart",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Editorial cream chart filled with dozens of fine separated parallel flowing thread curves contouring a scrubbable data series.",
+  },
+  {
+    slug: "hover-members",
+    name: "Hover Members",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Interactive thumbnail strip that expands the active tile, swaps a bold display wordmark, and reveals a pointer-following badge.",
+  },
+  {
+    slug: "image-reveal",
+    name: "Image Reveal",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Scroll-driven editorial poster stack with bottom-to-top wipe reveals, subtle depth shrink, and a vertical progress indicator.",
+  },
+  {
+    slug: "card-stack-scroll",
+    name: "Card Stack Scroll",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Scroll-linked stacked card deck where incoming cards layer smoothly over earlier cards that scale back in staggered depth.",
+  },
   {
     slug: "scroll-reveal",
     name: "Scroll Reveal",
@@ -219,7 +282,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Feedback",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "Expandable presence avatar cluster with spring-fanned spacing and smooth hover focus.",
+      "Compact voice room card with smooth join reflow, active speaker face audio bars, mute, options menu, and leave controls.",
   },
   {
     slug: "slide-to-confirm",

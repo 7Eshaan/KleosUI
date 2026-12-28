@@ -12,7 +12,7 @@ import { usePlaygroundCode } from '@/lib/playground';
 import portfolioCalendarJson from './portfolio-calendar.json';
 
 const PORTFOLIO_CALENDAR = portfolioCalendarJson as ContributionCalendar;
-const DEFAULT_USERNAME = '7Eshaan';
+const DEFAULT_USERNAME = 'KleosUI';
 const DEFAULT_SECTION_LABEL = 'CONTRIBUTIONS';
 
 interface DemoConfig {

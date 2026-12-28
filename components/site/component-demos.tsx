@@ -5,6 +5,27 @@ import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
 import { PlaygroundRangeScope } from "./playground-range-scope";
 
+import PageSectionNavDemo, {
+  meta as pageSectionNavMeta,
+} from "@/examples/page-section-nav";
+import RibbedLightDemo, {
+  meta as ribbedLightMeta,
+} from "@/examples/ribbed-light";
+import DitherTimerDemo, {
+  meta as ditherTimerMeta,
+} from "@/examples/dither-timer";
+import ThreadChartDemo, {
+  meta as threadChartMeta,
+} from "@/examples/thread-chart";
+import HoverMembersDemo, {
+  meta as hoverMembersMeta,
+} from "@/examples/hover-members";
+import ImageRevealDemo, {
+  meta as imageRevealMeta,
+} from "@/examples/image-reveal";
+import CardStackScrollDemo, {
+  meta as cardStackScrollMeta,
+} from "@/examples/card-stack-scroll";
 import ScrollRevealDemo, {
   meta as scrollRevealMeta,
 } from "@/examples/scroll-reveal";
@@ -71,6 +92,13 @@ import TextRevealDemo, { meta as textRevealMeta } from "@/examples/text-reveal";
 export type DemoComponent = ComponentType<{ compact?: boolean }>;
 
 export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
+  "page-section-nav": PageSectionNavDemo,
+  "ribbed-light": RibbedLightDemo,
+  "dither-timer": DitherTimerDemo,
+  "thread-chart": ThreadChartDemo,
+  "hover-members": HoverMembersDemo,
+  "image-reveal": ImageRevealDemo,
+  "card-stack-scroll": CardStackScrollDemo,
   "scroll-reveal": ScrollRevealDemo,
   "expanding-dock": ExpandingDockDemo,
   "member-spotlight": MemberSpotlightDemo,
@@ -102,6 +130,13 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
 };
 
 export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
+  "page-section-nav": pageSectionNavMeta,
+  "ribbed-light": ribbedLightMeta,
+  "dither-timer": ditherTimerMeta,
+  "thread-chart": threadChartMeta,
+  "hover-members": hoverMembersMeta,
+  "image-reveal": imageRevealMeta,
+  "card-stack-scroll": cardStackScrollMeta,
   "scroll-reveal": scrollRevealMeta,
   "expanding-dock": expandingDockMeta,
   "member-spotlight": memberSpotlightMeta,

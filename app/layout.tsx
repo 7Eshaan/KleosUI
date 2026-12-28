@@ -1,4 +1,4 @@
-import "@fontsource-variable/inter";
+import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import type { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/components/site/motion-provider";

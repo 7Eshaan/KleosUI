@@ -14,149 +14,132 @@ import {
 import { ColorField } from '@/components/site/color-field';
 import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
-import portfolioCalendar from './portfolio-calendar.json';
 
-const PORTFOLIO_ORIGIN = 'https://eshaan-dev.vercel.app';
-const ACTIVITY_BAR_COUNT = 28;
+const SAMPLE_USERNAME = 'example';
+const SAMPLE_EMAIL = 'hello@northstar-labs.example';
+const SAMPLE_RESUME_HREF = 'https://northstar-labs.example/cv-sample.pdf';
 
-const PORTFOLIO_USERNAME = '7Eshaan';
-const PORTFOLIO_EMAIL = 'eshaandogra7@gmail.com';
-const PORTFOLIO_RESUME_HREF = `${PORTFOLIO_ORIGIN}/Eshaan_Dogra_Resume.pdf`;
-
-const PORTFOLIO_MENU_LINKS: readonly ExpandingDockMenuLink[] = [
-  { label: 'Home', href: `${PORTFOLIO_ORIGIN}/#top`, icon: 'home' },
-  { label: 'About', href: `${PORTFOLIO_ORIGIN}/#about`, icon: 'user' },
-  { label: 'Projects', href: `${PORTFOLIO_ORIGIN}/#projects`, icon: 'projects' },
-  {
-    label: 'Tech Stack',
-    href: `${PORTFOLIO_ORIGIN}/#tech-stack`,
-    icon: 'layers',
-  },
-  {
-    label: 'Contributions',
-    href: `${PORTFOLIO_ORIGIN}/#contributions`,
-    icon: 'sparkles',
-  },
-  {
-    label: 'Open Source',
-    href: `${PORTFOLIO_ORIGIN}/#open-source`,
-    icon: 'oss',
-  },
-  { label: 'Games', href: `${PORTFOLIO_ORIGIN}/#games`, icon: 'games' },
-  { label: 'Contact', href: `${PORTFOLIO_ORIGIN}/#contact`, icon: 'mail' },
+const SAMPLE_MENU_LINKS: readonly ExpandingDockMenuLink[] = [
+  { label: 'Home', href: '#top', icon: 'home' },
+  { label: 'About', href: '#about', icon: 'user' },
+  { label: 'Projects', href: '#projects', icon: 'projects' },
+  { label: 'Systems', href: '#systems', icon: 'layers' },
+  { label: 'Contributions', href: '#contributions', icon: 'sparkles' },
+  { label: 'Open Source', href: '#open-source', icon: 'oss' },
+  { label: 'Experiments', href: '#experiments', icon: 'games' },
+  { label: 'Contact', href: '#contact', icon: 'mail' },
 ] as const;
 
-const PORTFOLIO_SOCIAL_LINKS: readonly ExpandingDockSocialLink[] = [
-  { label: 'Twitter / X', href: 'https://x.com/eshawwn' },
-  { label: 'Github', href: 'https://github.com/7Eshaan' },
-  { label: 'Linkedin', href: 'https://www.linkedin.com/in/eshaan-dogra' },
+const SAMPLE_SOCIAL_LINKS: readonly ExpandingDockSocialLink[] = [
+  { label: 'X / Twitter', href: 'https://x.com/example' },
+  { label: 'GitHub', href: 'https://github.com/example' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/example' },
 ] as const;
 
-const PORTFOLIO_PROJECTS: readonly ExpandingDockProjectItem[] = [
+const SAMPLE_PROJECTS: readonly ExpandingDockProjectItem[] = [
   {
-    title: 'Plewtus',
-    url: 'https://github.com/7Eshaan/plewtus',
-    language: 'Go',
-    stars: 1,
-  },
-  {
-    title: 'Denco',
-    url: 'https://github.com/7Eshaan/denco',
-    language: 'Go',
-    stars: 5,
-  },
-  {
-    title: 'Tabnaut',
-    url: 'https://github.com/7Eshaan/tabnaut',
+    title: 'Looma',
+    url: 'https://github.com/example/looma',
     language: 'TypeScript',
-    stars: 1,
+    stars: 148,
   },
   {
-    title: 'Tew',
-    url: 'https://github.com/7Eshaan/tew',
+    title: 'Kestrel',
+    url: 'https://github.com/example/kestrel',
+    language: 'Rust',
+    stars: 92,
+  },
+  {
+    title: 'Vellum',
+    url: 'https://github.com/example/vellum',
+    language: 'CSS',
+    stars: 37,
+  },
+  {
+    title: 'Sonder',
+    url: 'https://github.com/example/sonder',
     language: 'Swift',
+    stars: 19,
+  },
+  {
+    title: 'Drift',
+    url: 'https://github.com/example/drift',
+    language: 'Go',
     stars: 0,
   },
 ] as const;
 
-const PORTFOLIO_PRS: readonly ExpandingDockPrItem[] = [
+const SAMPLE_PRS: readonly ExpandingDockPrItem[] = [
   {
     title:
-      'fix(cleaner): open on the start page again after a finished clean',
-    url: 'https://github.com/vorssaint/vorssaint-utils/pull/4681',
-    repo: 'vorssaint/vorssaint-utils',
-    mergedAt: '2026-12-13T07:34:42Z',
-    additions: 387,
-    deletions: 26,
+      'feat(motion): preserve spring velocity across interrupted layout shifts',
+    url: 'https://github.com/example/motion-kit/pull/412',
+    repo: 'acme-ui/motion-kit',
+    mergedAt: '2026-11-18T14:22:00Z',
+    additions: 284,
+    deletions: 41,
   },
   {
     title:
-      'fix(config): keep the ACL and extended attributes of config.yaml on macOS',
-    url: 'https://github.com/version-fox/vfox/pull/890',
-    repo: 'version-fox/vfox',
-    mergedAt: '2026-12-03T08:42:06Z',
-    additions: 770,
-    deletions: 15,
+      'fix(focus): restore trigger focus after Escape closes nested dialog',
+    url: 'https://github.com/example/primitives/pull/1094',
+    repo: 'northstar-labs/primitives',
+    mergedAt: '2026-10-27T09:15:00Z',
+    additions: 96,
+    deletions: 18,
   },
   {
     title:
-      'fix(admin): config summary shows the reverse proxy auth header when it is disabled',
-    url: 'https://github.com/go-gitea/gitea/pull/40618',
-    repo: 'go-gitea/gitea',
-    mergedAt: '2026-12-03T02:01:22Z',
-    additions: 0,
-    deletions: 3,
+      'perf(grid): debounce ResizeObserver passes during split-pane resize',
+    url: 'https://github.com/example/layout-engine/pull/738',
+    repo: 'atlas-kit/layout-engine',
+    mergedAt: '2026-10-04T19:40:00Z',
+    additions: 152,
+    deletions: 63,
+  },
+  {
+    title: 'docs(a11y): document roving tabindex keys for composite widgets',
+    url: 'https://github.com/example/motion-kit/pull/389',
+    repo: 'acme-ui/motion-kit',
+    mergedAt: '2026-09-19T11:05:00Z',
+    additions: 64,
+    deletions: 12,
   },
 ] as const;
 
-interface CalendarDay {
-  count?: number;
-}
+const SAMPLE_WEEKLY_COUNTS: readonly number[] = [
+  14, 22, 9, 31, 27, 18, 0, 12, 35, 42, 29, 16, 24, 38,
+  46, 33, 19, 11, 28, 41, 52, 36, 21, 15, 30, 44, 39, 26,
+] as const;
 
-function buildActivityFromCalendar(): ExpandingDockActivityData {
-  const rawWeeks = (portfolioCalendar.weeks ?? []) as Array<
-    Array<CalendarDay | null>
-  >;
-  const trailingWeeks = rawWeeks.slice(-ACTIVITY_BAR_COUNT);
-  const weekTotals = trailingWeeks.map((week) =>
-    week.reduce((sum, day) => sum + (day?.count ?? 0), 0),
+function buildSampleActivity(): ExpandingDockActivityData {
+  const maxWeekTotal = Math.max(1, ...SAMPLE_WEEKLY_COUNTS);
+  const weeklyBars: ExpandingDockActivityBar[] = SAMPLE_WEEKLY_COUNTS.map(
+    (count) => ({
+      count,
+      intensity: Number((count / maxWeekTotal).toFixed(4)),
+    }),
   );
-  const paddedTotals =
-    weekTotals.length < ACTIVITY_BAR_COUNT
-      ? [
-          ...Array.from(
-            { length: ACTIVITY_BAR_COUNT - weekTotals.length },
-            () => 0,
-          ),
-          ...weekTotals,
-        ]
-      : weekTotals;
-  const maxWeekTotal = Math.max(1, ...paddedTotals);
-  const weeklyBars: ExpandingDockActivityBar[] = paddedTotals.map((total) => ({
-    count: total,
-    intensity: Number((total / maxWeekTotal).toFixed(4)),
-  }));
 
-  const totalAdditions = PORTFOLIO_PRS.reduce(
+  const totalAdditions = SAMPLE_PRS.reduce(
     (sum, pr) => sum + pr.additions,
     0,
   );
-  const totalDeletions = PORTFOLIO_PRS.reduce(
+  const totalDeletions = SAMPLE_PRS.reduce(
     (sum, pr) => sum + pr.deletions,
     0,
   );
 
   return {
-    totalContributions: portfolioCalendar.total ?? 0,
+    totalContributions: 842,
     weeklyBars,
-    prCount: PORTFOLIO_PRS.length,
+    prCount: SAMPLE_PRS.length,
     totalAdditions,
     totalDeletions,
   };
 }
 
-const PORTFOLIO_ACTIVITY: ExpandingDockActivityData =
-  buildActivityFromCalendar();
+const SAMPLE_ACTIVITY: ExpandingDockActivityData = buildSampleActivity();
 
 const TAB_BUTTONS: ReadonlyArray<{
   id: ExpandingDockTabId | null;
@@ -202,7 +185,7 @@ function buildUsageCode(cfg: DockConfig): string {
 
   const extraBlock = extraProps.length > 0 ? `\n${extraProps.join('\n')}` : '';
 
-  const weeklyTotals = PORTFOLIO_ACTIVITY.weeklyBars.map((bar) => bar.count);
+  const weeklyTotals = SAMPLE_ACTIVITY.weeklyBars.map((bar) => bar.count);
 
   return `'use client';
 
@@ -216,25 +199,25 @@ import {
 } from '@/components/kleos/expanding-dock';
 
 const menuLinks: readonly ExpandingDockMenuLink[] = ${JSON.stringify(
-    PORTFOLIO_MENU_LINKS,
+    SAMPLE_MENU_LINKS,
     null,
     2,
   )};
 
 const socialLinks: readonly ExpandingDockSocialLink[] = ${JSON.stringify(
-    PORTFOLIO_SOCIAL_LINKS,
+    SAMPLE_SOCIAL_LINKS,
     null,
     2,
   )};
 
 const projects: readonly ExpandingDockProjectItem[] = ${JSON.stringify(
-    PORTFOLIO_PROJECTS,
+    SAMPLE_PROJECTS,
     null,
     2,
   )};
 
 const prs: readonly ExpandingDockPrItem[] = ${JSON.stringify(
-    PORTFOLIO_PRS,
+    SAMPLE_PRS,
     null,
     2,
   )};
@@ -243,7 +226,7 @@ const weeklyCounts = ${JSON.stringify(weeklyTotals)};
 const maxWeekCount = Math.max(1, ...weeklyCounts);
 
 const activity: ExpandingDockActivityData = {
-  totalContributions: ${PORTFOLIO_ACTIVITY.totalContributions},
+  totalContributions: ${SAMPLE_ACTIVITY.totalContributions},
   weeklyBars: weeklyCounts.map((count) => ({
     count,
     intensity: count / maxWeekCount,
@@ -253,12 +236,12 @@ const activity: ExpandingDockActivityData = {
   totalDeletions: prs.reduce((sum, pr) => sum + pr.deletions, 0),
 };
 
-export function PortfolioDock() {
+export function NavigationDock() {
   return (
     <ExpandingDock
-      username={${JSON.stringify(PORTFOLIO_USERNAME)}}
-      email={${JSON.stringify(PORTFOLIO_EMAIL)}}
-      resumeHref={${JSON.stringify(PORTFOLIO_RESUME_HREF)}}
+      username={${JSON.stringify(SAMPLE_USERNAME)}}
+      email={${JSON.stringify(SAMPLE_EMAIL)}}
+      resumeHref={${JSON.stringify(SAMPLE_RESUME_HREF)}}
       menuLinks={menuLinks}
       socialLinks={socialLinks}
       projects={projects}
@@ -311,14 +294,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-end pb-0.5">
         <ExpandingDock
-          username={PORTFOLIO_USERNAME}
-          email={PORTFOLIO_EMAIL}
-          resumeHref={PORTFOLIO_RESUME_HREF}
-          menuLinks={PORTFOLIO_MENU_LINKS}
-          socialLinks={PORTFOLIO_SOCIAL_LINKS}
-          projects={PORTFOLIO_PROJECTS}
-          prs={PORTFOLIO_PRS}
-          activity={PORTFOLIO_ACTIVITY}
+          username={SAMPLE_USERNAME}
+          email={SAMPLE_EMAIL}
+          resumeHref={SAMPLE_RESUME_HREF}
+          menuLinks={SAMPLE_MENU_LINKS}
+          socialLinks={SAMPLE_SOCIAL_LINKS}
+          projects={SAMPLE_PROJECTS}
+          prs={SAMPLE_PRS}
+          activity={SAMPLE_ACTIVITY}
           position="inline"
           defaultActiveTab={null}
           panelMaxHeight={164}
@@ -330,7 +313,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 text-[var(--ink,#000000)]">
-      {/* Stage matching portfolio light (#ffffff) / dark (#000000) canvas with fixed headroom so dock icons stay anchored */}
+      {/* Stage matching neutral light (#ffffff) / dark (#000000) canvas with fixed headroom so dock icons stay anchored */}
       <div className="relative flex h-[430px] w-full flex-col items-center justify-end gap-3 rounded-2xl border border-neutral-200 bg-white px-2 pt-14 pb-5 dark:border-neutral-800 dark:bg-black sm:h-[420px] sm:px-6 sm:pb-6">
         <div className="absolute top-3 right-3 left-3 flex flex-wrap items-center justify-between gap-1.5 sm:top-3.5 sm:right-4 sm:left-4 sm:gap-2">
           <span className="rounded-full border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--surface,#ffffff)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted,#666666)]">
@@ -344,8 +327,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         {position === 'fixed' && (
           <div className="my-auto flex flex-col items-center gap-2 text-center">
             <p className="max-w-xs text-xs text-[var(--ink-muted,#666666)]">
-              The dock is currently anchored to the bottom of your viewport,
-              just like on the live portfolio.
+              The dock is currently anchored to the bottom of your viewport.
             </p>
             <button
               type="button"
@@ -358,14 +340,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         )}
 
         <ExpandingDock
-          username={PORTFOLIO_USERNAME}
-          email={PORTFOLIO_EMAIL}
-          resumeHref={PORTFOLIO_RESUME_HREF}
-          menuLinks={PORTFOLIO_MENU_LINKS}
-          socialLinks={PORTFOLIO_SOCIAL_LINKS}
-          projects={PORTFOLIO_PROJECTS}
-          prs={PORTFOLIO_PRS}
-          activity={PORTFOLIO_ACTIVITY}
+          username={SAMPLE_USERNAME}
+          email={SAMPLE_EMAIL}
+          resumeHref={SAMPLE_RESUME_HREF}
+          menuLinks={SAMPLE_MENU_LINKS}
+          socialLinks={SAMPLE_SOCIAL_LINKS}
+          projects={SAMPLE_PROJECTS}
+          prs={SAMPLE_PRS}
+          activity={SAMPLE_ACTIVITY}
           position={position}
           activeTab={activeTab}
           onActiveTabChange={(tab) => {
@@ -495,7 +477,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'A single-shell morphing bottom dock ported directly from the portfolio: expands from a 186×44 pill into five directional-blur panels (Menu, Projects, OSS timeline, Activity meters, and Connect with email copy) with shared-layout active pill, hover/click dismissal, Escape focus restoration, and keyboard navigation.',
+    'A single-shell morphing bottom dock that expands from a 186×44 pill into five directional-blur panels (Menu, Projects, OSS timeline, Activity meters, and Connect with email copy) with a shared-layout active pill, hover/click dismissal, Escape focus restoration, and keyboard navigation.',
   dependencies: ['lucide-react', 'motion'],
   usage: buildUsageCode({ ...DEFAULTS, position: 'fixed' }),
   props: [

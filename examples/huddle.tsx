@@ -8,17 +8,23 @@ import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_ORIGIN = 'https://kleosui.vercel.app';
 
-const REMOTE_PARTICIPANTS: HuddleParticipant[] = [
+const BASE_PARTICIPANTS: HuddleParticipant[] = [
   { id: 'ines', name: 'Ines', avatar: '/images/ines.jpg' },
   { id: 'tom', name: 'Tom', avatar: '/images/tom.jpg' },
 ];
 
+const EXTRA_PARTICIPANTS: HuddleParticipant[] = [
+  { id: 'maya', name: 'Maya' },
+  { id: 'leo', name: 'Leo' },
+  { id: 'sara', name: 'Sara' },
+];
+
 const SPEAKER_SEQUENCE: string[][] = [
   ['ines'],
-  ['ines', 'you'],
-  ['tom'],
   ['you'],
-  ['tom', 'ines'],
+  ['tom'],
+  ['ines', 'tom'],
+  ['you'],
   [],
 ];
 
@@ -27,32 +33,82 @@ interface HuddleConfig {
   localName: string;
   joined: boolean;
   muted: boolean;
+  volume: number;
+  showSpeakerActivity: boolean;
   autoSimulate: boolean;
   manualSpeakers: string[];
-  accentColor: string | null;
+  largeRoster: boolean;
+  surfaceColor: string | null;
+  borderColor: string | null;
 }
 
 const DEFAULTS: HuddleConfig = {
-  title: 'Design critique',
+  title: 'Huddle',
   localName: 'You',
   joined: false,
   muted: false,
+  volume: 80,
+  showSpeakerActivity: true,
   autoSimulate: true,
   manualSpeakers: ['ines'],
-  accentColor: null,
+  largeRoster: false,
+  surfaceColor: null,
+  borderColor: null,
 };
 
 function buildUsageCode(config: HuddleConfig): string {
-  const membersLines = REMOTE_PARTICIPANTS.map((person) => {
-    const avatar = person.avatar ? `${SITE_ORIGIN}${person.avatar}` : undefined;
-    return `  { id: ${JSON.stringify(person.id)}, name: ${JSON.stringify(person.name)}${avatar ? `, avatar: ${JSON.stringify(avatar)}` : ''} },`;
-  }).join('\n');
+  const roster = config.largeRoster
+    ? [...BASE_PARTICIPANTS, ...EXTRA_PARTICIPANTS]
+    : BASE_PARTICIPANTS;
+
+  const membersLines = roster
+    .map((person) => {
+      const avatar = person.avatar
+        ? `${SITE_ORIGIN}${person.avatar}`
+        : undefined;
+      return `  { id: ${JSON.stringify(person.id)}, name: ${JSON.stringify(person.name)}${avatar ? `, avatar: ${JSON.stringify(avatar)}` : ''} },`;
+    })
+    .join('\n');
 
   const resolvedLocalName = config.localName.trim() || 'You';
   const localObj = `{ id: 'you', name: ${JSON.stringify(resolvedLocalName)}, isLocal: true }`;
-  const accentLine = config.accentColor
-    ? `\n      accentColor={${JSON.stringify(config.accentColor)}}`
-    : '';
+
+  const extraProps: string[] = [];
+  if (config.volume !== DEFAULTS.volume) {
+    extraProps.push(`      volume={volume}`);
+    extraProps.push(`      onVolumeChange={setVolume}`);
+  }
+  if (!config.showSpeakerActivity) {
+    extraProps.push(`      showSpeakerActivity={showSpeakerActivity}`);
+    extraProps.push(
+      `      onShowSpeakerActivityChange={setShowSpeakerActivity}`,
+    );
+  }
+  if (config.surfaceColor) {
+    extraProps.push(
+      `      surfaceColor={${JSON.stringify(config.surfaceColor)}}`,
+    );
+  }
+  if (config.borderColor) {
+    extraProps.push(
+      `      borderColor={${JSON.stringify(config.borderColor)}}`,
+    );
+  }
+  const extraPropsStr =
+    extraProps.length > 0 ? `\n${extraProps.join('\n')}` : '';
+
+  const stateLines = [
+    `  const [joined, setJoined] = useState(${config.joined});`,
+    `  const [muted, setMuted] = useState(${config.muted});`,
+  ];
+  if (config.volume !== DEFAULTS.volume) {
+    stateLines.push(`  const [volume, setVolume] = useState(${config.volume});`);
+  }
+  if (!config.showSpeakerActivity) {
+    stateLines.push(
+      `  const [showSpeakerActivity, setShowSpeakerActivity] = useState(${config.showSpeakerActivity});`,
+    );
+  }
 
   if (config.autoSimulate) {
     return `'use client';
@@ -66,16 +122,15 @@ ${membersLines}
 
 const speakerSequence: string[][] = [
   ['ines'],
-  ['ines', 'you'],
-  ['tom'],
   ['you'],
-  ['tom', 'ines'],
+  ['tom'],
+  ['ines', 'tom'],
+  ['you'],
   [],
 ];
 
 export function VoiceRoom() {
-  const [joined, setJoined] = useState(${config.joined});
-  const [muted, setMuted] = useState(${config.muted});
+${stateLines.join('\n')}
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -100,7 +155,7 @@ export function VoiceRoom() {
         setStep(0);
       }}
       muted={muted}
-      onMuteChange={setMuted}${accentLine}
+      onMuteChange={setMuted}${extraPropsStr}
     />
   );
 }`;
@@ -116,8 +171,7 @@ ${membersLines}
 ];
 
 export function VoiceRoom() {
-  const [joined, setJoined] = useState(${config.joined});
-  const [muted, setMuted] = useState(${config.muted});
+${stateLines.join('\n')}
 
   return (
     <Huddle
@@ -132,7 +186,7 @@ export function VoiceRoom() {
         setMuted(false);
       }}
       muted={muted}
-      onMuteChange={setMuted}${accentLine}
+      onMuteChange={setMuted}${extraPropsStr}
     />
   );
 }`;
@@ -144,16 +198,25 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [muted, setMuted] = useState(DEFAULTS.muted);
   const [title, setTitle] = useState(DEFAULTS.title);
   const [localName, setLocalName] = useState(DEFAULTS.localName);
+  const [volume, setVolume] = useState(DEFAULTS.volume);
+  const [showSpeakerActivity, setShowSpeakerActivity] = useState(
+    DEFAULTS.showSpeakerActivity,
+  );
   const [autoSimulate, setAutoSimulate] = useState(DEFAULTS.autoSimulate);
   const [step, setStep] = useState(0);
   const [manualSpeakers, setManualSpeakers] = useState<string[]>(
     DEFAULTS.manualSpeakers,
   );
-  const [accentColor, setAccentColor] = useState<string | null>(
-    DEFAULTS.accentColor,
+  const [largeRoster, setLargeRoster] = useState(DEFAULTS.largeRoster);
+  const [surfaceColor, setSurfaceColor] = useState<string | null>(
+    DEFAULTS.surfaceColor,
+  );
+  const [borderColor, setBorderColor] = useState<string | null>(
+    DEFAULTS.borderColor,
   );
 
-  const defaultAccentHex = mounted && theme === 'dark' ? '#ffffff' : '#0a0a0a';
+  const defaultSurfaceHex = mounted && theme === 'dark' ? '#262626' : '#ffffff';
+  const defaultBorderHex = mounted && theme === 'dark' ? '#3a3a3a' : '#e5e5e5';
 
   const code = useMemo(
     () =>
@@ -164,25 +227,33 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             localName,
             joined,
             muted,
+            volume,
+            showSpeakerActivity,
             autoSimulate,
             manualSpeakers,
-            accentColor,
+            largeRoster,
+            surfaceColor,
+            borderColor,
           }),
     [
-      accentColor,
       autoSimulate,
+      borderColor,
       compact,
       joined,
+      largeRoster,
       localName,
       manualSpeakers,
       muted,
+      showSpeakerActivity,
+      surfaceColor,
       title,
+      volume,
     ],
   );
 
   usePlaygroundCode(compact ? null : code);
 
-  // Simulated speaker activity lives exclusively in the example, running only while joined.
+  // Simulated speaker activity cycles only while joined
   useEffect(() => {
     if (!joined || !autoSimulate) return;
     const timer = window.setInterval(() => {
@@ -200,9 +271,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     [localName],
   );
 
+  const participants = useMemo(
+    () =>
+      largeRoster
+        ? [...BASE_PARTICIPANTS, ...EXTRA_PARTICIPANTS]
+        : BASE_PARTICIPANTS,
+    [largeRoster],
+  );
+
   const activeSpeakerIds = joined
     ? autoSimulate
-      ? SPEAKER_SEQUENCE[step] ?? []
+      ? (SPEAKER_SEQUENCE[step] ?? [])
       : manualSpeakers
     : [];
 
@@ -216,8 +295,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     return (
       <div className="flex w-full min-w-0 items-center justify-center px-1.5 sm:px-3">
         <Huddle
-          title="Design critique"
-          participants={REMOTE_PARTICIPANTS}
+          title="Huddle"
+          participants={BASE_PARTICIPANTS}
           localParticipant={{ id: 'you', name: 'You', isLocal: true }}
           activeSpeakerIds={activeSpeakerIds}
           joined={joined}
@@ -225,7 +304,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           onLeave={handleLeave}
           muted={muted}
           onMuteChange={setMuted}
-          className="max-w-[296px]"
+          volume={volume}
+          onVolumeChange={setVolume}
+          showSpeakerActivity={showSpeakerActivity}
+          onShowSpeakerActivityChange={setShowSpeakerActivity}
         />
       </div>
     );
@@ -239,14 +321,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     );
   };
 
-  const allPeople = [...REMOTE_PARTICIPANTS, localUser];
+  const allPeople = [...participants, localUser];
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
-      <div className="flex min-h-[200px] w-full min-w-0 items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50 px-2.5 py-6 dark:border-neutral-800 dark:bg-neutral-900/60 sm:min-h-[210px] sm:px-6 sm:py-8">
+      <div className="flex min-h-[260px] w-full min-w-0 items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50 px-3 py-8 dark:border-neutral-800 dark:bg-neutral-900/60 sm:min-h-[280px] sm:px-6 sm:py-10">
         <Huddle
           title={title}
-          participants={REMOTE_PARTICIPANTS}
+          participants={participants}
           localParticipant={localUser}
           activeSpeakerIds={activeSpeakerIds}
           joined={joined}
@@ -254,7 +336,12 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           onLeave={handleLeave}
           muted={muted}
           onMuteChange={setMuted}
-          accentColor={accentColor ?? undefined}
+          volume={volume}
+          onVolumeChange={setVolume}
+          showSpeakerActivity={showSpeakerActivity}
+          onShowSpeakerActivityChange={setShowSpeakerActivity}
+          surfaceColor={surfaceColor ?? undefined}
+          borderColor={borderColor ?? undefined}
         />
       </div>
 
@@ -263,12 +350,16 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted,#666666)] uppercase">
             Simulation Controls
           </span>
-          <span className="rounded-full border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--surface,#ffffff)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted,#666666)]">
-            {joined ? (muted ? 'Joined · Muted' : 'Joined · Live') : 'Idle'}
+          <span className="rounded-full border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--surface,#ffffff)] px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--ink-muted,#666666)]">
+            {joined
+              ? muted
+                ? `Joined · Muted · ${volume}%`
+                : `Joined · Live · ${volume}%`
+              : `Idle · ${volume}%`}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1.5">
             <span className="text-xs font-medium text-[var(--ink-muted,#666666)]">
               Room title
@@ -294,27 +385,55 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </label>
 
           <ColorField
-            label="Accent color"
-            value={accentColor ?? defaultAccentHex}
-            onChange={setAccentColor}
+            label="Card fill"
+            value={surfaceColor ?? defaultSurfaceHex}
+            onChange={setSurfaceColor}
           />
+
+          <ColorField
+            label="Card stroke"
+            value={borderColor ?? defaultBorderHex}
+            onChange={setBorderColor}
+          />
+
+          <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
+            <label
+              htmlFor="huddle-volume-slider"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted,#666666)]"
+            >
+              <span>Output volume</span>
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink,#000000)]">
+                {volume}%
+              </span>
+            </label>
+            <input
+              id="huddle-volume-slider"
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              className="w-full min-w-0 cursor-pointer accent-[var(--ink,#000000)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#000000)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel,#fafafa)]"
+            />
+          </div>
 
           <div
             role="group"
             aria-labelledby="huddle-speakers-label"
-            className="flex min-w-0 flex-col gap-1.5 sm:col-span-3"
+            className="flex min-w-0 flex-col gap-1.5 sm:col-span-2"
           >
             <span
               id="huddle-speakers-label"
               className="text-xs text-[var(--ink-muted,#666666)]"
             >
-              Active speakers{!joined ? ' (join room to test)' : ''}
+              Active speakers{!joined ? ' (join huddle to test)' : ''}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {allPeople.map((person) => {
                 const speaking = activeSpeakerIds.includes(person.id);
                 const skippedByMute = person.id === localUser.id && muted;
-                const active = speaking && !skippedByMute;
+                const active = speaking && !skippedByMute && showSpeakerActivity;
                 return (
                   <button
                     key={person.id}
@@ -335,7 +454,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 sm:col-span-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-2">
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink,#000000)]">
               <input
                 type="checkbox"
@@ -343,7 +462,27 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 onChange={(e) => setAutoSimulate(e.target.checked)}
                 className="h-3.5 w-3.5 cursor-pointer accent-[var(--ink,#000000)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#000000)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel,#fafafa)]"
               />
-              Auto-cycle speakers while joined
+              Auto-cycle speakers
+            </label>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink,#000000)]">
+              <input
+                type="checkbox"
+                checked={showSpeakerActivity}
+                onChange={(e) => setShowSpeakerActivity(e.target.checked)}
+                className="h-3.5 w-3.5 cursor-pointer accent-[var(--ink,#000000)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#000000)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel,#fafafa)]"
+              />
+              Speaker activity bars
+            </label>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--ink,#000000)]">
+              <input
+                type="checkbox"
+                checked={largeRoster}
+                onChange={(e) => setLargeRoster(e.target.checked)}
+                className="h-3.5 w-3.5 cursor-pointer accent-[var(--ink,#000000)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#000000)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel,#fafafa)]"
+              />
+              Larger room (+3)
             </label>
           </div>
         </div>
@@ -354,15 +493,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'A voice room interface with join, mute, and leave controls. The demo simulates speakers. Connect your own audio service for live calls.',
+    'Compact voice room card with smooth join reflow, active speaker face audio bars, mute, options popover, and leave controls. Simulated UI only — connect your own audio service for live calls.',
   dependencies: ['motion', 'lucide-react'],
   usage: buildUsageCode(DEFAULTS),
   props: [
     {
       name: 'title',
       type: 'string',
-      default: "'Design critique'",
-      description: 'Room title displayed in the compact panel header.',
+      default: "'Huddle'",
+      description: 'Room title displayed in the top-left header.',
     },
     {
       name: 'participants',
@@ -374,14 +513,14 @@ export const meta = {
       type: 'HuddleParticipant',
       default: "{ id: 'local-user', name: 'You', isLocal: true }",
       description:
-        'Local user entry smoothly inserted into the avatar row when joined.',
+        'Local user smoothly inserted into the avatar row upon joining (renders a warm gradient circle if no avatar URL is supplied).',
     },
     {
       name: 'activeSpeakerIds',
       type: 'string[]',
       default: '[]',
       description:
-        'External speaker IDs driving speaking rings and equalizer bars while joined.',
+        'External speaker IDs driving darkened face overlays and 4-bar audio indicators while joined.',
     },
     {
       name: 'joined',
@@ -397,7 +536,7 @@ export const meta = {
     {
       name: 'onJoin',
       type: '() => void',
-      description: 'Fired when the user clicks Join.',
+      description: 'Fired when the user clicks Join huddle.',
     },
     {
       name: 'onLeave',
@@ -427,10 +566,53 @@ export const meta = {
       description: 'Fired when local mute is toggled or reset on leave.',
     },
     {
+      name: 'volume',
+      type: 'number',
+      description: 'Controlled simulated output volume (0–100).',
+    },
+    {
+      name: 'defaultVolume',
+      type: 'number',
+      default: '80',
+      description: 'Initial simulated output volume when uncontrolled.',
+    },
+    {
+      name: 'onVolumeChange',
+      type: '(volume: number) => void',
+      description: 'Fired when volume changes in the options popover.',
+    },
+    {
+      name: 'showSpeakerActivity',
+      type: 'boolean',
+      description: 'Controlled visibility of speaker audio-bar indicators.',
+    },
+    {
+      name: 'defaultShowSpeakerActivity',
+      type: 'boolean',
+      default: 'true',
+      description: 'Initial speaker activity indicator visibility.',
+    },
+    {
+      name: 'onShowSpeakerActivityChange',
+      type: '(enabled: boolean) => void',
+      description: 'Fired when speaker activity visibility is toggled.',
+    },
+    {
+      name: 'surfaceColor',
+      type: 'string',
+      description:
+        'Optional custom hex fill color for the card surface. Defaults to light-adaptive charcoal (#262626 dark / #ffffff light).',
+    },
+    {
+      name: 'borderColor',
+      type: 'string',
+      description: 'Optional custom hex stroke color for the card border.',
+    },
+    {
       name: 'accentColor',
       type: 'string',
       description:
-        'Optional accent color for active speaking indicators and Join button. Defaults to adaptive monochrome.',
+        'Optional custom hex color for the Join huddle pill. Defaults to high-contrast ink.',
     },
   ],
 };

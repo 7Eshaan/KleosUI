@@ -120,7 +120,7 @@ export interface ExpandingDockProps {
   closeDelayMs?: number;
   /** Optional cap on panel height in pixels for compact embedded preview containers. */
   panelMaxHeight?: number;
-  /** Optional custom hex background color for the dock shell. Defaults to portfolio light/dark tokens. */
+  /** Optional custom hex background color for the dock shell. Defaults to neutral light/dark tokens. */
   surfaceColor?: string;
   /** Optional custom hex accent color for active dots, copy check, and contribution bars. */
   accentColor?: string;
