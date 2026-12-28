@@ -1,8 +1,9 @@
+import "@fontsource/alex-brush/latin-400.css";
+
 export function MotionWord() {
   return (
     <span className="motion-word">
-      motion.
-      <span aria-hidden="true" className="motion-wave" />
+      <span className="motion-ink">motion.</span>
     </span>
   );
 }

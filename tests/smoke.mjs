@@ -198,9 +198,20 @@ async function checkDesktopHome(browser, errors) {
 
   const word = page.locator('h1 .motion-word');
   assert.equal(await word.textContent(), 'motion.');
-  for (const layer of [word, word.locator('.motion-wave')]) {
-    assert(await layer.evaluate(el => getComputedStyle(el).animationName.includes('motion-reveal')), 'hero sweep');
-  }
+  assert.equal(await word.locator('.motion-wave').count(), 0);
+  const ink = word.locator('.motion-ink');
+  const reveal = await ink.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [style.animationName, style.animationIterationCount, style.fontFamily];
+  });
+  assert.equal(reveal[0], 'motion-reveal');
+  assert.equal(reveal[1], '1', 'hero reveal plays once');
+  assert.match(reveal[2], /Alex Brush/);
+  await waitUntil(() => word.evaluate(el =>
+    !el.getAnimations({ subtree: true }).length &&
+    getComputedStyle(el).color === getComputedStyle(el.querySelector('.motion-ink')).color
+  ), 'word settles into solid ink');
+
   const helix = stage(page, 'loader').locator('svg[viewBox="0 0 54 40"] circle');
   assert.equal(await helix.count(), 12);
   assert(await helix.evaluateAll(nodes => nodes.every(node =>
@@ -761,6 +772,8 @@ async function checkReducedMotionAndMobile(browser, errors, tested) {
   const rm = await openContext(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, errors);
   await gotoOk(rm.page, '/');
   assert(await rm.page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), 'reduced motion active');
+  assert.equal(await rm.page.locator('.motion-word').evaluate(el =>
+    el.getAnimations({ subtree: true }).length), 0, 'motion word respects reduced motion');
   const sw = (await playground(rm.page, 'liquid-toggle')).getByRole('switch').first();
   await centerInView(sw);
   const s0 = await sw.getAttribute('aria-checked');

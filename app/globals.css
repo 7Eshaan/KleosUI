@@ -495,49 +495,61 @@ html.theme-transitioning::view-transition-new(root) {
   }
 }
 
-/* The ink, narrow spectrum and clear area move across the same width
-   on both layers. The period stays outside the drawn part of the wave. */
 .motion-word {
   display: inline-block;
   position: relative;
   white-space: nowrap;
+  font: 400 1.56em / 0.64 "Alex Brush", cursive;
+  font-variation-settings: normal;
+  letter-spacing: -0.014em;
+  transform: rotate(-4deg);
+  color: var(--ink);
 }
 
-.motion-wave {
+/* Allow for the m's overhang and replace the i dot with a Pegasus glint.
+   Keep the real word intact for selection and screen readers. */
+.motion-ink {
+  display: block;
+  padding-inline: .06em;
+  margin-inline: -.06em;
+  mask-image: radial-gradient(circle at 61% 22.5%, transparent .051em, black .053em);
+}
+
+.motion-word::after {
+  content: "";
   position: absolute;
-  inset: auto 0 -0.14em;
-  height: 0.16em;
-  background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 18' preserveAspectRatio='none'%3E%3Cpath d='M6 9 Q19 -3 32 9 T58 9 T84 9 T110 9 T136 9 T162 9 T188 9 T214 9 T240 9 T266 9 T292 9' stroke='black' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  width: .206em;
+  aspect-ratio: 1;
+  left: 61.6%;
+  top: 17%;
+  transform: translate(-50%, -50%) rotate(14deg);
+  background: var(--ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 0C18 12 20 14 32 16C20 18 18 20 16 32C14 20 12 18 0 16C12 14 14 12 16 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .motion-word,
-  .motion-wave {
+  .motion-ink {
     background-image: linear-gradient(90deg,
       var(--ink) 42.7%, #c579c5 42.7%, #fa4123 46.35%, #ffb307 50%,
       #e1e1fe 53.65%, #0958f7 57.3%, transparent 57.3%);
     background-size: 234% 100%;
     background-repeat: no-repeat;
-    animation: motion-reveal 4.2s 0.18s infinite both;
+    background-clip: text;
+    animation: motion-reveal 1.65s cubic-bezier(.68, 0, .26, 1) .18s backwards;
   }
 
-  .motion-word {
-    background-clip: text;
-    color: transparent;
-    animation-name: motion-reveal, motion-focus;
+  .motion-word::after {
+    animation: motion-glint .62s cubic-bezier(.2, .75, .25, 1) 1.07s backwards;
   }
 }
 
 @keyframes motion-reveal {
-  0% {
-    background-position: 100% 0;
-    animation-timing-function: cubic-bezier(.72, 0, .28, 1);
-  }
-  45%, 100% { background-position: 0% 0; }
+  from { background-position: 100% 0; color: transparent; filter: blur(.045em); }
+  28% { filter: blur(0); }
+  to { background-position: 0% 0; color: transparent; filter: blur(0); }
 }
 
-@keyframes motion-focus {
-  0%, 100% { opacity: 0; filter: blur(.075em); transform: translateY(.065em); }
-  9%, 91% { opacity: 1; filter: blur(0); transform: translateY(0); }
+@keyframes motion-glint {
+  from { opacity: 0; transform: translate(-50%, -50%) rotate(-35deg) scale(.3); }
+  55% { opacity: 1; transform: translate(-50%, -50%) rotate(18deg) scale(1.18); }
 }

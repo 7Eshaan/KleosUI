@@ -99,7 +99,7 @@ export function HeroSection() {
       <div className="grid w-full grid-cols-1 items-center gap-8 md:grid-cols-[47fr_53fr] md:gap-5 lg:gap-6">
         {/* Left bold minimalist sans typography + actions */}
         <div className="relative z-10 flex flex-col items-start">
-          <h1 className="font-sans font-semibold not-italic tracking-[-0.042em] leading-[1.02] text-[clamp(48px,13.5vw,72px)] md:text-[clamp(52px,6.4vw,76px)] lg:text-[clamp(72px,6.8vw,92px)]">
+          <h1 className="w-full font-sans font-semibold not-italic tracking-[-0.042em] leading-[1.02] text-[clamp(48px,13.5vw,72px)] md:text-[clamp(52px,6.4vw,76px)] lg:text-[clamp(72px,6.8vw,92px)]">
             <motion.span
               className="block text-ink"
               initial={{ opacity: 0, y: 16 }}
