@@ -495,20 +495,49 @@ html.theme-transitioning::view-transition-new(root) {
   }
 }
 
-/* One traveling band crosses both the letterforms and their underline. */
-.motion-heat {
-  background: linear-gradient(115deg, #2446ed, #52cfff, #ffe578, #ff5315, #243df1);
-  mask-image: linear-gradient(105deg, transparent 18%, #000 40%, #000 60%, transparent 82%);
-  mask-size: 240% 100%;
-  animation: motion-heat-sweep 4.8s linear -1.2s infinite;
+/* The ink, narrow spectrum and clear area move across the same width
+   on both layers. The period stays outside the drawn part of the wave. */
+.motion-word {
+  display: inline-block;
+  position: relative;
+  white-space: nowrap;
 }
-.motion-heat [data-heatmap-mode="fallback"] {
-  visibility: hidden;
+
+.motion-wave {
+  position: absolute;
+  inset: auto 0 -0.14em;
+  height: 0.16em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 18' preserveAspectRatio='none'%3E%3Cpath d='M6 9 Q19 -3 32 9 T58 9 T84 9 T110 9 T136 9 T162 9 T188 9 T214 9 T240 9 T266 9 T292 9' stroke='black' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-@keyframes motion-heat-sweep {
-  from { mask-position: 145% 0; }
-  to { mask-position: -45% 0; }
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .motion-word,
+  .motion-wave {
+    background-image: linear-gradient(90deg,
+      var(--ink) 42.7%, #c579c5 42.7%, #fa4123 46.35%, #ffb307 50%,
+      #e1e1fe 53.65%, #0958f7 57.3%, transparent 57.3%);
+    background-size: 234% 100%;
+    background-repeat: no-repeat;
+    animation: motion-reveal 4.2s 0.18s infinite both;
+  }
+
+  .motion-word {
+    background-clip: text;
+    color: transparent;
+    animation-name: motion-reveal, motion-focus;
+  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .motion-heat { animation: none; mask-position: 50% 0; }
+
+@keyframes motion-reveal {
+  0% {
+    background-position: 100% 0;
+    animation-timing-function: cubic-bezier(.72, 0, .28, 1);
+  }
+  45%, 100% { background-position: 0% 0; }
+}
+
+@keyframes motion-focus {
+  0%, 100% { opacity: 0; filter: blur(.075em); transform: translateY(.065em); }
+  9%, 91% { opacity: 1; filter: blur(0); transform: translateY(0); }
 }

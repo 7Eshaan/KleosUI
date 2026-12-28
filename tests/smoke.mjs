@@ -196,8 +196,17 @@ async function checkDesktopHome(browser, errors) {
     `Tilt Card gallery preview should display only "Kleos", got ${JSON.stringify(tiltText)}`,
   );
 
-  const heat = page.locator('h1 [data-heatmap-preset="thermal"]');
-  assert(await heat.isVisible(), 'hero thermal word and wave');
+  const word = page.locator('h1 .motion-word');
+  assert.equal(await word.textContent(), 'motion.');
+  for (const layer of [word, word.locator('.motion-wave')]) {
+    assert(await layer.evaluate(el => getComputedStyle(el).animationName.includes('motion-reveal')), 'hero sweep');
+  }
+  const helix = stage(page, 'loader').locator('svg[viewBox="0 0 54 40"] circle');
+  assert.equal(await helix.count(), 12);
+  assert(await helix.evaluateAll(nodes => nodes.every(node =>
+    ['cy', 'r', 'fill-opacity'].every(attr => /^\d+\.\d{5}$/.test(node.getAttribute(attr)))
+  )), 'stable loader SVG precision');
+
   for (const slug of ['image-reveal', 'card-stack-scroll', 'scroll-reveal', 'perspective-grid']) {
     const preview = stage(page, slug);
     await centerInView(preview);

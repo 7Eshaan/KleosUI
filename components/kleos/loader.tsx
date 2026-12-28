@@ -53,6 +53,12 @@ function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
+// JS engines can disagree on the last digits of trigonometric results.
+// Serialize the same subpixel precision on the server and in the browser.
+function svgNumber(value: number): string {
+  return value.toFixed(5);
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -464,10 +470,10 @@ export function Loader({
                 <circle
                   key={idx}
                   cx={cxPos}
-                  cy={cyPos}
-                  r={r}
+                  cy={svgNumber(cyPos)}
+                  r={svgNumber(r)}
                   fill="currentColor"
-                  fillOpacity={opacity}
+                  fillOpacity={svgNumber(opacity)}
                 />
               );
             })}
@@ -505,12 +511,12 @@ export function Loader({
                 <rect
                   key={idx}
                   x={x}
-                  y={y}
+                  y={svgNumber(y)}
                   width="4.5"
-                  height={h}
+                  height={svgNumber(h)}
                   rx="2.25"
                   fill="currentColor"
-                  fillOpacity={0.35 + ratio * 0.65}
+                  fillOpacity={svgNumber(0.35 + ratio * 0.65)}
                 />
               );
             })}
@@ -551,10 +557,10 @@ export function Loader({
                 <circle
                   key={idx}
                   cx={cxPos}
-                  cy={cyPos}
-                  r={r}
+                  cy={svgNumber(cyPos)}
+                  r={svgNumber(r)}
                   fill="currentColor"
-                  fillOpacity={intensity}
+                  fillOpacity={svgNumber(intensity)}
                 />
               );
             })}
@@ -593,7 +599,7 @@ export function Loader({
                   height="7.5"
                   rx="1"
                   fill="currentColor"
-                  fillOpacity={opacity}
+                  fillOpacity={svgNumber(opacity)}
                 />
               );
             })}
@@ -785,7 +791,7 @@ export function Loader({
             <circle
               cx="24"
               cy="24"
-              r={r}
+              r={svgNumber(r)}
               stroke="currentColor"
               strokeOpacity="0.1"
               strokeWidth="2"
@@ -873,8 +879,8 @@ export function Loader({
             </defs>
             <g filter={`url(#${filterId})`}>
               <circle cx="24" cy="24" r="6.2" fill="currentColor" />
-              <circle cx={x1} cy={y1} r="5.4" fill="currentColor" />
-              <circle cx={x2} cy={y2} r="5.4" fill="currentColor" />
+              <circle cx={svgNumber(x1)} cy={svgNumber(y1)} r="5.4" fill="currentColor" />
+              <circle cx={svgNumber(x2)} cy={svgNumber(y2)} r="5.4" fill="currentColor" />
             </g>
           </svg>
         );
@@ -915,13 +921,13 @@ export function Loader({
                   <line
                     x1={pivotX}
                     y1={pivotY}
-                    x2={bx}
-                    y2={by}
+                    x2={svgNumber(bx)}
+                    y2={svgNumber(by)}
                     stroke="currentColor"
                     strokeOpacity="0.32"
                     strokeWidth="1.25"
                   />
-                  <circle cx={bx} cy={by} r="3" fill="currentColor" />
+                  <circle cx={svgNumber(bx)} cy={svgNumber(by)} r="3" fill="currentColor" />
                 </g>
               );
             })}
@@ -955,26 +961,26 @@ export function Loader({
                 <g key={i}>
                   <line
                     x1={x}
-                    y1={yA}
+                    y1={svgNumber(yA)}
                     x2={x}
-                    y2={yB}
+                    y2={svgNumber(yB)}
                     stroke="currentColor"
                     strokeOpacity="0.18"
                     strokeWidth="1.2"
                   />
                   <circle
                     cx={x}
-                    cy={yB}
-                    r={rB}
+                    cy={svgNumber(yB)}
+                    r={svgNumber(rB)}
                     fill="currentColor"
-                    fillOpacity={0.28 + depthB * 0.72}
+                    fillOpacity={svgNumber(0.28 + depthB * 0.72)}
                   />
                   <circle
                     cx={x}
-                    cy={yA}
-                    r={rA}
+                    cy={svgNumber(yA)}
+                    r={svgNumber(rA)}
                     fill="currentColor"
-                    fillOpacity={0.28 + depthA * 0.72}
+                    fillOpacity={svgNumber(0.28 + depthA * 0.72)}
                   />
                 </g>
               );
