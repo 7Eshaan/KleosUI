@@ -3,7 +3,9 @@ import { chromium } from 'playwright';
 
 const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
+const studies = ['spiral-flux', 'tunnel-fold-slider', 'tunnel-hero'];
 const SLUGS = [
+  ...studies,
   'heatmap', 'thinking-orbs', 'voice-glow', 'liquid-metal',
   'page-section-nav', 'ribbed-light', 'dither-timer', 'thread-chart',
   'hover-members', 'image-reveal', 'card-stack-scroll',
@@ -33,7 +35,7 @@ async function openContext(browser, opts, errors) {
   page.on('pageerror', (err) => errors.push(`pageerror [${page.url()}]: ${err.message}`));
   page.on('console', (msg) => {
     if (msg.type() === 'error' || (msg.type() === 'warning' && HYDRATION_RE.test(msg.text())))
-      errors.push(`console.${msg.type()} [${page.url()}]: ${msg.text()}`);
+      errors.push(`console.${msg.type()} [${page.url()}] ${msg.location().url}: ${msg.text()}`);
   });
   return { ctx, page };
 }
@@ -155,6 +157,11 @@ async function testOverlay(page, root, kind) {
   return true;
 }
 
+async function playground(page, slug) {
+  await gotoOk(page, `/components/${slug}`);
+  return page.locator(`[data-playground-preview="${slug}"]`);
+}
+
 async function checkDesktopHome(browser, errors) {
   const { ctx, page } = await openContext(browser, { viewport: { width: 1440, height: 900 } }, errors);
   await gotoOk(page, '/');
@@ -189,9 +196,36 @@ async function checkDesktopHome(browser, errors) {
     `Tilt Card gallery preview should display only "Kleos", got ${JSON.stringify(tiltText)}`,
   );
 
+  // A click anywhere on the preview opens its page, including over a rendered control.
+  for (const slug of [...studies, 'liquid-toggle']) {
+    const preview = stage(page, slug);
+    await centerInView(preview);
+    const box = await preview.boundingBox();
+    assert(await preview.locator('[inert]').count());
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForURL(`**/components/${slug}`, {timeout:5000});
+    if (studies.includes(slug)) {
+      const root = page.locator('[data-playground-preview]');
+      const canvas = root.locator('canvas');
+      await centerInView(canvas);
+      const pause = root.getByRole('button',{name:'Pause'});
+      if (await pause.count()) await pause.click();
+      const read = () => canvas.getAttribute('aria-label');
+      const first = await read();
+      await canvas.press('ArrowRight');
+      await waitUntil(async () => await read() !== first, slug+' keyboard');
+      await root.getByRole('button',{name:'Previous image'}).click();
+      await waitUntil(async () => await read() === first, slug+' reverse');
+      const rect = await canvas.boundingBox();
+      await drag(page,rect.x+rect.width*.75,rect.y+rect.height*.45,rect.x+rect.width*.25,rect.y+rect.height*.45);
+      await waitUntil(async () => await read() !== first, slug+' drag');
+    }
+    await gotoOk(page,'/');
+  }
+
   // Liquid Toggle & Checkbox (pointer click + Space)
   for (const [slug, role, pick] of [['liquid-toggle', 'switch', 'first'], ['checkbox', 'checkbox', 'last']]) {
-    const loc = stage(page, slug).getByRole(role)[pick]();
+    const loc = (await playground(page, slug)).getByRole(role)[pick]();
     await centerInView(loc);
     const read = () => loc.evaluate((el) => el.getAttribute('aria-checked') ?? String(el.checked));
     const v0 = await read();
@@ -203,7 +237,7 @@ async function checkDesktopHome(browser, errors) {
   }
 
   // Huddle (join -> mute -> leave)
-  const hud = stage(page, 'huddle');
+  const hud = await playground(page, 'huddle');
   await centerInView(hud);
   const leaveBtn = hud.getByRole('button', { name: /leave/i }).first();
   if (await leaveBtn.isVisible().catch(() => false)) await leaveBtn.click();
@@ -222,7 +256,7 @@ async function checkDesktopHome(browser, errors) {
 
   // Image Accordion & Tabs (pointer click + ArrowLeft)
   for (const [slug, checkPanel] of [['image-accordion', false], ['tabs', true]]) {
-    const s = stage(page, slug);
+    const s = await playground(page, slug);
     await centerInView(s);
     const tabs = s.getByRole('tab');
     assert((await tabs.count()) >= 2, `${slug} tabs`);
@@ -235,7 +269,7 @@ async function checkDesktopHome(browser, errors) {
   }
 
   // Before & After compare slider (keyboard + pointer drag)
-  const cmp = stage(page, 'before-after').getByRole('slider').first();
+  const cmp = (await playground(page, 'before-after')).getByRole('slider').first();
   await centerInView(cmp);
   const cmp0 = Number(await cmp.getAttribute('aria-valuenow'));
   await cmp.focus();
@@ -247,7 +281,7 @@ async function checkDesktopHome(browser, errors) {
   await waitUntil(async () => Number(await cmp.getAttribute('aria-valuenow')) !== cmp1, 'compare pointer drag');
 
   // Slide to Confirm (partial drag cancel + full drag success)
-  const slideStage = stage(page, 'slide-to-confirm');
+  const slideStage = await playground(page, 'slide-to-confirm');
   await centerInView(slideStage);
   const grip = slideStage.getByRole('slider').first();
   const [trackBox, gripBox] = await Promise.all([grip.locator('..').boundingBox(), grip.boundingBox()]);
@@ -260,7 +294,7 @@ async function checkDesktopHome(browser, errors) {
   await slideStage.getByRole('status').first().waitFor({ state: 'visible', timeout: 3000 });
 
   // Card Swap deck (real front card hit-test + pointer click + ArrowLeft keyboard)
-  const cardStage = stage(page, 'card-swap');
+  const cardStage = await playground(page, 'card-swap');
   await centerInView(cardStage);
   const deck = cardStage.getByRole('region').first();
   const readFront = () => deck.evaluate((el) => {
@@ -292,8 +326,8 @@ async function checkDesktopHome(browser, errors) {
     return Boolean(cur?.key === card0.key && cur.frontIsTopmost);
   }, 'deck ArrowLeft');
 
-  // Aspect Ratio (all compact preset buttons visible inside stage + accurate animated geometry)
-  const arStage = stage(page, 'aspect-ratio');
+  // Aspect Ratio (all playground preset buttons visible inside stage + accurate animated geometry)
+  const arStage = await playground(page, 'aspect-ratio');
   await centerInView(arStage);
   const arStageBox = await arStage.boundingBox();
   assert(arStageBox, 'aspect-ratio stage box');
@@ -317,12 +351,12 @@ async function checkDesktopHome(browser, errors) {
       const insideStage =
         box.y >= arStageBox.y - 1 &&
         box.y + box.height <= btnBox.y + 1 &&
-        box.height <= 156;
+        box.height <= 251;
       return insideStage && Math.abs(ratio - expectedRatio) < 0.04;
     }, `aspect-ratio ${label} geometry`);
   }
 
-  const tested = { tooltip: await testOverlay(page, stage(page, 'tooltip'), 'tooltip'), modal: await testOverlay(page, stage(page, 'morph-modal'), 'modal') };
+  const tested = { tooltip: await testOverlay(page, await playground(page, 'tooltip'), 'tooltip'), modal: await testOverlay(page, await playground(page, 'morph-modal'), 'modal') };
   await ctx.close();
   console.log('PASS desktop home health, Ctrl+K search, and interactive widget checks');
   return tested;
@@ -646,19 +680,19 @@ async function checkPlaygroundRangeInputs(browser, errors) {
       `Light empty track should render subdued gray, got rgb(${lightPixels.right.join(', ')})`,
     );
 
-    // Compact gallery preview with native range input (perspective-grid) also gets styled & synced
+    // Playground with native range input (perspective-grid) also gets styled & synced
     await gotoOk(page, '/');
-    const pgStage = stage(page, 'perspective-grid');
+    const pgStage = await playground(page, 'perspective-grid');
     await centerInView(pgStage);
     const pgRange = pgStage.locator('input[type="range"]').first();
     await pgRange.waitFor({ state: 'visible', timeout: 5000 });
     const pgBefore = await inspectRange(pgRange);
-    assert.equal(pgBefore.appearance, 'none', 'Compact preview range input must override native appearance');
-    assert(pgBefore.height >= 20, `Compact range hit target should be >= 20px, got ${pgBefore.height}px`);
+    assert.equal(pgBefore.appearance, 'none', 'Playground range input must override native appearance');
+    assert(pgBefore.height >= 20, `Playground range hit target should be >= 20px, got ${pgBefore.height}px`);
     assert.equal(
       pgBefore.progressVar,
       `${(pgBefore.value * 100).toFixed(2)}%`,
-      `Compact perspective-grid range initial progress mismatch: ${pgBefore.progressVar} for value ${pgBefore.value}`,
+      `Playground perspective-grid range initial progress mismatch: ${pgBefore.progressVar} for value ${pgBefore.value}`,
     );
     await pgStage.getByRole('button', { name: /unfurl|fold 3d/i }).first().click();
     await waitUntil(async () => {
@@ -667,7 +701,7 @@ async function checkPlaygroundRangeInputs(browser, errors) {
         Math.abs(next.value - pgBefore.value) > 0.2 &&
         next.progressVar === `${(next.value * 100).toFixed(2)}%`
       );
-    }, 'compact preview programmatic Unfurl range progress sync');
+    }, 'playground programmatic Unfurl range progress sync');
   } finally {
     await ctx.close();
   }
@@ -678,7 +712,7 @@ async function checkReducedMotionAndMobile(browser, errors, tested) {
   const rm = await openContext(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, errors);
   await gotoOk(rm.page, '/');
   assert(await rm.page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), 'reduced motion active');
-  const sw = stage(rm.page, 'liquid-toggle').getByRole('switch').first();
+  const sw = (await playground(rm.page, 'liquid-toggle')).getByRole('switch').first();
   await centerInView(sw);
   const s0 = await sw.getAttribute('aria-checked');
   await sw.click();
@@ -691,7 +725,7 @@ async function checkReducedMotionAndMobile(browser, errors, tested) {
   await assertNoOverflow(mob.page, 'mobile home');
 
   // Carousel touch drag regression: horizontal touch drag transfers capture to viewport without cancelling
-  const carouselStage = stage(mob.page, 'carousel');
+  const carouselStage = await playground(mob.page, 'carousel');
   const carouselTrack = carouselStage.locator('[aria-label*="track"]').first();
   await carouselTrack.waitFor({ state: 'visible', timeout: 3000 });
   await centerInView(carouselTrack);

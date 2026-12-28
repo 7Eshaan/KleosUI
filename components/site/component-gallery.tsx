@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowUpRight, Check, Copy, Loader2 } from "lucide-react";
+import { AlertCircle, Check, Copy, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -81,15 +81,15 @@ function GalleryCard({
   onCopySource: (slug: ComponentSlug) => void;
 }) {
   return (
-    <article className="group flex flex-col">
-      {/* Live interactive preview stage */}
+    <article className="group relative flex flex-col">
+      {/* The title link covers the preview. Keep embedded controls out of the tab order. */}
       <div
         style={{
           backgroundColor: `var(--stage-${entry.family.toLowerCase()}, ${entry.stageBg})`,
         }}
-        className="relative flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-hairline p-5 transition-colors duration-200 group-hover:border-ink/[0.16] dark:group-hover:border-ink/[0.2]"
+        className="relative isolate flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-hairline p-5 transition-colors duration-200 group-hover:border-ink/[0.16] dark:group-hover:border-ink/[0.2]"
       >
-        <div className="flex h-full w-full items-center justify-center">
+        <div inert data-gallery-preview className="flex h-full w-full items-center justify-center">
           <LiveComponentDemo slug={entry.slug} compact />
         </div>
       </div>
@@ -98,7 +98,7 @@ function GalleryCard({
       <div className="mt-3 flex items-center justify-between gap-3 px-0.5">
         <Link
           href={`/components/${entry.slug}`}
-          className="truncate rounded-sm text-[14.5px] font-medium tracking-[-0.015em] text-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+          className="after:absolute after:inset-0 after:z-10 after:rounded-[18px] focus-visible:after:ring-2 focus-visible:after:ring-ink truncate rounded-sm text-[14.5px] font-medium tracking-[-0.015em] text-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
         >
           {entry.name}
         </Link>
@@ -123,7 +123,7 @@ function GalleryCard({
                   : "Copy TSX source"
             }
             className={cn(
-              "inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+              "relative z-20 inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
               copyState === "copied" &&
                 "bg-ink/[0.08] text-ink dark:bg-ink/[0.14]",
               copyState === "error" &&
@@ -140,15 +140,6 @@ function GalleryCard({
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
-
-          <Link
-            href={`/components/${entry.slug}`}
-            aria-label={`Open ${entry.name} documentation`}
-            title={`Open ${entry.name}`}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
         </div>
       </div>
     </article>

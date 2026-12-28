@@ -1,3 +1,4 @@
+import "@fontsource/bodoni-moda/latin-500-italic.css";
 import "@fontsource-variable/google-sans-flex/full.css";
 import "@fontsource-variable/google-sans-code";
 import type { Metadata, Viewport } from "next";

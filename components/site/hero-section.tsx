@@ -53,8 +53,16 @@ export function HeroSection() {
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
 
-  const smoothX = useSpring(pointerX, { stiffness: 95, damping: 24, mass: 0.7 });
-  const smoothY = useSpring(pointerY, { stiffness: 95, damping: 24, mass: 0.7 });
+  const smoothX = useSpring(pointerX, {
+    stiffness: 95,
+    damping: 24,
+    mass: 0.7,
+  });
+  const smoothY = useSpring(pointerY, {
+    stiffness: 95,
+    damping: 24,
+    mass: 0.7,
+  });
 
   const horseX = useTransform(smoothX, [-1, 1], [-5, 5]);
   const horseY = useTransform(smoothY, [-1, 1], [-4, 4]);
@@ -105,12 +113,49 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.68, delay: 0.08, ease: EASE_SWISS }}
             >
-              in motion.
+              in{" "}
+              <em
+                className="relative inline-block font-medium tracking-[-0.065em]"
+                style={{
+                  fontFamily: '"Bodoni Moda", Georgia, serif',
+                  fontVariationSettings: "normal",
+                }}
+              >
+                motion.
+                <motion.svg
+                  aria-hidden="true"
+                  viewBox="0 0 300 48"
+                  fill="none"
+                  className="pointer-events-none absolute -bottom-[0.29em] -left-[5%] w-[114%] overflow-visible"
+                  style={{ x: allowAmbientMotion ? orbitX : 0 }}
+                >
+                  <motion.path
+                    d="M5 39 C65 6 241 3 286 20 C312 30 239 36 193 30"
+                    stroke="currentColor"
+                    strokeWidth="1.15"
+                    strokeLinecap="round"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0 : 1.15,
+                      ease: EASE_SWISS,
+                    }}
+                  />
+                  <motion.path
+                    d="M0 44 Q57 14 152 11 Q46 20 0 44"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M245 4Q245 17 258 17Q245 17 245 30Q245 17 232 17Q245 17 245 4"
+                    fill="currentColor"
+                  />
+                </motion.svg>
+              </em>
             </motion.span>
           </h1>
 
           <motion.p
-            className="mt-5 max-w-[39ch] text-[16.5px] leading-[1.52] tracking-[-0.01em] text-ink-muted md:text-[17px] lg:mt-6 lg:text-[18.5px]"
+            className="mt-6 max-w-[39ch] text-[16.5px] leading-[1.52] tracking-[-0.01em] text-ink-muted md:text-[17px] lg:mt-8 lg:text-[18.5px]"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.58, delay: 0.16, ease: EASE_SWISS }}

@@ -277,13 +277,6 @@ export function PlaygroundStage({
         className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface px-3 py-2.5 sm:px-4"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "h-2 w-2 shrink-0 rounded-full transition-colors",
-              isCustomized ? "bg-ink" : "bg-ink/35",
-            )}
-          />
           <span className="text-[13px] font-semibold tracking-[-0.015em] text-ink">
             Playground
           </span>
@@ -357,6 +350,7 @@ export function PlaygroundStage({
 
       {/* Live interactive preview stage (never unmounts when inspecting code) */}
       <div
+        data-playground-preview={slug}
         style={{ backgroundColor: stageBackground }}
         className="relative flex min-h-[320px] w-full min-w-0 items-center justify-center px-2.5 py-7 sm:min-h-[400px] sm:px-8 sm:py-11"
       >

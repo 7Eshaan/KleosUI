@@ -5,6 +5,11 @@ import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
 import { PlaygroundRangeScope } from "./playground-range-scope";
 
+import SpiralFluxDemo, { meta as SpiralFluxMeta } from "@/examples/spiral-flux";
+import TunnelFoldSliderDemo, {
+  meta as TunnelFoldSliderMeta,
+} from "@/examples/tunnel-fold-slider";
+import TunnelHeroDemo, { meta as TunnelHeroMeta } from "@/examples/tunnel-hero";
 import HeatmapDemo, { meta as heatmapMeta } from "@/examples/heatmap";
 import ThinkingOrbsDemo, {
   meta as thinkingOrbsMeta,
@@ -49,9 +54,7 @@ import ContributionMapDemo, {
 import PerspectiveGridDemo, {
   meta as perspectiveGridMeta,
 } from "@/examples/perspective-grid";
-import NowPlayingDemo, {
-  meta as nowPlayingMeta,
-} from "@/examples/now-playing";
+import NowPlayingDemo, { meta as nowPlayingMeta } from "@/examples/now-playing";
 import AsciiFooterDemo, {
   meta as asciiFooterMeta,
 } from "@/examples/ascii-footer";
@@ -100,6 +103,9 @@ import TextRevealDemo, { meta as textRevealMeta } from "@/examples/text-reveal";
 export type DemoComponent = ComponentType<{ compact?: boolean }>;
 
 export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
+  "spiral-flux": SpiralFluxDemo,
+  "tunnel-fold-slider": TunnelFoldSliderDemo,
+  "tunnel-hero": TunnelHeroDemo,
   heatmap: HeatmapDemo,
   "thinking-orbs": ThinkingOrbsDemo,
   "voice-glow": VoiceGlowDemo,
@@ -142,6 +148,9 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
 };
 
 export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
+  "spiral-flux": SpiralFluxMeta,
+  "tunnel-fold-slider": TunnelFoldSliderMeta,
+  "tunnel-hero": TunnelHeroMeta,
   heatmap: heatmapMeta,
   "thinking-orbs": thinkingOrbsMeta,
   "voice-glow": voiceGlowMeta,

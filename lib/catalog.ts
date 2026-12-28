@@ -1,4 +1,7 @@
 export const COMPONENT_SLUGS = [
+  "spiral-flux",
+  "tunnel-fold-slider",
+  "tunnel-hero",
   "heatmap",
   "thinking-orbs",
   "voice-glow",
@@ -76,10 +79,34 @@ export interface CatalogEntry {
 }
 
 /**
- * Canonical 39-component catalog order and neutral monochrome staging metadata.
+ * Canonical catalog order and neutral monochrome staging metadata.
  * All families share uniform #f7f7f7 light / #111111 dark preview stages.
  */
 export const CATALOG: readonly CatalogEntry[] = [
+  {
+    slug: "spiral-flux",
+    name: "Spiral Flux",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Spin a continuous helix of photographs with a drag, horizontal scroll or arrow keys.",
+  },
+  {
+    slug: "tunnel-fold-slider",
+    name: "Tunnel Fold Slider",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "A looping gallery that bends toward the viewer and stretches into color at its edges.",
+  },
+  {
+    slug: "tunnel-hero",
+    name: "Tunnel Hero",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "A studio introduction with two calls to action and a draggable tunnel of work.",
+  },
   {
     slug: "heatmap",
     name: "Heatmap",
