@@ -493,7 +493,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'Compact voice room card with smooth join reflow, active speaker face audio bars, mute, options popover, and leave controls. Simulated UI only — connect your own audio service for live calls.',
+    'Compact voice room card with a continuously morphing join/leave action bar, smooth avatar reflow, active speaker face audio bars, mute, and options popover. Simulated UI only — connect your own audio service for live calls.',
   dependencies: ['motion', 'lucide-react'],
   usage: buildUsageCode(DEFAULTS),
   props: [

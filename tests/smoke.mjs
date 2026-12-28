@@ -1393,6 +1393,395 @@ async function checkGeistAndNewInteractiveComponents(browser, errors) {
   console.log('PASS Geist Sans font, Page Section Nav, Huddle menu/mute, Ribbed Light, Dither Timer, Thread Chart (desktop, touch & reduced motion)');
 }
 
+async function checkAsciiFooterSiteFooterAndHuddleMorph(browser, errors) {
+  const inspectCanvasBounds = (canvasLoc) =>
+    canvasLoc.evaluate((canvas) => {
+      const ctx = canvas.getContext('2d');
+      const { width, height } = canvas;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      let minX = width;
+      let maxX = -1;
+      let minY = height;
+      let maxY = -1;
+      let count = 0;
+      for (let y = 0; y < height; y += 1) {
+        const row = y * width * 4;
+        for (let x = 0; x < width; x += 1) {
+          if (data[row + x * 4 + 3] > 20) {
+            count += 1;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      return { width, height, minX, maxX, minY, maxY, count };
+    });
+
+  const assertCanvasCenteredNoClip = (stats, label) => {
+    assert(stats.count > 200, `${label}: expected occupied canvas pixels, got ${stats.count}`);
+    assert(stats.maxX > stats.minX && stats.maxY > stats.minY, `${label}: empty bounding box`);
+    const bboxW = stats.maxX - stats.minX;
+    const bboxH = stats.maxY - stats.minY;
+    assert(
+      bboxW > stats.width * 0.35 && bboxH > stats.height * 0.2,
+      `${label}: lettering too small (${bboxW}x${bboxH} in ${stats.width}x${stats.height})`,
+    );
+    assert(stats.minX >= 4, `${label}: left clipping detected (minX=${stats.minX})`);
+    assert(
+      stats.maxX <= stats.width - 5,
+      `${label}: right clipping detected (maxX=${stats.maxX} of ${stats.width})`,
+    );
+    assert(stats.minY >= 4, `${label}: top clipping detected (minY=${stats.minY})`);
+    assert(
+      stats.maxY <= stats.height - 5,
+      `${label}: bottom clipping detected (maxY=${stats.maxY} of ${stats.height})`,
+    );
+    const centerX = (stats.minX + stats.maxX) / 2;
+    const centerY = (stats.minY + stats.maxY) / 2;
+    assert(
+      Math.abs(centerX - stats.width / 2) <= stats.width * 0.05,
+      `${label}: horizontal center off (${centerX.toFixed(1)} vs ${(stats.width / 2).toFixed(1)})`,
+    );
+    assert(
+      Math.abs(centerY - stats.height / 2) <= stats.height * 0.06,
+      `${label}: vertical center off (${centerY.toFixed(1)} vs ${(stats.height / 2).toFixed(1)})`,
+    );
+  };
+
+  // 1. Desktop light & dark: Site footer, ASCII Footer gallery & playground + clipboard, Huddle continuous morph
+  const desk = await openContext(
+    browser,
+    {
+      viewport: { width: 1440, height: 900 },
+      colorScheme: 'light',
+      permissions: ['clipboard-read', 'clipboard-write'],
+    },
+    errors,
+  );
+  try {
+    await gotoOk(desk.page, '/');
+    await desk.page.evaluate(() => document.fonts.ready);
+
+    // 1a. Site footer: copyright/license preserved on left, stack tagline removed on right
+    const siteFooter = desk.page.locator('body > footer, footer').last();
+    await siteFooter.waitFor({ state: 'visible', timeout: 5000 });
+    const siteFooterText = (await siteFooter.innerText()).replace(/\s+/g, ' ').trim();
+    assert(
+      siteFooterText.includes('© 2026 7Eshaan · MIT Licensed'),
+      `SiteFooter missing copyright/license line, got: ${siteFooterText}`,
+    );
+    assert(
+      !/React 19\s*·\s*Tailwind CSS v4\s*·\s*motion/i.test(siteFooterText),
+      `SiteFooter still contains removed tech stack line: ${siteFooterText}`,
+    );
+
+    // 1b. ASCII Footer gallery compact card: centered KleosUI, no old row/back-to-top, no clipping
+    const afStage = stage(desk.page, 'ascii-footer');
+    await centerInView(afStage);
+    const afGalleryBtn = afStage.locator('button.kleos-ascii-cheers').first();
+    await waitUntil(
+      async () => (await afGalleryBtn.getAttribute('data-ready')) === 'true',
+      'ASCII Footer gallery canvas ready',
+      5000,
+    );
+    const afGalleryAria = (await afGalleryBtn.getAttribute('aria-label')) ?? '';
+    assert(
+      afGalleryAria.includes('KleosUI') && !/cheers/i.test(afGalleryAria),
+      `ASCII Footer gallery aria-label should reference KleosUI, got ${JSON.stringify(afGalleryAria)}`,
+    );
+    assert.equal(await afStage.locator('.kleos-footer-colophon, .kleos-back-to-top').count(), 0, 'Gallery ASCII Footer must not render colophon or back-to-top');
+    const afStageText = (await afStage.innerText()).replace(/\s+/g, ' ').trim();
+    assert(!/Eshaan Dogra|back to top|Cheers\./i.test(afStageText), `Gallery ASCII Footer contains removed text: ${afStageText}`);
+
+    const afGalleryCanvas = afGalleryBtn.locator('canvas');
+    const afGalleryCard = afStage.locator('div.rounded-xl').first();
+    const [afCardBox, afCanvasBox] = await Promise.all([
+      afGalleryCard.boundingBox(),
+      afGalleryCanvas.boundingBox(),
+    ]);
+    assert(afCardBox && afCanvasBox, 'ASCII Footer gallery geometry');
+    assert(
+      Math.abs((afCanvasBox.y + afCanvasBox.height / 2) - (afCardBox.y + afCardBox.height / 2)) <= 2,
+      'ASCII Footer gallery canvas must be vertically centered inside card without reserved colophon space',
+    );
+    const galleryPixels = await inspectCanvasBounds(afGalleryCanvas);
+    assertCanvasCenteredNoClip(galleryPixels, 'ASCII Footer gallery canvas');
+
+    // 1c. ASCII Footer playground page: centered KleosUI, no old controls/row, copied code synced, dark mode
+    await gotoOk(desk.page, '/components/ascii-footer');
+    await desk.page.bringToFront();
+    await desk.page.evaluate(() => document.fonts.ready);
+    const afMain = desk.page.locator('main').first();
+    const afPreview = afMain.locator('section').first();
+    const afPlayBtn = afPreview.locator('button.kleos-ascii-cheers').first();
+    await centerInView(afPlayBtn);
+    await waitUntil(
+      async () => (await afPlayBtn.getAttribute('data-ready')) === 'true',
+      'ASCII Footer playground canvas ready',
+      5000,
+    );
+    assert.equal(await afPreview.locator('.kleos-footer-colophon, .kleos-back-to-top').count(), 0, 'Playground ASCII Footer must not render colophon or back-to-top');
+    assert.equal(await afMain.getByText(/Eshaan Dogra/i).count(), 0, 'ASCII Footer page must not contain personal copyright text');
+    assert.equal(await afPreview.getByText(/Eshaan Dogra|Colophon bar|Back to top|Cheers\./i).count(), 0, 'Playground ASCII Footer must not show removed controls or legacy text');
+    assert.equal(await afPreview.locator('#af-text').inputValue(), 'KleosUI', 'ASCII Footer playground text input defaults to KleosUI');
+
+    const afPlayCanvas = afPlayBtn.locator('canvas');
+    const playPixelsLight = await inspectCanvasBounds(afPlayCanvas);
+    assertCanvasCenteredNoClip(playPixelsLight, 'ASCII Footer playground canvas (light)');
+
+    // Keyboard Space ripple still works
+    await afPlayBtn.focus();
+    await desk.page.keyboard.press('Space');
+    await waitUntil(
+      async () => (await afMain.getByText(/Ripple emitted from/i).count()) > 0,
+      'ASCII Footer keyboard Space ripple',
+    );
+
+    // Copied code defaults to KleosUI without legacy copyright/back-to-top props
+    const copyBtn = desk.page.getByRole('button', { name: 'Copy code', exact: true }).first();
+    await centerInView(copyBtn);
+    const sentinel = `__kleos_af_copy_${Date.now()}__`;
+    await desk.page.evaluate((v) => navigator.clipboard.writeText(v), sentinel);
+    await copyBtn.click();
+    const copiedCode = await waitUntil(async () => {
+      const txt = await desk.page.evaluate(() => navigator.clipboard.readText());
+      return txt.trim().length > 0 && txt !== sentinel ? txt : false;
+    }, 'ASCII Footer copied code', 5000);
+    assert(copiedCode.includes('KleosUI'), `ASCII Footer copied code missing KleosUI:\n${copiedCode}`);
+    assert(!/Eshaan Dogra|copyright|backToTop|showColophon|Cheers/i.test(copiedCode), `ASCII Footer copied code contains removed props:\n${copiedCode}`);
+
+    // Dark theme retains centered unclipped pixels
+    await headerThemeButton(desk.page, 'dark').click();
+    await waitForTheme(desk.page, 'dark', 'ASCII Footer dark theme');
+    await new Promise((r) => setTimeout(r, 120));
+    const playPixelsDark = await inspectCanvasBounds(afPlayCanvas);
+    assertCanvasCenteredNoClip(playPixelsDark, 'ASCII Footer playground canvas (dark)');
+    await headerThemeButton(desk.page, 'light').click();
+    await waitForTheme(desk.page, 'light', 'restore light theme');
+
+    // 1d. Huddle continuous physical morph (full playground): persistent pill node, anchored right, no empty frames, settled states, rapid reversal, focus & accessibility
+    await gotoOk(desk.page, '/components/huddle');
+    const huddleCard = desk.page.locator('main section[data-huddle-state]').first();
+    await huddleCard.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(huddleCard);
+
+    const actionBar = huddleCard.locator('[data-huddle-action-bar="true"]');
+    const primaryPill = huddleCard.locator('[data-huddle-pill="true"]');
+    const secondaryWrap = huddleCard.locator('[data-huddle-secondary-controls="true"]');
+    const leaveFill = primaryPill.locator('[data-huddle-leave-fill="true"]');
+
+    // Idle settled state & collapsed controls inaccessible
+    const idleGeom = await huddleCard.evaluate((card) => {
+      const bar = card.querySelector('[data-huddle-action-bar="true"]');
+      const pill = card.querySelector('[data-huddle-pill="true"]');
+      const sec = card.querySelector('[data-huddle-secondary-controls="true"]');
+      const fill = card.querySelector('[data-huddle-leave-fill="true"]');
+      const secBtns = [...sec.querySelectorAll('button')];
+      const barRect = bar.getBoundingClientRect();
+      const pillRect = pill.getBoundingClientRect();
+      return {
+        barW: barRect.width,
+        barH: barRect.height,
+        barLeft: barRect.left,
+        barRight: barRect.right,
+        pillW: pillRect.width,
+        pillLeft: pillRect.left,
+        pillRight: pillRect.right,
+        secAriaHidden: sec.getAttribute('aria-hidden'),
+        secInert: sec.hasAttribute('inert'),
+        secVis: getComputedStyle(sec).visibility,
+        secBtnsDisabled: secBtns.every((b) => b.disabled && b.tabIndex === -1),
+        fillOpacity: parseFloat(getComputedStyle(fill).opacity),
+      };
+    });
+    assert(Math.abs(idleGeom.barH - 40) <= 1, `Huddle action bar height should be 40px, got ${idleGeom.barH}`);
+    assert(Math.abs(idleGeom.pillW - idleGeom.barW) <= 2, `Idle Join pill must span 100% width (${idleGeom.pillW} vs ${idleGeom.barW})`);
+    assert(Math.abs(idleGeom.pillRight - idleGeom.barRight) <= 2, 'Idle pill must anchor right');
+    assert.equal(idleGeom.secAriaHidden, 'true', 'Collapsed secondary controls must be aria-hidden');
+    assert.equal(idleGeom.secInert, true, 'Collapsed secondary controls must be inert');
+    assert.equal(idleGeom.secVis, 'hidden', 'Collapsed secondary controls must be visibility:hidden');
+    assert.equal(idleGeom.secBtnsDisabled, true, 'Collapsed secondary buttons must be disabled with tabIndex=-1');
+    assert(idleGeom.fillOpacity < 0.05, `Idle pill red overlay should be invisible, got ${idleGeom.fillOpacity}`);
+    assert.equal(await huddleCard.getByRole('button', { name: 'Huddle options' }).count(), 0, 'Collapsed options button must not be exposed in accessibility tree');
+
+    // Sample RAF frames while clicking Join to prove continuous physical morph on the exact same DOM node
+    await primaryPill.evaluate((el) => {
+      window.kleosHuddlePillRef = el;
+      window.kleosHuddleFrames = [];
+      window.kleosHuddleSampling = true;
+      const bar = el.closest('[data-huddle-action-bar="true"]');
+      const fill = el.querySelector('[data-huddle-leave-fill="true"]');
+      const start = performance.now();
+      const step = () => {
+        if (!window.kleosHuddleSampling || !Array.isArray(window.kleosHuddleFrames)) return;
+        const currentPill = bar?.querySelector('[data-huddle-pill="true"]');
+        const barRect = bar?.getBoundingClientRect();
+        const pillRect = currentPill?.getBoundingClientRect();
+        window.kleosHuddleFrames.push({
+          t: performance.now() - start,
+          sameNode: currentPill === window.kleosHuddlePillRef,
+          connected: Boolean(currentPill?.isConnected),
+          barH: barRect?.height ?? 0,
+          barRight: barRect?.right ?? 0,
+          barW: barRect?.width ?? 0,
+          pillW: pillRect?.width ?? 0,
+          pillRight: pillRect?.right ?? 0,
+          fillOpacity: fill ? parseFloat(getComputedStyle(fill).opacity) : -1,
+        });
+        if (window.kleosHuddleSampling && performance.now() - start < 520) {
+          requestAnimationFrame(step);
+        }
+      };
+      requestAnimationFrame(step);
+    });
+
+    await primaryPill.click();
+    await waitUntil(async () => {
+      const box = await primaryPill.boundingBox();
+      const barBox = await actionBar.boundingBox();
+      return Boolean(box && barBox && Math.abs(box.width - (barBox.width - 96)) <= 2);
+    }, 'Huddle pill morph settle to joined width', 3000);
+    await new Promise((r) => setTimeout(r, 80));
+
+    const morphReport = await desk.page.evaluate(() => {
+      window.kleosHuddleSampling = false;
+      const frames = window.kleosHuddleFrames ?? [];
+      delete window.kleosHuddleFrames;
+      return frames;
+    });
+    assert(morphReport.length >= 6, `Expected multiple animation frames during morph, got ${morphReport.length}`);
+    assert(morphReport.every((f) => f.sameNode && f.connected), 'Primary pill must remain the exact same connected DOM node (no unmount/empty frame)');
+    assert(morphReport.every((f) => Math.abs(f.barH - 40) <= 1.5), 'Action bar height must stay steady at 40px throughout morph');
+    assert(morphReport.every((f) => Math.abs(f.pillRight - f.barRight) <= 2.5), 'Persistent pill right edge must stay anchored throughout morph');
+    const intermediateFrames = morphReport.filter(
+      (f) => f.pillW < f.barW - 6 && f.pillW > f.barW - 90,
+    );
+    assert(intermediateFrames.length >= 1, `Expected continuous intermediate widths during morph, widths=${morphReport.map((f) => Math.round(f.pillW)).join(',')}`);
+
+    // Joined settled state: red Leave pill + visible non-overlapping 40x40 mic & ellipsis
+    const joinedGeom = await huddleCard.evaluate((card) => {
+      const bar = card.querySelector('[data-huddle-action-bar="true"]');
+      const pill = card.querySelector('[data-huddle-pill="true"]');
+      const sec = card.querySelector('[data-huddle-secondary-controls="true"]');
+      const fill = card.querySelector('[data-huddle-leave-fill="true"]');
+      const [mic, opt] = [...sec.querySelectorAll('button')];
+      const barRect = bar.getBoundingClientRect();
+      const pillRect = pill.getBoundingClientRect();
+      const micRect = mic.getBoundingClientRect();
+      const optRect = opt.getBoundingClientRect();
+      return {
+        barLeft: barRect.left,
+        barRight: barRect.right,
+        barW: barRect.width,
+        pillLeft: pillRect.left,
+        pillRight: pillRect.right,
+        pillW: pillRect.width,
+        micRect: { left: micRect.left, right: micRect.right, width: micRect.width, height: micRect.height },
+        optRect: { left: optRect.left, right: optRect.right, width: optRect.width, height: optRect.height },
+        micOpacity: parseFloat(getComputedStyle(mic).opacity),
+        optOpacity: parseFloat(getComputedStyle(opt).opacity),
+        fillOpacity: parseFloat(getComputedStyle(fill).opacity),
+        secVis: getComputedStyle(sec).visibility,
+      };
+    });
+    assert(Math.abs(joinedGeom.pillLeft - (joinedGeom.barLeft + 96)) <= 2, `Joined Leave pill left offset mismatch (${joinedGeom.pillLeft - joinedGeom.barLeft})`);
+    assert(Math.abs(joinedGeom.pillRight - joinedGeom.barRight) <= 2, 'Joined Leave pill right edge mismatch');
+    assert(Math.abs(joinedGeom.micRect.width - 40) <= 1.5 && Math.abs(joinedGeom.optRect.width - 40) <= 1.5, 'Mic and ellipsis buttons must settle at 40px');
+    assert(joinedGeom.micRect.right <= joinedGeom.optRect.left - 6, 'Mic and ellipsis buttons must not overlap');
+    assert(joinedGeom.optRect.right <= joinedGeom.pillLeft - 6, 'Ellipsis button and Leave pill must not overlap');
+    assert(joinedGeom.micOpacity > 0.95 && joinedGeom.optOpacity > 0.95 && joinedGeom.fillOpacity > 0.95, 'Joined controls and red Leave fill must settle to full opacity');
+    assert.equal(joinedGeom.secVis, 'visible', 'Joined secondary controls must be visible');
+
+    // Rapid mid-flight interruption (leave -> 55ms -> join -> 55ms -> leave) preserves node and settles cleanly to idle
+    await primaryPill.click();
+    await new Promise((r) => setTimeout(r, 55));
+    await primaryPill.click();
+    await new Promise((r) => setTimeout(r, 55));
+    await primaryPill.click();
+    await waitUntil(async () => {
+      const [barBox, pillBox, secVis, fillOp] = await Promise.all([
+        actionBar.boundingBox(),
+        primaryPill.boundingBox(),
+        secondaryWrap.evaluate((el) => getComputedStyle(el).visibility),
+        leaveFill.evaluate((el) => parseFloat(getComputedStyle(el).opacity)),
+      ]);
+      return Boolean(
+        barBox &&
+          pillBox &&
+          Math.abs(pillBox.width - barBox.width) <= 2 &&
+          secVis === 'hidden' &&
+          fillOp < 0.05,
+      );
+    }, 'Huddle rapid interrupted leave settles cleanly back to idle', 3500);
+    const sameAfterInterrupt = await primaryPill.evaluate((el) => el === window.kleosHuddlePillRef);
+    assert.equal(sameAfterInterrupt, true, 'Primary pill DOM node must persist across rapid interrupted morphs');
+
+    // Keyboard focus persistence on Enter join -> Enter leave
+    await primaryPill.focus();
+    await desk.page.keyboard.press('Enter');
+    await waitUntil(async () => (await huddleCard.getAttribute('data-huddle-state')) === 'joined', 'Keyboard Enter join');
+    assert(
+      await primaryPill.evaluate((el) => document.activeElement === el),
+      'Focus must stay on persistent pill after keyboard Join',
+    );
+    await desk.page.keyboard.press('Enter');
+    await waitUntil(async () => (await huddleCard.getAttribute('data-huddle-state')) === 'idle', 'Keyboard Enter leave');
+    assert(
+      await primaryPill.evaluate((el) => document.activeElement === el),
+      'Focus must stay on persistent pill after keyboard Leave',
+    );
+  } finally {
+    await desk.ctx.close();
+  }
+
+  // 2. Reduced motion & dark theme: Huddle morph is instantaneous and secondary controls become immediately inaccessible
+  const rmDark = await openContext(
+    browser,
+    {
+      viewport: { width: 1440, height: 900 },
+      colorScheme: 'dark',
+      reducedMotion: 'reduce',
+    },
+    errors,
+  );
+  try {
+    await gotoOk(rmDark.page, '/components/huddle');
+    await waitForTheme(rmDark.page, 'dark', 'Huddle dark reduced-motion theme');
+    const card = rmDark.page.locator('main section[data-huddle-state]').first();
+    await card.waitFor({ state: 'visible', timeout: 5000 });
+    await centerInView(card);
+    const pill = card.locator('[data-huddle-pill="true"]');
+    const bar = card.locator('[data-huddle-action-bar="true"]');
+    const sec = card.locator('[data-huddle-secondary-controls="true"]');
+
+    await pill.click();
+    await new Promise((r) => setTimeout(r, 40));
+    const [barBox1, pillBox1, secVis1] = await Promise.all([
+      bar.boundingBox(),
+      pill.boundingBox(),
+      sec.evaluate((el) => getComputedStyle(el).visibility),
+    ]);
+    assert(barBox1 && pillBox1 && Math.abs(pillBox1.width - (barBox1.width - 96)) <= 2, 'Reduced-motion Huddle join must settle immediately');
+    assert.equal(secVis1, 'visible', 'Reduced-motion Huddle secondary controls must show immediately');
+
+    await pill.click();
+    await new Promise((r) => setTimeout(r, 40));
+    const [barBox2, pillBox2, secVis2] = await Promise.all([
+      bar.boundingBox(),
+      pill.boundingBox(),
+      sec.evaluate((el) => getComputedStyle(el).visibility),
+    ]);
+    assert(barBox2 && pillBox2 && Math.abs(pillBox2.width - barBox2.width) <= 2, 'Reduced-motion Huddle leave must settle immediately');
+    assert.equal(secVis2, 'hidden', 'Reduced-motion Huddle secondary controls must hide immediately on leave');
+  } finally {
+    await rmDark.ctx.close();
+  }
+
+  console.log('PASS ASCII Footer centered KleosUI (gallery/playground/copy/no clipping), SiteFooter tagline removal, and Huddle continuous morph');
+}
+
 const errors = [];
 const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
 try {
@@ -1404,6 +1793,7 @@ try {
   await checkPlaygroundRangeInputs(browser, errors);
   await checkNewComponentRegressions(browser, errors);
   await checkGeistAndNewInteractiveComponents(browser, errors);
+  await checkAsciiFooterSiteFooterAndHuddleMorph(browser, errors);
   await checkReducedMotionAndMobile(browser, errors, tested);
   assert.equal(errors.length, 0, `Runtime/hydration errors detected:\n${errors.join('\n')}`);
   console.log('ALL SMOKE CHECKS PASSED');

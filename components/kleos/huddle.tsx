@@ -9,7 +9,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Mic, MicOff, MoreHorizontal, Volume2, VolumeX } from 'lucide-react';
 
 export interface HuddleParticipant {
@@ -189,8 +189,11 @@ export function Huddle({
   const volumeId = `${panelId}-volume`;
 
   const cardRef = useRef<HTMLElement | null>(null);
+  const primaryPillRef = useRef<HTMLButtonElement | null>(null);
+  const secondaryControlsRef = useRef<HTMLDivElement | null>(null);
   const ellipsisRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const focusZoneRef = useRef<'pill' | 'secondary' | 'menu' | null>(null);
 
   const isJoinedControlled = joined !== undefined;
   const isMutedControlled = muted !== undefined;
@@ -208,6 +211,10 @@ export function Huddle({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isJoined = isJoinedControlled ? joined : uncontrolledJoined;
+  const isJoinedRef = useRef(isJoined);
+  isJoinedRef.current = isJoined;
+  const prevJoinedRef = useRef(isJoined);
+  const [controlsHidden, setControlsHidden] = useState(!isJoined);
   const isMuted = isMutedControlled ? muted : uncontrolledMuted;
   const currentVolume = clamp(
     Math.round(isVolumeControlled ? volume : uncontrolledVolume),
@@ -239,9 +246,11 @@ export function Huddle({
 
   const closeMenu = useCallback((restoreFocus = false) => {
     setMenuOpen(false);
-    if (restoreFocus) {
+    if (restoreFocus && isJoinedRef.current) {
       requestAnimationFrame(() => {
-        ellipsisRef.current?.focus();
+        if (isJoinedRef.current) {
+          ellipsisRef.current?.focus();
+        }
       });
     }
   }, []);
@@ -278,12 +287,71 @@ export function Huddle({
     };
   }, [closeMenu, menuOpen]);
 
-  // Close menu whenever room is left (including controlled leave)
+  // Sync secondary controls visibility and restore focus safely when leaving
   useEffect(() => {
-    if (!isJoined && menuOpen) {
+    const wasJoined = prevJoinedRef.current;
+    prevJoinedRef.current = isJoined;
+
+    if (isJoined) {
+      setControlsHidden(false);
+      return;
+    }
+
+    if (menuOpen) {
       setMenuOpen(false);
     }
-  }, [isJoined, menuOpen]);
+
+    if (prefersReducedMotion) {
+      setControlsHidden(true);
+    }
+
+    if (wasJoined && !isJoined) {
+      const active =
+        typeof document !== 'undefined' ? document.activeElement : null;
+      const wasInCollapsible =
+        focusZoneRef.current === 'secondary' ||
+        focusZoneRef.current === 'menu' ||
+        Boolean(
+          active &&
+            (secondaryControlsRef.current?.contains(active) ||
+              menuRef.current?.contains(active)),
+        );
+      if (wasInCollapsible) {
+        focusZoneRef.current = 'pill';
+        primaryPillRef.current?.focus();
+      }
+    }
+  }, [isJoined, menuOpen, prefersReducedMotion]);
+
+  const handleCardFocusCapture = useCallback(
+    (event: React.FocusEvent<HTMLElement>) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (primaryPillRef.current?.contains(target)) {
+        focusZoneRef.current = 'pill';
+      } else if (secondaryControlsRef.current?.contains(target)) {
+        focusZoneRef.current = 'secondary';
+      } else if (menuRef.current?.contains(target)) {
+        focusZoneRef.current = 'menu';
+      } else {
+        focusZoneRef.current = null;
+      }
+    },
+    [],
+  );
+
+  const handleCardBlurCapture = useCallback(
+    (event: React.FocusEvent<HTMLElement>) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && !cardRef.current?.contains(next)) {
+        focusZoneRef.current = null;
+      }
+    },
+    [],
+  );
+
+  const hideSecondaryControls =
+    !isJoined && (prefersReducedMotion || controlsHidden);
 
   const handleJoin = useCallback(() => {
     if (isJoined) return;
@@ -315,6 +383,14 @@ export function Huddle({
     onMuteChange,
     uncontrolledMuted,
   ]);
+
+  const handlePrimaryAction = useCallback(() => {
+    if (isJoined) {
+      handleLeave();
+    } else {
+      handleJoin();
+    }
+  }, [handleJoin, handleLeave, isJoined]);
 
   const handleToggleMute = useCallback(() => {
     if (!isJoined) return;
@@ -357,6 +433,34 @@ export function Huddle({
   const spring = prefersReducedMotion
     ? { duration: 0 }
     : { type: 'spring' as const, stiffness: 390, damping: 32 };
+  const morphFillTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
+  const morphLabelTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
+  const micMorphTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : {
+        x: { ...spring, delay: isJoined ? 0.015 : 0 },
+        scale: { ...spring, delay: isJoined ? 0.015 : 0 },
+        opacity: {
+          duration: isJoined ? 0.18 : 0.12,
+          delay: isJoined ? 0.02 : 0,
+          ease: [0.22, 1, 0.36, 1] as const,
+        },
+      };
+  const ellipsisMorphTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : {
+        x: { ...spring, delay: isJoined ? 0.04 : 0 },
+        scale: { ...spring, delay: isJoined ? 0.04 : 0 },
+        opacity: {
+          duration: isJoined ? 0.18 : 0.12,
+          delay: isJoined ? 0.045 : 0,
+          ease: [0.22, 1, 0.36, 1] as const,
+        },
+      };
 
   const cardSurfaceClasses = surfaceColor
     ? customSurfaceDark
@@ -387,7 +491,9 @@ export function Huddle({
     : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200/80 dark:bg-white/[0.1] dark:text-white dark:hover:bg-white/[0.17]';
 
   const joinButtonClass = accentColor
-    ? 'hover:opacity-90'
+    ? !isJoined
+      ? 'hover:opacity-90'
+      : ''
     : surfaceColor
       ? customSurfaceDark
         ? 'bg-white text-[#171717] hover:bg-neutral-100'
@@ -401,17 +507,21 @@ export function Huddle({
     : 'border-neutral-200 bg-white text-neutral-950 dark:border-white/12 dark:bg-[#1a1a1a] dark:text-white';
 
   return (
-    <motion.section
-      ref={cardRef}
-      aria-labelledby={`${panelId}-title`}
-      layout={!prefersReducedMotion}
-      transition={spring}
-      style={{
-        ...(surfaceColor ? { backgroundColor: surfaceColor } : {}),
-        ...(borderColor ? { borderColor } : {}),
-      }}
-      className={`relative flex min-h-[202px] w-full max-w-[300px] flex-col justify-between rounded-[20px] border p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_12px_28px_-12px_rgba(0,0,0,0.14)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.5),0_16px_32px_-12px_rgba(0,0,0,0.7)] ${cardSurfaceClasses} ${cardBorderClasses} ${className}`}
-    >
+    <LayoutGroup id={panelId}>
+      <motion.section
+        ref={cardRef}
+        aria-labelledby={`${panelId}-title`}
+        data-huddle-state={isJoined ? 'joined' : 'idle'}
+        onFocusCapture={handleCardFocusCapture}
+        onBlurCapture={handleCardBlurCapture}
+        layout={!prefersReducedMotion}
+        transition={spring}
+        style={{
+          ...(surfaceColor ? { backgroundColor: surfaceColor } : {}),
+          ...(borderColor ? { borderColor } : {}),
+        }}
+        className={`relative flex min-h-[202px] w-full max-w-[300px] flex-col justify-between rounded-[20px] border p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_12px_28px_-12px_rgba(0,0,0,0.14)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.5),0_16px_32px_-12px_rgba(0,0,0,0.7)] ${cardSurfaceClasses} ${cardBorderClasses} ${className}`}
+      >
       {/* Simple 16px top-left header */}
       <div className="flex items-center justify-between gap-2">
         <h3
@@ -638,97 +748,141 @@ export function Huddle({
         ) : null}
       </AnimatePresence>
 
-      {/* Bottom 40px action bar: full-width Join huddle pill <-> round mic + ellipsis + red Leave pill */}
-      <div className="h-10 w-full">
-        <AnimatePresence initial={false} mode="wait">
-          {!isJoined ? (
-            <motion.button
-              key="join-pill"
-              type="button"
-              onClick={handleJoin}
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : { opacity: 0, scale: 0.96 }
+      {/* Bottom 40px action bar: continuous physical morph between full-width Join huddle pill and mic + ellipsis + red Leave pill */}
+      <div
+        data-huddle-action-bar="true"
+        className="relative h-10 w-full"
+      >
+        {/* Emerging circular controls tucked behind the separating left end of the pill */}
+        <div
+          ref={secondaryControlsRef}
+          data-huddle-secondary-controls="true"
+          aria-hidden={!isJoined}
+          inert={!isJoined || undefined}
+          style={{
+            visibility: hideSecondaryControls ? 'hidden' : 'visible',
+          }}
+          className={`absolute inset-y-0 left-0 z-0 flex items-center gap-2 ${
+            isJoined ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <motion.button
+            type="button"
+            disabled={!isJoined}
+            tabIndex={isJoined ? 0 : -1}
+            aria-pressed={isMuted}
+            aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
+            onClick={handleToggleMute}
+            initial={false}
+            animate={
+              isJoined
+                ? { x: 0, scale: 1, opacity: 1 }
+                : { x: 20, scale: 0.6, opacity: 0 }
+            }
+            transition={micMorphTransition}
+            onAnimationComplete={() => {
+              if (!isJoinedRef.current) {
+                setControlsHidden(true);
               }
-              animate={{ opacity: 1, scale: 1 }}
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, scale: 0.96 }
-              }
-              whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
-              style={
-                accentColor
-                  ? { backgroundColor: accentColor, color: accentInk }
-                  : undefined
-              }
-              className={`inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-full px-4 text-[13.5px] font-medium tracking-[-0.01em] transition-[background-color,opacity] outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${joinButtonClass}`}
-            >
-              Join huddle
-            </motion.button>
-          ) : (
-            <motion.div
-              key="joined-controls"
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : { opacity: 0, scale: 0.96 }
-              }
-              animate={{ opacity: 1, scale: 1 }}
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, scale: 0.96 }
-              }
-              transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
-              className="flex h-10 w-full items-center gap-2"
-            >
-              <button
-                type="button"
-                aria-pressed={isMuted}
-                aria-label={
-                  isMuted ? 'Unmute microphone' : 'Mute microphone'
-                }
-                onClick={handleToggleMute}
-                className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
-                  isMuted
-                    ? 'bg-white text-[#171717] ring-1 ring-black/15 hover:bg-neutral-100 dark:bg-white dark:text-[#171717]'
-                    : iconButtonClass
-                }`}
-              >
-                {isMuted ? (
-                  <MicOff className="h-[18px] w-[18px]" strokeWidth={2} />
-                ) : (
-                  <Mic className="h-[18px] w-[18px]" strokeWidth={2} />
-                )}
-              </button>
+            }}
+            className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent disabled:pointer-events-none ${
+              isMuted
+                ? 'bg-white text-[#171717] ring-1 ring-black/15 hover:bg-neutral-100 dark:bg-white dark:text-[#171717]'
+                : iconButtonClass
+            }`}
+          >
+            {isMuted ? (
+              <MicOff className="h-[18px] w-[18px]" strokeWidth={2} />
+            ) : (
+              <Mic className="h-[18px] w-[18px]" strokeWidth={2} />
+            )}
+          </motion.button>
 
-              <button
-                ref={ellipsisRef}
-                type="button"
-                aria-label="Huddle options"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls={menuOpen ? menuId : undefined}
-                onClick={() => setMenuOpen((prev) => !prev)}
-                className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${iconButtonClass}`}
-              >
-                <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
-              </button>
+          <motion.button
+            ref={ellipsisRef}
+            type="button"
+            disabled={!isJoined}
+            tabIndex={isJoined ? 0 : -1}
+            aria-label="Huddle options"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? menuId : undefined}
+            onClick={() => setMenuOpen((prev) => !prev)}
+            initial={false}
+            animate={
+              isJoined
+                ? { x: 0, scale: 1, opacity: 1 }
+                : { x: 24, scale: 0.6, opacity: 0 }
+            }
+            transition={ellipsisMorphTransition}
+            className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent disabled:pointer-events-none ${iconButtonClass}`}
+          >
+            <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
+          </motion.button>
+        </div>
 
-              <button
-                type="button"
-                onClick={handleLeave}
-                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-[#e5484d] px-4 text-[13.5px] font-medium tracking-[-0.01em] text-white transition-colors hover:bg-[#d93d42] outline-none focus-visible:ring-2 focus-visible:ring-[#e5484d] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
-              >
-                Leave
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Persistent primary pill anchored right: springs between 100% width and remaining width while morphing ink <-> red */}
+        <motion.button
+          ref={primaryPillRef}
+          type="button"
+          data-huddle-pill="true"
+          data-huddle-pill-state={isJoined ? 'leave' : 'join'}
+          onClick={handlePrimaryAction}
+          initial={false}
+          animate={{ left: isJoined ? 96 : 0 }}
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+          transition={spring}
+          style={
+            accentColor
+              ? { backgroundColor: accentColor, color: accentInk }
+              : undefined
+          }
+          className={`group/huddle-pill absolute inset-y-0 right-0 z-10 inline-flex h-10 cursor-pointer items-center justify-center overflow-hidden rounded-full px-4 text-[13.5px] font-medium tracking-[-0.01em] transition-[background-color,opacity] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
+            isJoined
+              ? 'focus-visible:ring-[#e5484d]'
+              : 'focus-visible:ring-current'
+          } ${joinButtonClass}`}
+        >
+          <motion.span
+            aria-hidden="true"
+            data-huddle-leave-fill="true"
+            initial={false}
+            animate={{ opacity: isJoined ? 1 : 0 }}
+            transition={morphFillTransition}
+            className="pointer-events-none absolute inset-0 rounded-full bg-[#e5484d] transition-colors group-hover/huddle-pill:bg-[#d93d42]"
+          />
+          <span className="sr-only">
+            {isJoined ? 'Leave' : 'Join huddle'}
+          </span>
+          <motion.span
+            aria-hidden="true"
+            initial={false}
+            animate={
+              isJoined
+                ? { opacity: 0, x: -8, scale: 0.94 }
+                : { opacity: 1, x: 0, scale: 1 }
+            }
+            transition={morphLabelTransition}
+            className="pointer-events-none absolute inset-0 z-10 inline-flex items-center justify-center whitespace-nowrap"
+          >
+            Join huddle
+          </motion.span>
+          <motion.span
+            aria-hidden="true"
+            initial={false}
+            animate={
+              isJoined
+                ? { opacity: 1, x: 0, scale: 1 }
+                : { opacity: 0, x: 8, scale: 0.94 }
+            }
+            transition={morphLabelTransition}
+            className="pointer-events-none absolute inset-0 z-10 inline-flex items-center justify-center whitespace-nowrap text-white"
+          >
+            Leave
+          </motion.span>
+        </motion.button>
       </div>
-    </motion.section>
+      </motion.section>
+    </LayoutGroup>
   );
 }

@@ -19,30 +19,22 @@ const GLYPH_PRESETS: readonly GlyphPreset[] = [
   { id: 'binary', label: 'Binary', value: '.01#' },
 ];
 
-const WORD_PRESETS = ['Cheers.', 'Thanks.', 'Kleos'] as const;
+const WORD_PRESETS = ['KleosUI', 'Motion', 'Studio'] as const;
 
 interface DemoConfig {
   text: string;
-  copyright: string;
-  backToTopLabel: string;
   glyphs: string;
   trailDuration: number;
   rippleDuration: number;
-  showColophon: boolean;
-  showBackToTop: boolean;
   inkColor: string | null;
   accentColor: string | null;
 }
 
 const DEFAULTS: DemoConfig = {
-  text: 'Cheers.',
-  copyright: '© 2026 Eshaan Dogra',
-  backToTopLabel: 'back to top',
+  text: 'KleosUI',
   glyphs: '.:-=+*#%@',
   trailDuration: 1.2,
   rippleDuration: 2.2,
-  showColophon: true,
-  showBackToTop: true,
   inkColor: null,
   accentColor: null,
 };
@@ -52,19 +44,7 @@ function buildUsageCode(config: DemoConfig): string {
   const safeText = config.text.trim() || DEFAULTS.text;
 
   props.push(`      text={${JSON.stringify(safeText)}}`);
-  props.push(`      copyright={${JSON.stringify(config.copyright)}}`);
 
-  if (config.backToTopLabel !== DEFAULTS.backToTopLabel) {
-    props.push(
-      `      backToTopLabel={${JSON.stringify(config.backToTopLabel)}}`,
-    );
-  }
-  if (!config.showColophon) {
-    props.push('      showColophon={false}');
-  }
-  if (config.showColophon && !config.showBackToTop) {
-    props.push('      showBackToTop={false}');
-  }
   if (config.glyphs !== DEFAULTS.glyphs) {
     props.push(`      glyphs={${JSON.stringify(config.glyphs)}}`);
   }
@@ -104,8 +84,6 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const [glyphs, setGlyphs] = useState(DEFAULTS.glyphs);
   const [trailDuration, setTrailDuration] = useState(DEFAULTS.trailDuration);
   const [rippleDuration, setRippleDuration] = useState(DEFAULTS.rippleDuration);
-  const [showColophon, setShowColophon] = useState(DEFAULTS.showColophon);
-  const [showBackToTop, setShowBackToTop] = useState(DEFAULTS.showBackToTop);
   const [inkColor, setInkColor] = useState<string | null>(DEFAULTS.inkColor);
   const [accentColor, setAccentColor] = useState<string | null>(
     DEFAULTS.accentColor,
@@ -128,39 +106,21 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     () =>
       buildUsageCode({
         text,
-        copyright: DEFAULTS.copyright,
-        backToTopLabel: DEFAULTS.backToTopLabel,
         glyphs,
         trailDuration,
         rippleDuration,
-        showColophon,
-        showBackToTop,
         inkColor,
         accentColor,
       }),
-    [
-      accentColor,
-      glyphs,
-      inkColor,
-      rippleDuration,
-      showBackToTop,
-      showColophon,
-      text,
-      trailDuration,
-    ],
+    [accentColor, glyphs, inkColor, rippleDuration, text, trailDuration],
   );
 
   usePlaygroundCode(compact ? null : code);
 
   if (compact) {
     return (
-      <div className="w-full min-w-0 overflow-hidden rounded-xl border border-black/[0.08] bg-white px-3 pt-0 pb-0 dark:border-white/[0.1] dark:bg-black">
-        <AsciiFooter
-          text={DEFAULTS.text}
-          copyright={DEFAULTS.copyright}
-          backToTopLabel={DEFAULTS.backToTopLabel}
-          canvasHeight={120}
-        />
+      <div className="flex h-[180px] w-full min-w-0 items-center justify-center overflow-hidden rounded-xl border border-black/[0.08] bg-white px-3 dark:border-white/[0.1] dark:bg-black">
+        <AsciiFooter text={DEFAULTS.text} canvasHeight={160} />
       </div>
     );
   }
@@ -182,21 +142,15 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[780px] min-w-0 flex-col gap-5">
-      {/* Contained footer stage matching the 765px portfolio column */}
       <div className="flex w-full min-w-0 flex-col gap-2.5">
-        <div className="w-full overflow-hidden rounded-2xl border border-black/[0.08] bg-white px-4 pt-1 pb-0 sm:px-6 dark:border-white/[0.1] dark:bg-black">
+        <div className="flex w-full items-center justify-center overflow-hidden rounded-2xl border border-black/[0.08] bg-white px-4 py-4 sm:px-6 dark:border-white/[0.1] dark:bg-black">
           <AsciiFooter
             text={text}
-            copyright={DEFAULTS.copyright}
-            backToTopLabel={DEFAULTS.backToTopLabel}
-            showColophon={showColophon}
-            showBackToTop={showBackToTop}
             glyphs={glyphs}
             trailDuration={trailDuration}
             rippleDuration={rippleDuration}
             inkColor={inkColor ?? undefined}
             accentColor={accentColor ?? undefined}
-            onBackToTop={() => flashStatus('Scrolled back to top')}
             onRipple={({ x, y }) =>
               flashStatus(`Ripple emitted from (${x}, ${y})`)
             }
@@ -343,28 +297,6 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               className="accent-neutral-950 dark:accent-white"
             />
           </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5 sm:col-span-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300">
-              <input
-                type="checkbox"
-                checked={showColophon}
-                onChange={(e) => setShowColophon(e.target.checked)}
-                className="accent-neutral-950 dark:accent-white"
-              />
-              Colophon bar
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300">
-              <input
-                type="checkbox"
-                checked={showBackToTop}
-                disabled={!showColophon}
-                onChange={(e) => setShowBackToTop(e.target.checked)}
-                className="accent-neutral-950 disabled:opacity-40 dark:accent-white"
-              />
-              Back to top
-            </label>
-          </div>
         </div>
       </div>
     </div>
@@ -373,58 +305,16 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'Interactive ASCII halftone footer with colophon copyright, back-to-top pill link, and bottom-cropped heavy lettering sampled onto a staggered dot canvas with pointer glyph trails, gravitational pull, and expanding click/keyboard ripples.',
+    'Interactive ASCII halftone display footer rendering centered heavy lettering sampled onto a staggered dot canvas with pointer glyph trails, gravitational pull, and expanding click or keyboard ripples.',
   dependencies: [],
   usage: buildUsageCode(DEFAULTS),
   props: [
     {
       name: 'text',
       type: 'string',
-      default: "'Cheers.'",
+      default: "'KleosUI'",
       description:
-        'Display word sampled onto the interactive dot/glyph canvas (a trailing period is kept for fallback/accessibility while the letters fit edge-to-edge).',
-    },
-    {
-      name: 'copyright',
-      type: 'React.ReactNode',
-      default: "'© 2026 Eshaan Dogra'",
-      description: 'Copyright notice rendered on the left of the colophon bar.',
-    },
-    {
-      name: 'backToTopLabel',
-      type: 'string',
-      default: "'back to top'",
-      description: 'Visible label for the back-to-top pill link.',
-    },
-    {
-      name: 'backToTopHref',
-      type: 'string',
-      default: "'#top'",
-      description: 'Anchor href for the back-to-top link.',
-    },
-    {
-      name: 'showColophon',
-      type: 'boolean',
-      default: 'true',
-      description: 'Shows or hides the colophon row above the ASCII lettering.',
-    },
-    {
-      name: 'showBackToTop',
-      type: 'boolean',
-      default: 'true',
-      description: 'Shows or hides the back-to-top link in the colophon row.',
-    },
-    {
-      name: 'scrollTarget',
-      type: "'window' | React.RefObject<HTMLElement | null>",
-      default: "'window'",
-      description:
-        'Element or window scrolled smoothly to the top when activating back to top.',
-    },
-    {
-      name: 'onBackToTop',
-      type: '() => void',
-      description: 'Callback invoked when the back-to-top link is activated.',
+        'Display word sampled onto the interactive dot/glyph canvas, scaled to fit and optically centered horizontally and vertically.',
     },
     {
       name: 'onRipple',
@@ -498,7 +388,7 @@ export const meta = {
     {
       name: 'ariaLabel',
       type: 'string',
-      default: "'Cheers. Animate the lettering'",
+      default: "'KleosUI — animate the lettering'",
       description: 'Accessible label for the interactive lettering canvas button.',
     },
   ],

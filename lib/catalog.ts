@@ -186,7 +186,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Text",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "Interactive ASCII halftone sign-off footer (such as Cheers) with pointer glyph trails, expanding ripples, colophon, and back-to-top link.",
+      "Interactive ASCII halftone display footer with centered dot-matrix lettering, pointer glyph trails, gravitational pull, and expanding click or keyboard ripples.",
   },
   {
     slug: "tilt-card",
@@ -282,7 +282,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     family: "Feedback",
     stageBg: "#f7f7f7",
     fallbackDescription:
-      "Compact voice room card with smooth join reflow, active speaker face audio bars, mute, options menu, and leave controls.",
+      "Compact voice room card with morphing join/leave controls, smooth avatar reflow, active speaker face audio bars, mute, and options menu.",
   },
   {
     slug: "slide-to-confirm",

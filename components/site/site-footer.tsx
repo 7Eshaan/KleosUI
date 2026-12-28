@@ -124,9 +124,6 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col gap-2 border-t border-ink/[0.07] pt-6 text-[12.5px] text-ink-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 7Eshaan · MIT Licensed</p>
-          <p className="font-mono text-[11.5px] text-ink-muted">
-            React 19 · Tailwind CSS v4 · motion
-          </p>
         </div>
       </div>
     </footer>

@@ -16,7 +16,7 @@ export interface BackToTopProps {
 }
 
 export interface AsciiCheersProps {
-  /** Display phrase rendered as sampled halftone dots and ASCII glyphs (defaults to "Cheers."). */
+  /** Display phrase rendered as sampled halftone dots and ASCII glyphs (defaults to "KleosUI"). */
   text?: string;
   /** Ordered ASCII glyph ramp rendered from cool to hot cells. */
   glyphs?: string;
@@ -45,21 +45,21 @@ export interface AsciiCheersProps {
 }
 
 export interface AsciiFooterProps {
-  /** Display word rendered in the interactive ASCII canvas (defaults to "Cheers."). */
+  /** Display word rendered in the interactive ASCII canvas (defaults to "KleosUI"). */
   text?: string;
-  /** Copyright or colophon line rendered above the lettering (defaults to "© 2026 Eshaan Dogra"). */
+  /** Optional legacy colophon line rendered above the lettering when `showColophon` is enabled. */
   copyright?: React.ReactNode;
-  /** Label for the back-to-top link (defaults to "back to top"). */
+  /** Optional legacy label for the back-to-top link (defaults to "back to top"). */
   backToTopLabel?: string;
-  /** Anchor href for the back-to-top link (defaults to "#top"). */
+  /** Optional legacy anchor href for the back-to-top link (defaults to "#top"). */
   backToTopHref?: string;
-  /** Show or hide the colophon bar above the lettering. */
+  /** Opt-in legacy flag to display a colophon bar above the lettering (defaults to false). */
   showColophon?: boolean;
-  /** Show or hide the back-to-top link inside the colophon bar. */
+  /** Opt-in legacy flag to display a back-to-top link inside the colophon bar (defaults to false). */
   showBackToTop?: boolean;
-  /** Scroll target for the back-to-top action ("window" or a scrollable container ref). */
+  /** Optional legacy scroll target for the back-to-top action ("window" or a scrollable container ref). */
   scrollTarget?: 'window' | React.RefObject<HTMLElement | null>;
-  /** Callback invoked when the back-to-top action is activated. */
+  /** Optional legacy callback invoked when the back-to-top action is activated. */
   onBackToTop?: () => void;
   /** Callback invoked whenever a glyph ripple is emitted via pointer or keyboard. */
   onRipple?: (origin: { x: number; y: number }) => void;
@@ -90,7 +90,7 @@ export interface AsciiFooterProps {
 type Ring = { x: number; y: number; age: number };
 type Rgb = { r: number; g: number; b: number };
 
-const DEFAULT_TEXT = 'Cheers.';
+const DEFAULT_TEXT = 'KleosUI';
 const DEFAULT_GLYPHS = '.:-=+*#%@';
 const DEFAULT_RING_DURATION = 2.2;
 const DEFAULT_TRAIL_DURATION = 1.2;
@@ -105,7 +105,7 @@ const FOOTER_STAGE_STYLES = `
   position: relative;
   overflow: clip;
   width: 100%;
-  margin-top: 4px;
+  margin: 0;
   color: var(--kf-ink);
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
 }
@@ -132,7 +132,7 @@ const FOOTER_STAGE_STYLES = `
 
 .kleos-footer-colophon-inner,
 .kleos-footer-art {
-  width: 765px;
+  width: 100%;
   max-width: 100%;
   margin: 0 auto;
 }
@@ -155,20 +155,6 @@ const FOOTER_STAGE_STYLES = `
 
 .kleos-footer-art {
   container-type: inline-size;
-}
-
-@media (max-width: 900px) {
-  .kleos-footer-colophon-inner,
-  .kleos-footer-art {
-    width: 88%;
-  }
-}
-
-@media (max-width: 600px) {
-  .kleos-footer-colophon-inner,
-  .kleos-footer-art {
-    width: 90%;
-  }
 }
 `;
 
@@ -282,12 +268,14 @@ const ASCII_CHEERS_STYLES = `
 
 .kleos-ascii-cheers-fallback {
   position: absolute;
-  bottom: 0;
-  transform: translateY(24%);
-  font-size: clamp(32px, 27cqw, 300px);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(28px, 20cqw, 180px);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
   pointer-events: none;
 }
 
@@ -438,14 +426,7 @@ export function AsciiCheers({
     return trimmed.length > 0 ? trimmed : DEFAULT_TEXT;
   }, [text]);
 
-  // The trailing period falls below the page crop. Fit the visible letters to the edges.
-  const visibleText = useMemo(
-    () =>
-      displayText.length > 1 && displayText.endsWith('.')
-        ? displayText.slice(0, -1)
-        : displayText,
-    [displayText],
-  );
+  const visibleText = displayText;
 
   const ramp = useMemo(() => {
     const chars = Array.from(glyphs.trim());
@@ -606,51 +587,9 @@ export function AsciiCheers({
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       refreshInk();
 
-      // Fit the same heavy sans face used by the site into the footer.
+      // Fit the heavy sans face into the canvas with balanced margins and no clipping.
       const computed = getComputedStyle(surface);
       const family = computed.fontFamily;
-      const sample = document.createElement('canvas');
-      const maskCtx = sample.getContext('2d', { willReadFrequently: true });
-      if (!maskCtx) return;
-      sample.width = Math.ceil(width);
-      sample.height = Math.ceil(height);
-      maskCtx.font = `800 100px ${family}`;
-      maskCtx.textAlign = 'center';
-      maskCtx.textBaseline = 'alphabetic';
-      const probe = maskCtx.measureText(visibleText);
-      const inkWidth =
-        probe.actualBoundingBoxLeft + probe.actualBoundingBoxRight ||
-        probe.width;
-      const probeHeight =
-        probe.actualBoundingBoxAscent + probe.actualBoundingBoxDescent || 74;
-      let size = ((width * 0.995) / Math.max(1, inkWidth)) * 100;
-      // Guard very short custom strings from clipping above the top edge while keeping "Cheers" exact.
-      const maxSizeForHeight = ((height * 0.96) / Math.max(1, probeHeight * 0.76)) * 100;
-      if (size > maxSizeForHeight) {
-        size = maxSizeForHeight;
-      }
-
-      maskCtx.font = `800 ${size}px ${family}`;
-      const metrics = maskCtx.measureText(visibleText);
-      // Let the lower portion of the letterforms fall below the page edge.
-      const textHeight =
-        metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-      const baseline =
-        height - metrics.actualBoundingBoxDescent + textHeight * 0.24;
-      maskCtx.fillStyle = '#fff';
-      const center =
-        (width +
-          metrics.actualBoundingBoxLeft -
-          metrics.actualBoundingBoxRight) /
-        2;
-      maskCtx.fillText(visibleText, center, baseline);
-      const pixels = maskCtx.getImageData(
-        0,
-        0,
-        sample.width,
-        sample.height,
-      ).data;
-
       const sizePx =
         cellSize !== undefined && Number.isFinite(cellSize)
           ? clamp(cellSize, 4, 12)
@@ -660,13 +599,100 @@ export function AsciiCheers({
       font = `500 ${sizePx}px ${computed.getPropertyValue('--font-mono') || 'monospace'}`;
       cols = Math.max(1, Math.floor(width / cellWidth - 0.5));
       rows = Math.max(1, Math.floor(height / cellHeight));
-      offsetX = (width - cols * cellWidth) / 2;
+      offsetX = (width - (cols + 0.5) * cellWidth) / 2;
       offsetY = (height - rows * cellHeight) / 2;
+
+      const sample = document.createElement('canvas');
+      const maskCtx = sample.getContext('2d', { willReadFrequently: true });
+      if (!maskCtx) return;
+      sample.width = Math.ceil(width);
+      sample.height = Math.ceil(height);
+
+      const padX = Math.max(sizePx * 1.5, width * 0.055);
+      const padY = Math.max(sizePx * 1.5, height * 0.12);
+      const targetW = Math.max(1, width - padX * 2);
+      const targetH = Math.max(1, height - padY * 2);
+
+      maskCtx.font = `800 100px ${family}`;
+      maskCtx.textAlign = 'center';
+      maskCtx.textBaseline = 'alphabetic';
+      const probe = maskCtx.measureText(visibleText);
+      const inkWidth =
+        probe.actualBoundingBoxLeft + probe.actualBoundingBoxRight ||
+        probe.width;
+      const probeHeight =
+        probe.actualBoundingBoxAscent + probe.actualBoundingBoxDescent || 74;
+      const sizeByWidth = (targetW / Math.max(1, inkWidth)) * 100;
+      const sizeByHeight = (targetH / Math.max(1, probeHeight)) * 100;
+      let size = Math.max(12, Math.min(sizeByWidth, sizeByHeight));
+
+      maskCtx.font = `800 ${size}px ${family}`;
+      let metrics = maskCtx.measureText(visibleText);
+      const measuredW =
+        metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight ||
+        metrics.width;
+      const measuredH =
+        metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent ||
+        size * 0.74;
+      if (measuredW > targetW || measuredH > targetH) {
+        const tighten = Math.min(
+          targetW / Math.max(1, measuredW),
+          targetH / Math.max(1, measuredH),
+        );
+        size = Math.max(12, size * tighten);
+        maskCtx.font = `800 ${size}px ${family}`;
+        metrics = maskCtx.measureText(visibleText);
+      }
+
+      const drawX =
+        (width +
+          metrics.actualBoundingBoxLeft -
+          metrics.actualBoundingBoxRight) /
+        2;
+      const drawY =
+        (height +
+          metrics.actualBoundingBoxAscent -
+          metrics.actualBoundingBoxDescent) /
+        2;
+      maskCtx.fillStyle = '#fff';
+      maskCtx.fillText(visibleText, drawX, drawY);
+      const pixels = maskCtx.getImageData(
+        0,
+        0,
+        sample.width,
+        sample.height,
+      ).data;
+
+      // Scan rasterized alpha bounds so optical centering is exact across font metrics.
+      let minPx = sample.width;
+      let maxPx = -1;
+      let minPy = sample.height;
+      let maxPy = -1;
+      for (let py = 0; py < sample.height; py++) {
+        const rowOffset = py * sample.width * 4;
+        for (let px = 0; px < sample.width; px++) {
+          if (pixels[rowOffset + px * 4 + 3] > 8) {
+            if (px < minPx) minPx = px;
+            if (px > maxPx) maxPx = px;
+            if (py < minPy) minPy = py;
+            if (py > maxPy) maxPy = py;
+          }
+        }
+      }
+
+      const deltaX =
+        maxPx >= minPx ? (minPx + maxPx) / 2 - width / 2 : 0;
+      const deltaY =
+        maxPy >= minPy ? (minPy + maxPy) / 2 - height / 2 : 0;
+
       mask = new Float32Array(cols * rows);
       heat = new Float32Array(cols * rows);
       const alpha = (x: number, y: number) => {
-        const px = Math.max(0, Math.min(sample.width - 1, Math.round(x)));
-        const py = Math.max(0, Math.min(sample.height - 1, Math.round(y)));
+        const px = Math.round(x + deltaX);
+        const py = Math.round(y + deltaY);
+        if (px < 0 || px >= sample.width || py < 0 || py >= sample.height) {
+          return 0;
+        }
         return pixels[(py * sample.width + px) * 4 + 3] / 255;
       };
       for (let row = 0; row < rows; row++) {
@@ -875,7 +901,7 @@ export function AsciiCheers({
   ]);
 
   const resolvedAriaLabel =
-    ariaLabel ?? `${displayText} Animate the lettering`;
+    ariaLabel ?? `${displayText} — animate the lettering`;
 
   const surfaceStyle: React.CSSProperties = {};
   if (fixedHeight !== undefined && Number.isFinite(fixedHeight)) {
@@ -910,11 +936,11 @@ export function AsciiCheers({
 
 export function AsciiFooter({
   text = DEFAULT_TEXT,
-  copyright = '© 2026 Eshaan Dogra',
+  copyright,
   backToTopLabel = 'back to top',
   backToTopHref = '#top',
-  showColophon = true,
-  showBackToTop = true,
+  showColophon = false,
+  showBackToTop = false,
   scrollTarget = 'window',
   onBackToTop,
   onRipple,
@@ -930,14 +956,22 @@ export function AsciiFooter({
   ariaLabel,
   className,
 }: AsciiFooterProps) {
+  const hasCopyright =
+    copyright !== undefined && copyright !== null && copyright !== '';
+  const renderColophon = showColophon && (hasCopyright || showBackToTop);
+
   return (
     <footer className={cx('kleos-footer-stage', className)}>
       <style>{FOOTER_STAGE_STYLES}</style>
 
-      {showColophon && (
+      {renderColophon && (
         <div className="kleos-footer-colophon">
           <div className="kleos-footer-colophon-inner">
-            <p className="kleos-footer-copyright">{copyright}</p>
+            {hasCopyright ? (
+              <p className="kleos-footer-copyright">{copyright}</p>
+            ) : (
+              <span />
+            )}
             {showBackToTop && (
               <BackToTop
                 href={backToTopHref}
