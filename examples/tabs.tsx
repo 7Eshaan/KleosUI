@@ -364,7 +364,16 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div className="flex h-full min-h-[200px] w-full items-center justify-center px-3">
-        <div className="w-full max-w-[300px]">
+        <div
+          className="w-full max-w-[300px]"
+          onPointerOver={(event) => {
+            const tab = (event.target as Element).closest('[role="tab"]');
+            if (!tab) return;
+            const tabs = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
+            const value = ['design', 'tokens', 'motion'][tabs.indexOf(tab)];
+            if (value) setCompactTab(value);
+          }}
+        >
           <Tabs
             value={compactTab}
             onValueChange={setCompactTab}

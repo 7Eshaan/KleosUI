@@ -222,11 +222,20 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
     const compactLayers = createSceneLayers(SCENES[0]);
     return (
       <div className="flex w-full min-w-0 items-center justify-center px-1">
-        <div className="w-full max-w-[300px]">
+        <div
+          className="w-full max-w-[300px]"
+          onPointerMove={(event) => {
+            if (event.buttons || event.pointerType === 'touch') return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            setValue(Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100)));
+          }}
+          onPointerLeave={() => setValue(50)}
+        >
           <BeforeAfter
             before={compactLayers.before}
             after={compactLayers.after}
-            defaultValue={50}
+            value={value}
+            onValueChange={setValue}
             beforeLabel="Mono"
             afterLabel="Color"
             hintSweep

@@ -164,7 +164,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       setCompactStateIdx((idx) => (idx + 1) % THINKING_ORB_STATES.length);
 
     return (
-      <div className="flex h-full w-full min-w-0 flex-col items-center justify-center gap-3 px-2 py-2">
+      <div onPointerEnter={nextCompactState} className="flex h-full w-full min-w-0 flex-col items-center justify-center gap-3 px-2 py-2">
         <ThinkingOrbs
           state={compactState}
           label={STATE_LABELS[compactState]}
@@ -172,13 +172,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           size={48}
           ariaLabel={`Thinking orb preview: ${compactState}`}
         />
-        <button
-          type="button"
-          onClick={nextCompactState}
-          className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)]/30 hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]"
-        >
-          State: {compactState} · cycle
-        </button>
+        <span className="font-mono text-[10.5px] text-ink-muted">
+          State: {compactState}
+        </span>
       </div>
     );
   }

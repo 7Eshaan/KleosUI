@@ -325,7 +325,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex h-full min-h-[200px] w-full items-center justify-center px-3">
+      <div onPointerEnter={handleToggleAll} className="flex h-full min-h-[200px] w-full items-center justify-center px-3">
         <div className="w-full max-w-[260px] rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
           <div className="border-b border-[var(--hairline)] pb-2">
             <Checkbox

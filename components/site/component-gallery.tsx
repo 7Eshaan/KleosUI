@@ -12,7 +12,7 @@ import {
   type ComponentSlug,
 } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
-import { LiveComponentDemo } from "./component-demos";
+import { GalleryPreview } from "./gallery-preview";
 
 type CopyState = "idle" | "loading" | "copied" | "error";
 
@@ -80,25 +80,24 @@ function GalleryCard({
   copyState: CopyState;
   onCopySource: (slug: ComponentSlug) => void;
 }) {
+  const link = useRef<HTMLAnchorElement>(null);
   return (
     <article className="group relative flex flex-col">
-      {/* The title link covers the preview. Keep embedded controls out of the tab order. */}
       <div
         style={{
           backgroundColor: `var(--stage-${entry.family.toLowerCase()}, ${entry.stageBg})`,
         }}
-        className="relative isolate flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-hairline p-5 transition-colors duration-200 group-hover:border-ink/[0.16] dark:group-hover:border-ink/[0.2]"
+        className="relative isolate flex h-[260px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-hairline transition-colors duration-200 group-hover:border-ink/[0.16] dark:group-hover:border-ink/[0.2]"
       >
-        <div inert data-gallery-preview className="flex h-full w-full items-center justify-center">
-          <LiveComponentDemo slug={entry.slug} compact />
-        </div>
+        <GalleryPreview slug={entry.slug} link={link} />
       </div>
 
       {/* Clean unboxed caption row — sibling interactive elements (no nested buttons/links) */}
       <div className="mt-3 flex items-center justify-between gap-3 px-0.5">
         <Link
+          ref={link}
           href={`/components/${entry.slug}`}
-          className="after:absolute after:inset-0 after:z-10 after:rounded-[18px] focus-visible:after:ring-2 focus-visible:after:ring-ink truncate rounded-sm text-[14.5px] font-medium tracking-[-0.015em] text-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+          className="truncate rounded-sm text-[14.5px] font-medium tracking-[-0.015em] text-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
         >
           {entry.name}
         </Link>

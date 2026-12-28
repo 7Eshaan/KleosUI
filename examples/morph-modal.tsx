@@ -537,35 +537,29 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex h-full min-h-[200px] w-full items-center justify-center px-3">
-        <MorphModal>
-          <MorphModalTrigger className="group max-w-full gap-2.5 rounded-2xl border-neutral-200 bg-white px-3.5 py-2.5 text-left text-neutral-950 shadow-[0_2px_10px_rgba(0,0,0,0.06)] hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:shadow-none dark:hover:border-neutral-600">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-white transition-transform group-hover:scale-[1.04] dark:bg-white dark:text-black">
-              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+      <div className="group/share flex h-full w-full items-center justify-center px-3">
+        {/* Preview the expansion inline, without opening a focus-trapping dialog on hover. */}
+        <div className="w-[186px] max-w-full overflow-hidden rounded-2xl border border-hairline bg-surface p-3 text-ink shadow-sm transition-[width,border-radius] duration-300 group-hover/share:w-[250px] group-hover/share:rounded-[20px] motion-reduce:transition-none">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-ink text-paper">
+              <Share2 className="size-4" />
             </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold tracking-tight text-neutral-950 dark:text-neutral-50">
-                Share Design Spec
+            <div>
+              <p className="text-sm font-semibold tracking-tight">Share Design Spec</p>
+              <p className="text-xs text-ink-muted">Public · {role}</p>
+            </div>
+          </div>
+          <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 group-hover/share:grid-rows-[1fr] group-hover/share:opacity-100 motion-reduce:transition-none">
+            <div className="min-h-0 overflow-hidden text-xs">
+              <div className="my-3 flex items-center gap-2 border-t border-hairline pt-3">
+                <Globe className="size-4" /> Anyone with the link
+              </div>
+              <span className="flex items-center justify-center gap-2 rounded-lg bg-ink py-2 text-paper">
+                <Copy className="size-3" /> Copy link
               </span>
-              <span className="truncate text-xs text-neutral-500 dark:text-neutral-400">
-                {access === 'public' ? `Public · ${role}` : 'Private draft'}
-              </span>
-            </span>
-          </MorphModalTrigger>
-
-          <MorphModalContent>
-            <SharePanelContent
-              access={access}
-              onAccessChange={setAccess}
-              role={role}
-              onRoleChange={setRole}
-              copied={copied}
-              onCopy={handleCopy}
-              onRevoke={() => setAccess('private')}
-              showNested={false}
-            />
-          </MorphModalContent>
-        </MorphModal>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

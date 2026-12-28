@@ -293,7 +293,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex w-full min-w-0 items-center justify-center px-1.5 sm:px-3">
+      <div onPointerEnter={() => setJoined(true)} onPointerLeave={() => setJoined(false)} className="flex h-full w-full min-w-0 items-center justify-center px-1.5 sm:px-3">
         <Huddle
           title="Huddle"
           participants={BASE_PARTICIPANTS}

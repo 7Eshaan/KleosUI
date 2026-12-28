@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Pause, Play, RotateCcw } from 'lucide-react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
 import {
   ScrollReveal,
   type ScrollRevealItem,
@@ -142,7 +142,6 @@ ${propLines.join('\n')}
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
-  const [compactProgress, setCompactProgress] = useState(0);
   const [progress, setProgress] = useState(DEFAULTS.progress);
   const [bloom, setBloom] = useState(DEFAULTS.bloom);
   const [depth, setDepth] = useState(DEFAULTS.depth);
@@ -264,37 +263,19 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   usePlaygroundCode(compact ? null : code);
 
   if (compact) {
-    const compactTransitions = Math.max(1, COMPACT_SCENES.length - 1);
-    const compactIndex = Math.round(compactProgress * compactTransitions);
-    const nextIndex = (compactIndex + 1) % COMPACT_SCENES.length;
-
     return (
-      <div className="flex w-full min-w-0 items-center justify-center px-1">
-        <div className="relative w-full max-w-[330px]">
-          <ScrollReveal
-            items={COMPACT_SCENES}
-            mode="controlled"
-            progress={compactProgress}
-            onProgressChange={setCompactProgress}
-            height={212}
-            bloom={0.55}
-            depth={0.72}
-            smoothing={0.6}
-            radius={14}
-            ariaLabel="Scroll reveal compact preview. Use arrow keys or scene ticks to scrub."
-          />
-          <button
-            type="button"
-            onClick={() => setCompactProgress(nextIndex / compactTransitions)}
-            aria-label={`Reveal scene ${nextIndex + 1}: ${COMPACT_SCENES[nextIndex].title}`}
-            className="absolute top-2.5 right-2.5 z-40 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10.5px] font-medium leading-none tracking-[-0.01em] text-white backdrop-blur-md transition-colors hover:bg-black/75 outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-1 focus-visible:ring-offset-black sm:top-3 sm:right-3"
-          >
-            <span>
-              {compactIndex === COMPACT_SCENES.length - 1 ? 'Reset' : 'Reveal'}
-            </span>
-            <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
-          </button>
-        </div>
+      <div className="w-full max-w-[330px]">
+        <ScrollReveal
+          items={COMPACT_SCENES}
+          mode="container"
+          scrollPerScene={160}
+          height={212}
+          bloom={0.55}
+          depth={0.72}
+          smoothing={0.6}
+          radius={14}
+          ariaLabel="Scroll to reveal the next scene"
+        />
       </div>
     );
   }

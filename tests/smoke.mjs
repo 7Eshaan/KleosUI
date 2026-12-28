@@ -196,6 +196,32 @@ async function checkDesktopHome(browser, errors) {
     `Tilt Card gallery preview should display only "Kleos", got ${JSON.stringify(tiltText)}`,
   );
 
+  const heat = page.locator('h1 [data-heatmap-preset="thermal"]');
+  assert(await heat.isVisible(), 'hero thermal word and wave');
+  for (const slug of ['image-reveal', 'card-stack-scroll', 'scroll-reveal', 'perspective-grid']) {
+    const preview = stage(page, slug);
+    await centerInView(preview);
+    const viewport = preview.locator('.overflow-y-auto').first();
+    await viewport.hover();
+    const y = await page.evaluate(() => scrollY);
+    await page.mouse.wheel(0, 125);
+    await waitUntil(() => viewport.evaluate(el => el.scrollTop > 50), slug + ' preview scroll');
+    assert.equal(await page.evaluate(() => scrollY), y, slug + ' keeps page still');
+    await page.mouse.wheel(0, -125);
+    await waitUntil(() => viewport.evaluate(el => el.scrollTop < 5), slug + ' reverse');
+  }
+
+  const tabsPreview = stage(page, 'tabs').locator('[role="tab"]').nth(1);
+  await tabsPreview.hover();
+  await waitUntil(async () => await tabsPreview.getAttribute('aria-selected') === 'true', 'tabs hover');
+  const spiral = stage(page, 'spiral-flux').locator('canvas');
+  await centerInView(spiral);
+  const { x, y: spiralY, width, height } = await spiral.boundingBox();
+  const spiralLabel = await spiral.getAttribute('aria-label');
+  await drag(page, x + width * .8, spiralY + height / 2, x + width * .25, spiralY + height / 2);
+  await waitUntil(async () => await spiral.getAttribute('aria-label') !== spiralLabel, 'gallery drag rotates in place');
+  assert.equal(new URL(page.url()).pathname, '/');
+
   // A click anywhere on the preview opens its page, including over a rendered control.
   for (const slug of [...studies, 'liquid-toggle']) {
     const preview = stage(page, slug);
@@ -205,7 +231,7 @@ async function checkDesktopHome(browser, errors) {
       assert.equal(stageColor, 'rgb(0, 0, 0)', slug + ' gallery background');
     }
     const box = await preview.boundingBox();
-    assert(await preview.locator('[inert]').count());
+    assert.equal(await preview.locator('[data-gallery-preview] [tabindex="0"]').count(), 0);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForURL(`**/components/${slug}`, {timeout:5000});
     if (studies.includes(slug)) {
@@ -737,6 +763,17 @@ async function checkReducedMotionAndMobile(browser, errors, tested) {
   await gotoOk(mob.page, '/');
   await mob.page.locator('h1').first().waitFor({ state: 'visible' });
   await assertNoOverflow(mob.page, 'mobile home');
+
+  // Gallery touch scrolling should stay on the page until a separate tap.
+  const galleryReveal = stage(mob.page, 'image-reveal').locator('.overflow-y-auto');
+  await centerInView(galleryReveal);
+  await dispatchVerticalTouchSwipe(mob.ctx, mob.page, await galleryReveal.boundingBox(), .75, .25);
+  await waitUntil(() => galleryReveal.evaluate(el => el.scrollTop > 40), 'gallery touch reveal');
+  assert.equal(new URL(mob.page.url()).pathname, '/');
+  // Let any native inertial scrolling settle before tapping.
+  await galleryReveal.evaluate(el => { el.scrollTop = 0; });
+  await galleryReveal.tap();
+  await mob.page.waitForURL('**/components/image-reveal', { timeout: 5000 });
 
   // Carousel touch drag regression: horizontal touch drag transfers capture to viewport without cancelling
   const carouselStage = await playground(mob.page, 'carousel');

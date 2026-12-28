@@ -224,7 +224,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex h-full min-h-[200px] w-full flex-col items-center justify-center gap-3.5 px-3 text-center">
+      <div onPointerEnter={() => setCompactKey((k) => k + 1)} className="flex h-full min-h-[200px] w-full flex-col items-center justify-center gap-3.5 px-3 text-center">
         <TextReveal
           as="p"
           by="words"
@@ -237,14 +237,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         >
           {'Precision in every\nquiet interaction.'}
         </TextReveal>
-        <button
-          type="button"
-          onClick={() => setCompactKey((k) => k + 1)}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline,rgba(0,0,0,0.12))] bg-[var(--surface,#ffffff)] px-3 py-1 text-xs font-medium text-[var(--ink-muted,#666666)] transition-all hover:border-[var(--ink,#000000)]/40 hover:text-[var(--ink,#000000)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)]"
-        >
+        <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted [@media(hover:none)]:hidden">
           <RotateCcw className="h-3 w-3" aria-hidden="true" />
-          Replay
-        </button>
+          Hover to replay
+        </span>
       </div>
     );
   }

@@ -339,7 +339,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex w-full max-w-[272px] items-center justify-center">
+      <div className="group/journal flex w-full max-w-[272px] items-center justify-center transition-transform duration-300 hover:scale-[1.04] motion-reduce:transition-none">
         <ExpandableCard
           media={{
             src: '/images/lake.jpg',
@@ -352,6 +352,9 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           title={
             <span className="text-[16px] leading-snug font-medium tracking-[-0.02em]">
               Stillness at Lago di Braies
+              <span className="block max-h-0 overflow-hidden text-xs font-normal text-ink-muted opacity-0 transition-[max-height,opacity] duration-300 group-hover/journal:max-h-6 group-hover/journal:opacity-100 motion-reduce:transition-none">
+                A morning on the water in South Tyrol.
+              </span>
             </span>
           }
           status={saved ? 'Saved to journal' : '6 min read'}

@@ -424,7 +424,6 @@ function DockShowcase({
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
   const { theme, mounted } = useTheme();
-  const [compactStatus, setCompactStatus] = useState<string>('Hover or click a tool');
 
   const [side, setSide] = useState<TooltipSide>('top');
   const [align, setAlign] = useState<TooltipAlign>('center');
@@ -552,10 +551,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           followCursor={false}
           touchBehavior="long-press"
           compact
-          onAction={setCompactStatus}
         />
         <span className="max-w-full truncate font-mono text-[11px] text-[var(--ink-muted,#666666)]">
-          {compactStatus}
+          <span className="[@media(hover:none)]:hidden">Hover over a tool</span>
+          <span className="[@media(hover:hover)]:hidden">Press and hold a tool</span>
         </span>
       </div>
     );

@@ -206,6 +206,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
                 key={opt.label}
                 type="button"
                 aria-pressed={active}
+                onPointerEnter={() => setRatio(opt.value)}
                 onClick={() => setRatio(opt.value)}
                 className={`cursor-pointer rounded-full px-2.5 py-1 font-mono text-[10.5px] font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] ${
                   active

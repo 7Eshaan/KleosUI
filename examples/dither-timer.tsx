@@ -126,7 +126,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div className="flex h-full w-full min-w-0 items-center justify-center">
-        <DitherTimer durationSeconds={1500} label="FOCUS" compact />
+        <DitherTimer durationSeconds={1500} label="FOCUS" autoStart compact />
       </div>
     );
   }

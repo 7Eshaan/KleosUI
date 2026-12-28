@@ -168,9 +168,11 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex w-full min-w-0 items-center justify-center px-1">
+      <div onPointerEnter={() => setIndex((i) => (i + 1) % DECK_ITEMS.length)} className="flex h-full w-full min-w-0 items-center justify-center px-1">
         <CardSwap
           items={DECK_ITEMS}
+          activeIndex={index}
+          onIndexChange={setIndex}
           width={180}
           height={170}
           offsetX={14}

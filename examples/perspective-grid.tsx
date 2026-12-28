@@ -173,7 +173,6 @@ ${propLines.join('\n')}
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
   const { theme, mounted } = useTheme();
-  const [compactProgress, setCompactProgress] = useState(0.36);
 
   const [progress, setProgress] = useState(DEFAULTS.progress);
   const [perspective, setPerspective] = useState(DEFAULTS.perspective);
@@ -300,50 +299,23 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
   const defaultFrameHex = isDark ? '#ffffff' : '#171717';
 
   if (compact) {
-    const isMostlyUnfurled = compactProgress > 0.72;
     return (
-      <div className="flex w-full min-w-0 flex-col items-center justify-center gap-2 px-1">
-        <div className="w-full max-w-[330px]">
-          <PerspectiveGrid
-            items={MOSAIC_ITEMS}
-            mode="controlled"
-            progress={compactProgress}
-            onProgressChange={setCompactProgress}
-            height={178}
-            perspective={920}
-            tilt={28}
-            depthSpread={145}
-            parallax={28}
-            stagger={0.44}
-            gap={6}
-            radius={10}
-            showLabels={false}
-            ariaLabel="Perspective grid compact preview. Scrub slider or use arrow keys to unfurl."
-          />
-        </div>
-
-        <div className="flex w-full max-w-[330px] items-center gap-2 px-0.5">
-          <button
-            type="button"
-            onClick={() => setCompactProgress(isMostlyUnfurled ? 0 : 1)}
-            className="shrink-0 cursor-pointer rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]/35 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--paper)]"
-          >
-            {isMostlyUnfurled ? 'Fold 3D' : 'Unfurl'}
-          </button>
-          <input
-            type="range"
-            aria-label="Unfurl perspective grid progress"
-            min={0}
-            max={1}
-            step={0.01}
-            value={compactProgress}
-            onChange={(e) => setCompactProgress(Number(e.target.value))}
-            className="h-1.5 min-w-0 flex-1 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--paper)] dark:accent-white"
-          />
-          <span className="w-8 shrink-0 text-right font-mono text-[10px] tabular-nums text-[var(--ink-muted)]">
-            {Math.round(compactProgress * 100)}%
-          </span>
-        </div>
+      <div className="w-full max-w-[330px]">
+        <PerspectiveGrid
+          items={MOSAIC_ITEMS}
+          mode="container"
+          scrollDistance={360}
+          height={212}
+          perspective={920}
+          tilt={28}
+          depthSpread={145}
+          parallax={28}
+          stagger={0.44}
+          gap={6}
+          radius={10}
+          showLabels={false}
+          ariaLabel="Scroll to unfurl the perspective grid"
+        />
       </div>
     );
   }

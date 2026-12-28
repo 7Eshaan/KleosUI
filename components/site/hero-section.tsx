@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionWord } from "./motion-word";
 import { ArrowDownRight, Terminal } from "lucide-react";
 import {
   motion,
@@ -113,44 +114,7 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.68, delay: 0.08, ease: EASE_SWISS }}
             >
-              in{" "}
-              <em
-                className="relative inline-block font-medium tracking-[-0.065em]"
-                style={{
-                  fontFamily: '"Bodoni Moda", Georgia, serif',
-                  fontVariationSettings: "normal",
-                }}
-              >
-                motion.
-                <motion.svg
-                  aria-hidden="true"
-                  viewBox="0 0 300 48"
-                  fill="none"
-                  className="pointer-events-none absolute -bottom-[0.29em] -left-[5%] w-[114%] overflow-visible"
-                  style={{ x: allowAmbientMotion ? orbitX : 0 }}
-                >
-                  <motion.path
-                    d="M5 39 C65 6 241 3 286 20 C312 30 239 36 193 30"
-                    stroke="currentColor"
-                    strokeWidth="1.15"
-                    strokeLinecap="round"
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{
-                      duration: prefersReducedMotion ? 0 : 1.15,
-                      ease: EASE_SWISS,
-                    }}
-                  />
-                  <motion.path
-                    d="M0 44 Q57 14 152 11 Q46 20 0 44"
-                    fill="currentColor"
-                  />
-                  <path
-                    d="M245 4Q245 17 258 17Q245 17 245 30Q245 17 232 17Q245 17 245 4"
-                    fill="currentColor"
-                  />
-                </motion.svg>
-              </em>
+              in <MotionWord />
             </motion.span>
           </h1>
 

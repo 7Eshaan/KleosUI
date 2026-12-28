@@ -140,9 +140,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex w-full min-w-0 items-center justify-center">
+      <div onPointerEnter={() => setChecked(false)} onPointerLeave={() => setChecked(true)} className="flex h-full w-full min-w-0 items-center justify-center">
         <LiquidToggle
-          defaultChecked
+          checked={checked}
+          onChange={setChecked}
           width={100}
           height={54}
           label="Liquid toggle"
