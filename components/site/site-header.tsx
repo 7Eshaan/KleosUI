@@ -37,7 +37,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
               className="group inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
             >
               <KleosWingMark className="h-[22px] w-[26px] text-ink transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              <span className="text-[17.5px] font-bold tracking-[-0.04em] text-ink">
+              <span className="text-[17.5px] font-semibold tracking-[-0.03em] text-ink">
                 KleosUI
               </span>
             </Link>
@@ -49,7 +49,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
               <Link
                 href="/#components"
                 className={cn(
-                  "text-[14px] font-medium tracking-[-0.01em] transition-colors",
+                  "text-[14px] font-normal tracking-[-0.01em] transition-colors",
                   isComponentsActive
                     ? "text-ink"
                     : "text-ink-muted hover:text-ink",
@@ -60,7 +60,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
               <Link
                 href="/docs"
                 className={cn(
-                  "text-[14px] font-medium tracking-[-0.01em] transition-colors",
+                  "text-[14px] font-normal tracking-[-0.01em] transition-colors",
                   isDocsActive
                     ? "text-ink"
                     : "text-ink-muted hover:text-ink",
@@ -96,7 +96,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
               href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-1.5 inline-flex items-center gap-1.5 rounded-sm text-[13.5px] font-medium tracking-[-0.01em] text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
+              className="ml-1.5 inline-flex items-center gap-1.5 rounded-sm text-[13.5px] font-normal tracking-[-0.01em] text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
             >
               <GitHubMark className="h-[16px] w-[16px]" />
               <span>GitHub</span>
@@ -144,7 +144,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                       className="inline-flex items-center gap-2.5"
                     >
                       <KleosWingMark className="h-[22px] w-[26px] text-ink" />
-                      <span className="text-[17.5px] font-bold tracking-[-0.04em] text-ink">
+                      <span className="text-[17.5px] font-semibold tracking-[-0.03em] text-ink">
                         KleosUI
                       </span>
                     </Link>
@@ -166,14 +166,14 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                     <Link
                       href="/#components"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
+                      className="py-3.5 text-[16px] font-normal tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
                     >
                       Components
                     </Link>
                     <Link
                       href="/docs"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
+                      className="py-3.5 text-[16px] font-normal tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
                     >
                       Docs
                     </Link>
@@ -183,7 +183,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                         setMobileMenuOpen(false);
                         setTimeout(() => setSearchOpen(true), 60);
                       }}
-                      className="flex items-center justify-between py-3.5 text-left text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
+                      className="flex items-center justify-between py-3.5 text-left text-[16px] font-normal tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
                     >
                       <span>Search catalog</span>
                       <Search className="h-4 w-4 text-ink-muted" aria-hidden="true" />
@@ -193,7 +193,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between py-3.5 text-[16px] font-medium tracking-[-0.015em] text-ink transition-colors hover:text-ink-muted"
+                      className="flex items-center justify-between py-3.5 text-ink font-normal tracking-[-0.015em] text-[16px] transition-colors hover:text-ink-muted"
                     >
                       <span className="inline-flex items-center gap-2">
                         <GitHubMark className="h-4 w-4" />

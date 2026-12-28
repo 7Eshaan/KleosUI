@@ -1,5 +1,5 @@
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/google-sans-flex/full.css";
+import "@fontsource-variable/google-sans-code";
 import type { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/components/site/motion-provider";
 import { SiteFooter } from "@/components/site/site-footer";

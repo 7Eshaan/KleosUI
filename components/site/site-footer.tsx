@@ -11,7 +11,7 @@ export function SiteFooter() {
           <div className="md:col-span-6">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <KleosWingMark className="h-[20px] w-[24px] text-ink" />
-              <span className="text-[16.5px] font-bold tracking-[-0.04em] text-ink">
+              <span className="text-[16.5px] font-semibold tracking-[-0.03em] text-ink">
                 KleosUI
               </span>
             </Link>

@@ -15,8 +15,10 @@
   --color-panel: var(--panel);
   --color-hairline: var(--hairline);
 
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Google Sans Flex Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans--font-variation-settings: "ROND" 100;
+  --font-mono: "Google Sans Code Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono--font-variation-settings: normal;
 }
 
 :root {
@@ -81,6 +83,8 @@ html {
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-variation-settings: "ROND" 100;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -99,6 +103,20 @@ html {
   select,
   textarea {
     font-family: inherit;
+    font-optical-sizing: inherit;
+    font-variation-settings: inherit;
+  }
+
+  p {
+    letter-spacing: -0.01em;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+    font-variation-settings: normal;
   }
 }
 
@@ -112,6 +130,9 @@ body {
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-weight: 400;
+  font-optical-sizing: auto;
+  font-variation-settings: "ROND" 100;
   min-height: 100dvh;
   overflow-x: clip;
 }
@@ -133,6 +154,7 @@ body {
   background: transparent !important;
   overflow-x: auto;
   font-family: var(--font-mono);
+  font-variation-settings: normal;
   font-size: 12.75px;
   line-height: 1.68;
   tab-size: 2;
@@ -140,6 +162,7 @@ body {
 
 .kleos-shiki code {
   font-family: var(--font-mono);
+  font-variation-settings: normal;
   display: block;
   min-width: max-content;
 }

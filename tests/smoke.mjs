@@ -1130,56 +1130,98 @@ async function checkNewComponentRegressions(browser, errors) {
   console.log('PASS Hover Members (desktop hover/cursor/keyboard & touch tap toggle) + Image Reveal & Card Stack Scroll touch swipes with reduced motion');
 }
 
-async function checkGeistAndNewInteractiveComponents(browser, errors) {
-  // 1. Desktop checks: rendered Geist Sans font, Page Section Nav, Huddle menu & mute, Ribbed Light, Dither Timer, Thread Chart
+async function checkGoogleSansAndNewInteractiveComponents(browser, errors) {
+  // 1. Desktop checks: rendered Google Sans Flex (ROND 100) & Google Sans Code fonts, Page Section Nav, Huddle menu & mute, Ribbed Light, Dither Timer, Thread Chart
   const desk = await openContext(
     browser,
     { viewport: { width: 1440, height: 900 }, colorScheme: 'light' },
     errors,
   );
   try {
-    // 1a. Rendered Geist Sans font & inheritance check
+    // 1a. Rendered Google Sans Flex (ROND 100) & Google Sans Code font inheritance check
     await gotoOk(desk.page, '/');
     await desk.page.evaluate(() => document.fonts.ready);
     const fontReport = await desk.page.evaluate(() => {
-      const bodyFont = getComputedStyle(document.body).fontFamily;
+      const bodyStyle = getComputedStyle(document.body);
       const h1 = document.querySelector('h1');
-      const h1Font = h1 ? getComputedStyle(h1).fontFamily : '';
+      const h1Style = h1 ? getComputedStyle(h1) : null;
       const btn = document.querySelector('header button, main button');
-      const btnFont = btn ? getComputedStyle(btn).fontFamily : '';
-      const mono = document.querySelector('.font-mono, code');
-      const monoFont = mono ? getComputedStyle(mono).fontFamily : '';
+      const btnStyle = btn ? getComputedStyle(btn) : null;
+      const mono = document.querySelector('.font-mono, code, kbd');
+      const monoStyle = mono ? getComputedStyle(mono) : null;
       const loadedFamilies = [...document.fonts]
         .filter((f) => f.status === 'loaded')
         .map((f) => f.family.replace(/^['"]|['"]$/g, ''));
-      return { bodyFont, h1Font, btnFont, monoFont, loadedFamilies };
+      return {
+        bodyFont: bodyStyle.fontFamily,
+        bodyVariation: bodyStyle.fontVariationSettings,
+        bodyOptical: bodyStyle.fontOpticalSizing,
+        h1Font: h1Style?.fontFamily ?? '',
+        h1Variation: h1Style?.fontVariationSettings ?? '',
+        h1Weight: h1Style?.fontWeight ?? '',
+        btnFont: btnStyle?.fontFamily ?? '',
+        btnVariation: btnStyle?.fontVariationSettings ?? '',
+        monoFont: monoStyle?.fontFamily ?? '',
+        monoVariation: monoStyle?.fontVariationSettings ?? '',
+        loadedFamilies,
+      };
     });
+    const rond100Re = /["']ROND["']\s+100\b/;
     assert(
-      /^["']?Geist Variable["']?/i.test(fontReport.bodyFont.trim()),
-      `Body font should start with Geist Variable, got ${fontReport.bodyFont}`,
+      /^["']?Google Sans Flex Variable["']?/i.test(fontReport.bodyFont.trim()),
+      `Body font should start with Google Sans Flex Variable, got ${fontReport.bodyFont}`,
     );
     assert(
-      /^["']?Geist Variable["']?/i.test(fontReport.h1Font.trim()),
-      `Heading font should inherit Geist Variable, got ${fontReport.h1Font}`,
+      rond100Re.test(fontReport.bodyVariation),
+      `Body font-variation-settings should enable ROND 100, got ${fontReport.bodyVariation}`,
+    );
+    assert.equal(
+      fontReport.bodyOptical,
+      'auto',
+      `Body font-optical-sizing should be auto, got ${fontReport.bodyOptical}`,
     );
     assert(
-      /^["']?Geist Variable["']?/i.test(fontReport.btnFont.trim()),
-      `Form control/button font should inherit Geist Variable, got ${fontReport.btnFont}`,
+      /^["']?Google Sans Flex Variable["']?/i.test(fontReport.h1Font.trim()),
+      `Hero heading font should inherit Google Sans Flex Variable, got ${fontReport.h1Font}`,
     );
     assert(
-      !/Inter Variable/i.test(fontReport.bodyFont),
-      `Body font still references Inter: ${fontReport.bodyFont}`,
+      rond100Re.test(fontReport.h1Variation),
+      `Hero heading font-variation-settings should inherit ROND 100, got ${fontReport.h1Variation}`,
+    );
+    assert.equal(
+      fontReport.h1Weight,
+      '600',
+      `Hero heading font-weight should be 600, got ${fontReport.h1Weight}`,
     );
     assert(
-      fontReport.loadedFamilies.some((f) => /Geist Variable/i.test(f)),
-      `Geist Variable font face not loaded. Loaded: ${fontReport.loadedFamilies.join(', ')}`,
+      /^["']?Google Sans Flex Variable["']?/i.test(fontReport.btnFont.trim()),
+      `Form control/button font should inherit Google Sans Flex Variable, got ${fontReport.btnFont}`,
     );
-    if (fontReport.monoFont) {
-      assert(
-        /^["']?Geist Mono Variable["']?/i.test(fontReport.monoFont.trim()),
-        `Mono element should retain Geist Mono Variable, got ${fontReport.monoFont}`,
-      );
-    }
+    assert(
+      rond100Re.test(fontReport.btnVariation),
+      `Form control/button font-variation-settings should inherit ROND 100, got ${fontReport.btnVariation}`,
+    );
+    assert(
+      !/Geist|Inter Variable/i.test(fontReport.bodyFont),
+      `Body font still references legacy font: ${fontReport.bodyFont}`,
+    );
+    assert(
+      fontReport.loadedFamilies.some((f) => /Google Sans Flex Variable/i.test(f)),
+      `Google Sans Flex Variable font face not loaded. Loaded: ${fontReport.loadedFamilies.join(', ')}`,
+    );
+    assert(
+      /^["']?Google Sans Code Variable["']?/i.test(fontReport.monoFont.trim()),
+      `Mono/code element should use Google Sans Code Variable, got ${fontReport.monoFont}`,
+    );
+    assert.equal(
+      fontReport.monoVariation,
+      'normal',
+      `Mono/code element should reset font-variation-settings to normal, got ${fontReport.monoVariation}`,
+    );
+    assert(
+      fontReport.loadedFamilies.some((f) => /Google Sans Code Variable/i.test(f)),
+      `Google Sans Code Variable font face not loaded. Loaded: ${fontReport.loadedFamilies.join(', ')}`,
+    );
 
     // 1b. Page Section Nav: 8 links, initial Usage active, hover second bump + no doubling, click spring transfer, keyboard
     await gotoOk(desk.page, '/components/page-section-nav');
@@ -1466,7 +1508,61 @@ async function checkGeistAndNewInteractiveComponents(browser, errors) {
     await mobRm.ctx.close();
   }
 
-  console.log('PASS Geist Sans font, Page Section Nav, Huddle menu/mute, Ribbed Light, Dither Timer, Thread Chart (desktop, touch & reduced motion)');
+  // 3. Narrow mobile hero & header clipping check (360px & 320px viewports)
+  for (const width of [360, 320]) {
+    const narrow = await openContext(
+      browser,
+      { viewport: { width, height: 800 }, hasTouch: true, colorScheme: 'light' },
+      errors,
+    );
+    try {
+      await gotoOk(narrow.page, '/');
+      await narrow.page.evaluate(() => document.fonts.ready);
+      await assertNoOverflow(narrow.page, `narrow mobile ${width}px home`);
+      const layoutReport = await narrow.page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const h1 = document.querySelector('h1');
+        const h1Rect = h1?.getBoundingClientRect();
+        const heroSection = document.querySelector('main section');
+        const heroLinks = heroSection ? [...heroSection.querySelectorAll('a')] : [];
+        const ctaBoxes = heroLinks.map((a) => {
+          const r = a.getBoundingClientRect();
+          return { text: a.textContent?.trim() ?? '', left: r.left, right: r.right, sw: a.scrollWidth, cw: a.clientWidth };
+        });
+        const header = document.querySelector('header');
+        const headerSw = header ? header.scrollWidth : 0;
+        const headerCw = header ? header.clientWidth : 0;
+        return {
+          vw,
+          h1Left: h1Rect?.left ?? 0,
+          h1Right: h1Rect?.right ?? 0,
+          h1Sw: h1?.scrollWidth ?? 0,
+          h1Cw: h1?.clientWidth ?? 0,
+          ctaBoxes,
+          headerSw,
+          headerCw,
+        };
+      });
+      assert(
+        layoutReport.h1Left >= -1 && layoutReport.h1Right <= layoutReport.vw + 1 && layoutReport.h1Sw <= layoutReport.h1Cw + 2,
+        `Hero h1 clipped at ${width}px: ${JSON.stringify(layoutReport)}`,
+      );
+      assert(
+        layoutReport.headerSw <= layoutReport.headerCw + 1,
+        `Header clipped at ${width}px (${layoutReport.headerSw} > ${layoutReport.headerCw})`,
+      );
+      for (const box of layoutReport.ctaBoxes) {
+        assert(
+          box.left >= -1 && box.right <= layoutReport.vw + 1 && box.sw <= box.cw + 2,
+          `Hero CTA "${box.text}" clipped at ${width}px: ${JSON.stringify(box)}`,
+        );
+      }
+    } finally {
+      await narrow.ctx.close();
+    }
+  }
+
+  console.log('PASS Google Sans Flex (ROND 100) & Google Sans Code fonts, narrow mobile check, Page Section Nav, Huddle menu/mute, Ribbed Light, Dither Timer, Thread Chart (desktop, touch & reduced motion)');
 }
 
 async function checkAsciiFooterSiteFooterAndHuddleMorph(browser, errors) {
@@ -2162,7 +2258,7 @@ try {
   await checkTiltCardColorCustomization(browser, errors);
   await checkPlaygroundRangeInputs(browser, errors);
   await checkNewComponentRegressions(browser, errors);
-  await checkGeistAndNewInteractiveComponents(browser, errors);
+  await checkGoogleSansAndNewInteractiveComponents(browser, errors);
   await checkAsciiFooterSiteFooterAndHuddleMorph(browser, errors);
   await checkFourNewComponents(browser, errors);
   await checkReducedMotionAndMobile(browser, errors, tested);
