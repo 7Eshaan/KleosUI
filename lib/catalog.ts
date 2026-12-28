@@ -1,4 +1,8 @@
 export const COMPONENT_SLUGS = [
+  "heatmap",
+  "thinking-orbs",
+  "voice-glow",
+  "liquid-metal",
   "page-section-nav",
   "ribbed-light",
   "dither-timer",
@@ -72,10 +76,42 @@ export interface CatalogEntry {
 }
 
 /**
- * Canonical 35-component catalog order and neutral monochrome staging metadata.
+ * Canonical 39-component catalog order and neutral monochrome staging metadata.
  * All families share uniform #f7f7f7 light / #111111 dark preview stages.
  */
 export const CATALOG: readonly CatalogEntry[] = [
+  {
+    slug: "heatmap",
+    name: "Heatmap",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Animated WebGL2 thermal image shader built on Paper Shaders (Apache-2.0) with blue-to-orange heatwaves, sepia preset, inline diamond mask, and graceful fallback.",
+  },
+  {
+    slug: "thinking-orbs",
+    name: "Thinking Orbs",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Depth-shaded monochrome 3D particle orbs morphing smoothly across nine procedural formations with cursor attraction and optional shimmering status text.",
+  },
+  {
+    slug: "voice-glow",
+    name: "Voice Glow",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Audio-reactive container wrapper projecting saturated multi-peak glows and a bright thin rim upward from its bottom edge with five visual looks.",
+  },
+  {
+    slug: "liquid-metal",
+    name: "Liquid Metal",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Dynamic liquid chrome ring, pill, badge, and selectable text shader built on Paper Shaders (Apache-2.0) with spring pointer bending and adjacent halo reflection.",
+  },
   {
     slug: "page-section-nav",
     name: "Page Section Nav",

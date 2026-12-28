@@ -5,6 +5,14 @@ import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
 import { PlaygroundRangeScope } from "./playground-range-scope";
 
+import HeatmapDemo, { meta as heatmapMeta } from "@/examples/heatmap";
+import ThinkingOrbsDemo, {
+  meta as thinkingOrbsMeta,
+} from "@/examples/thinking-orbs";
+import VoiceGlowDemo, { meta as voiceGlowMeta } from "@/examples/voice-glow";
+import LiquidMetalDemo, {
+  meta as liquidMetalMeta,
+} from "@/examples/liquid-metal";
 import PageSectionNavDemo, {
   meta as pageSectionNavMeta,
 } from "@/examples/page-section-nav";
@@ -92,6 +100,10 @@ import TextRevealDemo, { meta as textRevealMeta } from "@/examples/text-reveal";
 export type DemoComponent = ComponentType<{ compact?: boolean }>;
 
 export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
+  heatmap: HeatmapDemo,
+  "thinking-orbs": ThinkingOrbsDemo,
+  "voice-glow": VoiceGlowDemo,
+  "liquid-metal": LiquidMetalDemo,
   "page-section-nav": PageSectionNavDemo,
   "ribbed-light": RibbedLightDemo,
   "dither-timer": DitherTimerDemo,
@@ -130,6 +142,10 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
 };
 
 export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
+  heatmap: heatmapMeta,
+  "thinking-orbs": thinkingOrbsMeta,
+  "voice-glow": voiceGlowMeta,
+  "liquid-metal": liquidMetalMeta,
   "page-section-nav": pageSectionNavMeta,
   "ribbed-light": ribbedLightMeta,
   "dither-timer": ditherTimerMeta,

@@ -6,7 +6,6 @@ import {
   type HoverMemberItem,
 } from '@/components/kleos/hover-members';
 import { ColorField } from '@/components/site/color-field';
-import { useTheme } from '@/components/site/theme-provider';
 import { usePlaygroundCode } from '@/lib/playground';
 
 const SITE_ORIGIN = 'https://kleosui.vercel.app';
@@ -74,16 +73,18 @@ interface HoverMembersConfig {
   tileRadius: number;
   showCursor: boolean;
   accentColor: string;
-  headlineColor: string | null;
+  headlineColor: string;
+  stageColor: string;
 }
 
 const DEFAULTS: HoverMembersConfig = {
   brandText: 'KLEOSUI',
   expansion: 2.2,
-  tileRadius: 10,
+  tileRadius: 9,
   showCursor: true,
-  accentColor: '#ef232a',
-  headlineColor: null,
+  accentColor: '#fb2b38',
+  headlineColor: '#ffffff',
+  stageColor: '#121212',
 };
 
 function buildUsageCode(config: HoverMembersConfig): string {
@@ -110,10 +111,13 @@ function buildUsageCode(config: HoverMembersConfig): string {
   if (config.accentColor.toLowerCase() !== DEFAULTS.accentColor) {
     propLines.push(`      accentColor={${JSON.stringify(config.accentColor)}}`);
   }
-  if (config.headlineColor) {
+  if (config.headlineColor.toLowerCase() !== DEFAULTS.headlineColor) {
     propLines.push(
       `      headlineColor={${JSON.stringify(config.headlineColor)}}`,
     );
+  }
+  if (config.stageColor.toLowerCase() !== DEFAULTS.stageColor) {
+    propLines.push(`      stageColor={${JSON.stringify(config.stageColor)}}`);
   }
 
   return `'use client';
@@ -137,18 +141,14 @@ ${propLines.join('\n')}
 }
 
 export default function Demo({ compact = false }: { compact?: boolean }) {
-  const { theme, mounted } = useTheme();
   const [brandText, setBrandText] = useState(DEFAULTS.brandText);
   const [expansion, setExpansion] = useState(DEFAULTS.expansion);
   const [tileRadius, setTileRadius] = useState(DEFAULTS.tileRadius);
   const [showCursor, setShowCursor] = useState(DEFAULTS.showCursor);
   const [accentColor, setAccentColor] = useState(DEFAULTS.accentColor);
-  const [headlineColor, setHeadlineColor] = useState<string | null>(
-    DEFAULTS.headlineColor,
-  );
+  const [headlineColor, setHeadlineColor] = useState(DEFAULTS.headlineColor);
+  const [stageColor, setStageColor] = useState(DEFAULTS.stageColor);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-
-  const defaultHeadlineHex = mounted && theme === 'dark' ? '#f5f5f5' : '#111111';
 
   const code = useMemo(
     () =>
@@ -161,6 +161,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             showCursor,
             accentColor,
             headlineColor,
+            stageColor,
           }),
     [
       accentColor,
@@ -169,6 +170,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       expansion,
       headlineColor,
       showCursor,
+      stageColor,
       tileRadius,
     ],
   );
@@ -177,16 +179,18 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex h-full w-full min-w-0 items-center justify-center">
+      <div className="flex h-full w-full min-h-[180px] min-w-0 items-center justify-center overflow-hidden rounded-[14px] bg-[#121212]">
         <HoverMembers
           items={SHOWCASE_ITEMS}
           brandText={DEFAULTS.brandText}
           expansion={DEFAULTS.expansion}
-          tileRadius={8}
+          tileRadius={DEFAULTS.tileRadius}
           accentColor={DEFAULTS.accentColor}
+          headlineColor={DEFAULTS.headlineColor}
+          stageColor={DEFAULTS.stageColor}
           showCursor
           ariaLabel="Hover members gallery preview"
-          className="h-full py-2"
+          className="h-full justify-center"
         />
       </div>
     );
@@ -198,7 +202,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-6">
-      <div className="flex min-h-[280px] w-full min-w-0 flex-col items-center justify-center rounded-2xl border border-neutral-200 bg-white px-4 py-8 dark:border-neutral-800 dark:bg-neutral-950 sm:min-h-[340px] sm:px-8 sm:py-12">
+      <div
+        className="w-full min-w-0 overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800"
+        style={{ backgroundColor: stageColor }}
+      >
         <HoverMembers
           items={SHOWCASE_ITEMS}
           brandText={resolvedBrand}
@@ -206,7 +213,8 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           tileRadius={tileRadius}
           showCursor={showCursor}
           accentColor={accentColor}
-          headlineColor={headlineColor ?? undefined}
+          headlineColor={headlineColor}
+          stageColor={stageColor}
           onActiveIndexChange={setActiveIndex}
         />
       </div>
@@ -302,8 +310,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
           <ColorField
             label="Resting wordmark"
-            value={headlineColor ?? defaultHeadlineHex}
+            value={headlineColor}
             onChange={setHeadlineColor}
+          />
+
+          <ColorField
+            label="Stage background"
+            value={stageColor}
+            onChange={setStageColor}
           />
         </div>
       </div>
@@ -313,7 +327,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
 
 export const meta = {
   description:
-    'Interactive thumbnail strip paired with a bold display wordmark. Hover, focus, or tap a tile to expand it, swap the headline, and reveal a floating pointer badge.',
+    'Interactive thumbnail strip paired with a monumental ultra-condensed block wordmark. Hover, focus, or tap a tile to expand it, roll individual letters vertically from center outward through a clipped band, and reveal a lagging pointer-following crimson disk.',
   dependencies: ['motion'],
   usage: buildUsageCode(DEFAULTS),
   props: [
@@ -328,7 +342,7 @@ export const meta = {
       type: 'string',
       default: "'KLEOSUI'",
       description:
-        'Resting uppercase condensed wordmark rendered when no thumbnail is hovered, focused, or pinned.',
+        'Resting ultra-condensed block wordmark rendered when no thumbnail is hovered, focused, or pinned.',
     },
     {
       name: 'expansion',
@@ -354,29 +368,35 @@ export const meta = {
     {
       name: 'tileRadius',
       type: 'number',
-      default: '10',
+      default: '9',
       description:
         'Corner radius of each thumbnail in pixels at a 1280px stage width.',
     },
     {
       name: 'accentColor',
       type: 'string',
-      default: "'#ef232a'",
+      default: "'#fb2b38'",
       description:
-        'Vivid accent color applied to the active headline text, active thumbnail ring, and floating pointer disk.',
+        'Vivid crimson accent color applied to the active headline glyphs and floating pointer disk.',
     },
     {
       name: 'headlineColor',
       type: 'string',
-      description:
-        'Optional custom hex color for the resting brand wordmark. Defaults to neutral monochrome ink in light and dark themes.',
+      default: "'#ffffff'",
+      description: 'Color for the resting brand wordmark.',
+    },
+    {
+      name: 'stageColor',
+      type: 'string',
+      default: "'#121212'",
+      description: 'Background color of the showcase stage.',
     },
     {
       name: 'showCursor',
       type: 'boolean',
       default: 'true',
       description:
-        'Displays a pointer-following circular badge with a white northeast arrow offset down and right while hovering a tile.',
+        'Displays a pointer-following circular badge with a solid white northeast arrow centered down and right while hovering a tile.',
     },
     {
       name: 'activeIndex',

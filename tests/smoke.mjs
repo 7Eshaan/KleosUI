@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
 const SLUGS = [
+  'heatmap', 'thinking-orbs', 'voice-glow', 'liquid-metal',
   'page-section-nav', 'ribbed-light', 'dither-timer', 'thread-chart',
   'hover-members', 'image-reveal', 'card-stack-scroll',
   'scroll-reveal', 'expanding-dock', 'member-spotlight', 'contribution-map',
@@ -790,7 +791,54 @@ async function checkNewComponentRegressions(browser, errors) {
     assert.equal(await readHeadline(), 'KLEOSUI', 'Hover Members initial resting wordmark');
     assert.equal(await tiles.nth(2).getAttribute('data-active'), 'false');
 
-    // Mouse hover activates tile, displays ~70px floating disk offset down/right without clipping
+    // Resting tiles must have no border/outline/box-shadow at rest
+    const restingTileStyle = await tiles.nth(2).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { outlineStyle: s.outlineStyle, boxShadow: s.boxShadow };
+    });
+    assert.equal(restingTileStyle.outlineStyle, 'none', 'Hover Members resting tile must not have an outline');
+    assert.equal(restingTileStyle.boxShadow, 'none', 'Hover Members resting tile must not have a ring shadow');
+
+    // Resting KLEOSUI brand geometry: ~79% stage width, ~20% stage height, tight non-overlapping gaps
+    const brandMetrics = await region.evaluate((el) => {
+      const stageRect = el.getBoundingClientRect();
+      const band = el.querySelector('[data-headline-band="true"]');
+      const bandRect = band.getBoundingClientRect();
+      const enter = band.querySelector('[data-word-layer="enter"]');
+      const glyphs = [...(enter?.querySelectorAll('[data-glyph-char]') ?? [])];
+      const rects = glyphs.map((g) => g.getBoundingClientRect());
+      let overlaps = 0;
+      let maxGap = 0;
+      for (let i = 1; i < rects.length; i += 1) {
+        if (rects[i].left < rects[i - 1].right - 0.5) overlaps += 1;
+        maxGap = Math.max(maxGap, rects[i].left - rects[i - 1].right);
+      }
+      const wordWidth = rects.length > 0 ? rects[rects.length - 1].right - rects[0].left : 0;
+      return {
+        count: glyphs.length,
+        overlaps,
+        maxGap,
+        firstGlyphW: rects[0]?.width ?? 0,
+        widthRatio: wordWidth / stageRect.width,
+        heightRatio: bandRect.height / stageRect.width,
+      };
+    });
+    assert.equal(brandMetrics.count, 7, 'KLEOSUI should render 7 individual letter roll glyphs');
+    assert.equal(brandMetrics.overlaps, 0, 'Resting KLEOSUI glyphs must never overlap');
+    assert(
+      brandMetrics.widthRatio >= 0.72 && brandMetrics.widthRatio <= 0.85,
+      `Expected KLEOSUI width ~79% of stage, got ${(brandMetrics.widthRatio * 100).toFixed(1)}%`,
+    );
+    assert(
+      brandMetrics.heightRatio >= 0.17 && brandMetrics.heightRatio <= 0.23,
+      `Expected headline height ~20% of stage, got ${(brandMetrics.heightRatio * 100).toFixed(1)}%`,
+    );
+    assert(
+      brandMetrics.maxGap <= brandMetrics.firstGlyphW * 0.08,
+      `Expected tight ~3% inter-glyph gap, got ${brandMetrics.maxGap.toFixed(1)}px for ${brandMetrics.firstGlyphW.toFixed(1)}px glyph`,
+    );
+
+    // Mouse hover activates tile, triggers individual letter roll, and displays reference red disk centered down/right
     const tile2Box = await tiles.nth(2).boundingBox();
     const stageBox = await region.boundingBox();
     assert(tile2Box && stageBox, 'Hover Members desktop geometry');
@@ -804,27 +852,49 @@ async function checkNewComponentRegressions(browser, errors) {
       'Hover Members desktop hover activation',
     );
 
+    // Individual geometric SVG block glyphs render with narrow consistent non-overlapping gaps
+    const glyphMetrics = await region.locator('[data-headline-band="true"]').evaluate((band) => {
+      const enter = band.querySelector('[data-word-layer="enter"]');
+      const glyphs = [...(enter?.querySelectorAll('[data-glyph-char]') ?? [])];
+      const rects = glyphs.map((g) => g.getBoundingClientRect());
+      let overlaps = 0;
+      for (let i = 1; i < rects.length; i += 1) {
+        if (rects[i].left < rects[i - 1].right - 0.5) overlaps += 1;
+      }
+      return { count: glyphs.length, overlaps };
+    });
+    assert.equal(glyphMetrics.count, 5, 'PEAKS should render 5 individual letter roll glyphs');
+    assert.equal(glyphMetrics.overlaps, 0, 'Individual block glyphs must never overlap');
+
     const cursor = region.locator('[data-floating-cursor]').first();
     await waitUntil(async () => {
       const state = await cursor.getAttribute('data-floating-cursor');
       if (state !== 'visible') return false;
       const opacity = await cursor.evaluate((el) => parseFloat(getComputedStyle(el).opacity));
       const box = await cursor.boundingBox();
-      return opacity > 0.9 && box && box.width >= 58;
+      return opacity > 0.9 && box && box.width >= 60;
     }, 'Hover Members floating cursor visible & sized');
 
-    const [cursorBox, activeTileBox] = await Promise.all([
+    const [cursorBox, arrowBox, activeTileBox] = await Promise.all([
       cursor.boundingBox(),
+      cursor.locator('svg').first().boundingBox(),
       tiles.nth(2).boundingBox(),
     ]);
-    assert(cursorBox && activeTileBox, 'Hover Members cursor and active tile boxes');
+    assert(cursorBox && arrowBox && activeTileBox, 'Hover Members cursor, arrow, and active tile boxes');
     assert(
-      cursorBox.width >= 60 && cursorBox.width <= 84 && Math.abs(cursorBox.width - cursorBox.height) <= 2,
-      `Expected ~70px floating cursor disk at desktop stage, got ${Math.round(cursorBox.width)}x${Math.round(cursorBox.height)}`,
+      cursorBox.width >= 64 && cursorBox.width <= 132 && Math.abs(cursorBox.width - cursorBox.height) <= 2,
+      `Expected scaled 120px reference floating cursor disk at desktop stage, got ${Math.round(cursorBox.width)}x${Math.round(cursorBox.height)}`,
     );
+    const arrowRatio = arrowBox.width / cursorBox.width;
     assert(
-      cursorBox.x >= pointerX - 1 && cursorBox.y >= pointerY - 1,
-      `Expected floating cursor offset down/right from pointer (${Math.round(pointerX)}, ${Math.round(pointerY)}), got (${Math.round(cursorBox.x)}, ${Math.round(cursorBox.y)})`,
+      arrowRatio >= 0.13 && arrowRatio <= 0.24,
+      `Expected compact ~20px/120px solid white NE arrow ratio, got ${arrowRatio.toFixed(2)}`,
+    );
+    const cursorCenterX = cursorBox.x + cursorBox.width / 2;
+    const cursorCenterY = cursorBox.y + cursorBox.height / 2;
+    assert(
+      cursorCenterX >= pointerX + 5 && cursorCenterY >= pointerY + 12,
+      `Expected floating cursor centered down/right from pointer (${Math.round(pointerX)}, ${Math.round(pointerY)}), got center (${Math.round(cursorCenterX)}, ${Math.round(cursorCenterY)})`,
     );
     assert(
       cursorBox.x >= stageBox.x - 1 &&
@@ -834,13 +904,19 @@ async function checkNewComponentRegressions(browser, errors) {
       'Floating cursor disk clipped outside Hover Members stage bounds',
     );
 
-    // Mouse leave clears unpinned hover back to brand wordmark
+    // Rapid sweep across tiles and mouse click must leave zero stale letter layers and no lingering mouse selection
+    for (const idx of [3, 4, 5, 6]) {
+      const box = await tiles.nth(idx).boundingBox();
+      if (box) await desk.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    }
+    await tiles.nth(6).click();
     await desk.page.mouse.move(10, 10);
     await waitUntil(
       async () =>
         (await readHeadline()) === 'KLEOSUI' &&
-        (await tiles.nth(2).getAttribute('data-active')) === 'false',
-      'Hover Members mouse leave clears unpinned state',
+        (await tiles.nth(6).getAttribute('data-active')) === 'false' &&
+        (await region.locator('[data-word-layer="exit"]').count()) === 0,
+      'Hover Members mouse leave clears selection with zero stale letter layers',
     );
 
     // Keyboard navigation (focus, ArrowRight, ArrowLeft, End, Home, Escape) + visible focus outline
@@ -1782,6 +1858,300 @@ async function checkAsciiFooterSiteFooterAndHuddleMorph(browser, errors) {
   console.log('PASS ASCII Footer centered KleosUI (gallery/playground/copy/no clipping), SiteFooter tagline removal, and Huddle continuous morph');
 }
 
+async function checkFourNewComponents(browser, errors) {
+  const desk = await openContext(
+    browser,
+    { viewport: { width: 1440, height: 900 }, colorScheme: 'light' },
+    errors,
+  );
+  try {
+    // 1. Heatmap: renders cleanly, presets + mask toggle sync live TSX code
+    await gotoOk(desk.page, '/components/heatmap');
+    const heatmapStage = desk.page.locator('main [data-heatmap-preset]').first();
+    await heatmapStage.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await heatmapStage.getAttribute('data-heatmap-preset'), 'thermal');
+    await desk.page.getByRole('button', { name: 'sepia', exact: true }).click();
+    await waitUntil(
+      async () => (await heatmapStage.getAttribute('data-heatmap-preset')) === 'sepia',
+      'Heatmap sepia preset switch',
+    );
+    await desk.page.getByRole('button', { name: 'Kleos Wing', exact: true }).click();
+    await desk.page.getByRole('button', { name: /show code/i }).first().click();
+    const hmCode = (await desk.page.locator('#playground-usage-panel pre').textContent()) ?? '';
+    assert(hmCode.includes('preset="sepia"'), 'Heatmap live TSX missing sepia preset');
+    assert(hmCode.includes('WING_MASK'), 'Heatmap live TSX missing Kleos Wing mask');
+    await assertNoOverflow(desk.page, 'heatmap desktop');
+
+    // 2. Thinking Orbs: all 9 distinct states selectable, pause toggle + live TSX sync
+    await gotoOk(desk.page, '/components/thinking-orbs');
+    const orbStatus = desk.page.locator('main [data-thinking-state]').first();
+    await orbStatus.waitFor({ state: 'visible', timeout: 5000 });
+    const orbCanvasBox = await orbStatus.locator('canvas').first().boundingBox();
+    assert(orbCanvasBox && orbCanvasBox.width >= 40, 'Thinking Orbs canvas visible');
+    const states = [
+      'working', 'searching', 'solving', 'listening', 'connecting',
+      'composing', 'breathing', 'weaving', 'shaping',
+    ];
+    for (const st of states) {
+      await desk.page.getByRole('button', { name: st, exact: true }).click();
+      await waitUntil(
+        async () => (await orbStatus.getAttribute('data-thinking-state')) === st,
+        `Thinking Orbs state ${st}`,
+      );
+    }
+    await desk.page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await waitUntil(
+      async () => (await orbStatus.getAttribute('data-paused')) === 'true',
+      'Thinking Orbs pause toggle',
+    );
+    await desk.page.getByRole('button', { name: /show code/i }).first().click();
+    const orbCode = (await desk.page.locator('#playground-usage-panel pre').textContent()) ?? '';
+    assert(orbCode.includes('state="shaping"'), 'Thinking Orbs live TSX missing state="shaping"');
+    assert(orbCode.includes('paused'), 'Thinking Orbs live TSX missing paused prop');
+    await assertNoOverflow(desk.page, 'thinking-orbs desktop');
+
+    // 3. Voice Glow: backdrop layering below foreground, simulated default, Ocean palette, looks, processing sweep, shell switch + live TSX sync
+    await gotoOk(desk.page, '/components/voice-glow');
+    const vgWrap = desk.page.locator('main [data-voice-glow-look]').first();
+    await vgWrap.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await vgWrap.getAttribute('data-voice-glow-palette'), 'colorful');
+    assert.equal(await vgWrap.getAttribute('data-voice-glow-look'), 'glow');
+    const vgLayering = await vgWrap.evaluate((el) => {
+      const backdrop = el.querySelector('[data-voice-glow-layer="backdrop"]');
+      const foreground = el.querySelector('[data-voice-glow-layer="foreground"]');
+      const cancelBtn = el.querySelector('button[aria-label*="listening"]');
+      const rect = cancelBtn?.getBoundingClientRect();
+      const topEl = rect
+        ? document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        : null;
+      return {
+        backdropZ: backdrop ? Number(getComputedStyle(backdrop).zIndex) || 0 : -1,
+        foregroundZ: foreground ? Number(getComputedStyle(foreground).zIndex) || 0 : -1,
+        cancelInteractiveTopmost: Boolean(cancelBtn && topEl && cancelBtn.contains(topEl)),
+      };
+    });
+    assert(
+      vgLayering.foregroundZ > vgLayering.backdropZ,
+      `Voice Glow foreground (z=${vgLayering.foregroundZ}) must sit above glow canvas (z=${vgLayering.backdropZ})`,
+    );
+    assert(
+      vgLayering.cancelInteractiveTopmost,
+      'Voice Glow foreground Cancel button must be unobstructed above canvas',
+    );
+    await desk.page.getByRole('button', { name: 'ocean', exact: true }).click();
+    await desk.page.getByRole('button', { name: 'dither', exact: true }).click();
+    await desk.page.getByLabel('Processing sweep mode').check();
+    await waitUntil(
+      async () =>
+        (await vgWrap.getAttribute('data-voice-glow-palette')) === 'ocean' &&
+        (await vgWrap.getAttribute('data-voice-glow-look')) === 'dither' &&
+        (await vgWrap.getAttribute('data-voice-glow-processing')) === 'true',
+      'Voice Glow palette/look/processing update',
+    );
+    await desk.page.getByRole('button', { name: 'Phone', exact: true }).click();
+    await desk.page.getByRole('button', { name: 'Pill', exact: true }).click();
+    await desk.page.getByRole('button', { name: 'Chat', exact: true }).click();
+    await desk.page.getByRole('button', { name: /show code/i }).first().click();
+    const vgCode = (await desk.page.locator('#playground-usage-panel pre').textContent()) ?? '';
+    assert(vgCode.includes('palette="ocean"'), 'Voice Glow live TSX missing palette="ocean"');
+    assert(vgCode.includes('look="dither"'), 'Voice Glow live TSX missing look="dither"');
+    assert(vgCode.includes('processing={true}'), 'Voice Glow live TSX missing processing={true}');
+    await assertNoOverflow(desk.page, 'voice-glow desktop');
+
+    // 4. Liquid Metal: 40px ring beside search input, selectable Chrome Text, Pill Button, New Badge + live TSX sync
+    await gotoOk(desk.page, '/components/liquid-metal');
+    const lmRing = desk.page.locator('main [data-liquid-metal-variant="ring"]').first();
+    await lmRing.waitFor({ state: 'visible', timeout: 5000 });
+    const ringBox = await lmRing.boundingBox();
+    assert(
+      ringBox && Math.abs(ringBox.width - 40) <= 2 && Math.abs(ringBox.height - 40) <= 2,
+      `Liquid Metal reference send ring should be ~40x40px, got ${ringBox ? `${Math.round(ringBox.width)}x${Math.round(ringBox.height)}` : 'null'}`,
+    );
+    const promptInput = desk.page.getByLabel('Prompt search input');
+    await promptInput.fill('Liquid chrome shader');
+    await desk.page.getByRole('button', { name: 'Send search prompt' }).click();
+    await desk.page.getByText(/Sent · "Liquid chrome shader"/).waitFor({ state: 'visible', timeout: 3000 });
+
+    // Switch to Chrome Text and verify real selectable DOM text
+    await desk.page.getByRole('button', { name: 'Chrome Text', exact: true }).click();
+    const lmText = desk.page.locator('main [data-liquid-metal-variant="text"]').first();
+    await lmText.waitFor({ state: 'visible', timeout: 3000 });
+    const textSelectable = await lmText.locator('span').first().evaluate((el) => getComputedStyle(el).userSelect);
+    assert.notEqual(textSelectable, 'none', 'Liquid Metal chrome text must remain user-selectable');
+    assert.equal(((await lmText.textContent()) ?? '').trim(), 'KleosUI');
+
+    await desk.page.getByRole('button', { name: 'gold', exact: true }).click();
+    await desk.page.getByRole('button', { name: /show code/i }).first().click();
+    const lmCode = (await desk.page.locator('#playground-usage-panel pre').textContent()) ?? '';
+    assert(lmCode.includes('variant="text"'), 'Liquid Metal live TSX missing variant="text"');
+    assert(lmCode.includes('tone="gold"'), 'Liquid Metal live TSX missing tone="gold"');
+
+    // Verify Pill Button and New Badge variants render cleanly
+    await desk.page.getByRole('button', { name: 'Pill Button', exact: true }).click();
+    await desk.page.locator('main [data-liquid-metal-variant="fill"]').first().waitFor({ state: 'visible', timeout: 3000 });
+    await desk.page.getByRole('button', { name: 'New Badge', exact: true }).click();
+    await desk.page.locator('main [data-liquid-metal-variant="badge"]').first().waitFor({ state: 'visible', timeout: 3000 });
+    await assertNoOverflow(desk.page, 'liquid-metal desktop');
+  } finally {
+    await desk.ctx.close();
+  }
+
+  // Voice Glow microphone race regression (stubbed deferred getUserMedia; never requests real mic)
+  const micCtx = await openContext(
+    browser,
+    { viewport: { width: 1440, height: 900 }, colorScheme: 'dark' },
+    errors,
+  );
+  try {
+    await micCtx.page.addInitScript(() => {
+      const pending = [];
+      let nextId = 1;
+      const stoppedIds = [];
+      window.kleosMicStub = {
+        pendingCount: () => pending.length,
+        stoppedIds: () => [...stoppedIds],
+        resolveNext: () => {
+          const entry = pending.shift();
+          if (!entry) return false;
+          const id = entry.id;
+          const track = {
+            kind: 'audio',
+            stop() {
+              stoppedIds.push(id);
+            },
+          };
+          entry.resolve({
+            getTracks: () => [track],
+          });
+          return id;
+        },
+        rejectNext: (msg = 'Permission denied') => {
+          const entry = pending.shift();
+          if (!entry) return false;
+          entry.reject(new Error(msg));
+          return entry.id;
+        },
+      };
+
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: {
+          getUserMedia: () =>
+            new Promise((resolve, reject) => {
+              pending.push({ id: nextId++, resolve, reject });
+            }),
+        },
+      });
+    });
+
+    await gotoOk(micCtx.page, '/components/voice-glow');
+    const vgStage = micCtx.page.locator('main [data-mic-status]').first();
+    const vgGlow = micCtx.page.locator('main [data-voice-glow-active]').first();
+    await vgStage.waitFor({ state: 'visible', timeout: 5000 });
+
+    const liveMicBtn = micCtx.page.getByRole('button', { name: 'Live Mic', exact: true });
+    const cancelBtn = micCtx.page.getByRole('button', { name: 'Cancel listening', exact: true });
+
+    // Case A: Cancel while awaiting getUserMedia -> late stream tracks stopped immediately, no stale live state
+    await liveMicBtn.click();
+    await waitUntil(
+      async () =>
+        (await vgStage.getAttribute('data-mic-status')) === 'requesting' &&
+        (await micCtx.page.evaluate(() => window.kleosMicStub.pendingCount())) === 1,
+      'Voice Glow mic requesting state (cancel race)',
+    );
+    await cancelBtn.click();
+    await waitUntil(
+      async () =>
+        (await vgStage.getAttribute('data-mic-status')) === 'idle' &&
+        (await vgStage.getAttribute('data-voice-source')) === 'simulated' &&
+        (await vgGlow.getAttribute('data-voice-glow-active')) === 'false',
+      'Voice Glow cancel clears requesting state and resets source',
+    );
+    const idA = await micCtx.page.evaluate(() => window.kleosMicStub.resolveNext());
+    await new Promise((r) => setTimeout(r, 80));
+    const stoppedAfterCancel = await micCtx.page.evaluate(() => window.kleosMicStub.stoppedIds());
+    assert(stoppedAfterCancel.includes(idA), `Late stream track #${idA} must be stopped immediately after cancel`);
+    assert.equal(await vgStage.getAttribute('data-mic-status'), 'idle', 'Must not enter stale live mic state after cancel');
+    assert.equal(await vgStage.getAttribute('data-voice-source'), 'simulated', 'Source must remain simulated after stale resolution');
+    assert.equal(await vgGlow.getAttribute('data-voice-glow-active'), 'false', 'Voice Glow must remain paused after stale resolution');
+
+    // Case B: Switch mode to Manual while awaiting getUserMedia -> stale rejection ignored cleanly
+    await liveMicBtn.click();
+    await waitUntil(
+      async () => (await vgStage.getAttribute('data-mic-status')) === 'requesting',
+      'Voice Glow mic requesting state (mode switch race)',
+    );
+    await micCtx.page.getByRole('button', { name: 'Manual', exact: true }).click();
+    await waitUntil(
+      async () =>
+        (await vgStage.getAttribute('data-voice-source')) === 'manual' &&
+        (await vgStage.getAttribute('data-mic-status')) === 'idle',
+      'Voice Glow switch to manual invalidates pending mic request',
+    );
+    await micCtx.page.evaluate(() => window.kleosMicStub.rejectNext('Stale denial'));
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(await vgStage.getAttribute('data-mic-status'), 'idle', 'Stale rejection must not overwrite idle status with denied');
+    assert.equal(await vgStage.getAttribute('data-voice-source'), 'manual', 'Stale rejection must not overwrite manual source');
+    assert.equal(await vgStage.locator('[role="status"]').count(), 0, 'Stale rejection must not display an error banner');
+
+    // Case C: Enabling Processing sweep mode while awaiting getUserMedia stops late stream cleanly
+    await liveMicBtn.click();
+    await waitUntil(
+      async () => (await vgStage.getAttribute('data-mic-status')) === 'requesting',
+      'Voice Glow mic requesting state (processing race)',
+    );
+    await micCtx.page.getByLabel('Processing sweep mode').check();
+    await waitUntil(
+      async () =>
+        (await vgGlow.getAttribute('data-voice-glow-processing')) === 'true' &&
+        (await vgStage.getAttribute('data-mic-status')) === 'idle',
+      'Voice Glow processing mode stops pending mic request',
+    );
+    const idC = await micCtx.page.evaluate(() => window.kleosMicStub.resolveNext());
+    await new Promise((r) => setTimeout(r, 80));
+    const stoppedAfterProc = await micCtx.page.evaluate(() => window.kleosMicStub.stoppedIds());
+    assert(stoppedAfterProc.includes(idC), `Late stream track #${idC} must be stopped after enabling processing`);
+    assert.equal(await vgStage.getAttribute('data-mic-status'), 'idle', 'Must not enter live mic state while processing');
+
+    // Case D: Reset playground (unmount/remount) while awaiting getUserMedia stops late stream cleanly
+    await liveMicBtn.click();
+    await waitUntil(
+      async () => (await vgStage.getAttribute('data-mic-status')) === 'requesting',
+      'Voice Glow mic requesting state (reset unmount race)',
+    );
+    await micCtx.page.getByRole('button', { name: 'Reset playground', exact: true }).first().click();
+    await waitUntil(
+      async () => (await vgStage.getAttribute('data-mic-status')) === 'idle',
+      'Voice Glow reset remounts in idle mic state',
+    );
+    const idD = await micCtx.page.evaluate(() => window.kleosMicStub.resolveNext());
+    await new Promise((r) => setTimeout(r, 80));
+    const stoppedAfterReset = await micCtx.page.evaluate(() => window.kleosMicStub.stoppedIds());
+    assert(stoppedAfterReset.includes(idD), `Late stream track #${idD} must be stopped after playground reset/unmount`);
+    assert.equal(await vgStage.getAttribute('data-mic-status'), 'idle', 'Must not enter stale live mic state after reset');
+  } finally {
+    await micCtx.ctx.close();
+  }
+
+  // Dark + reduced motion sanity for all 4 new components
+  const rmDark = await openContext(
+    browser,
+    { viewport: { width: 390, height: 844 }, colorScheme: 'dark', reducedMotion: 'reduce', hasTouch: true },
+    errors,
+  );
+  try {
+    for (const slug of ['heatmap', 'thinking-orbs', 'voice-glow', 'liquid-metal']) {
+      await gotoOk(rmDark.page, `/components/${slug}`);
+      await assertNoOverflow(rmDark.page, `${slug} mobile dark reduced-motion`);
+    }
+  } finally {
+    await rmDark.ctx.close();
+  }
+
+  console.log('PASS Heatmap, Thinking Orbs, Voice Glow, and Liquid Metal controls, code sync, and reduced-motion checks');
+}
+
 const errors = [];
 const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
 try {
@@ -1794,6 +2164,7 @@ try {
   await checkNewComponentRegressions(browser, errors);
   await checkGeistAndNewInteractiveComponents(browser, errors);
   await checkAsciiFooterSiteFooterAndHuddleMorph(browser, errors);
+  await checkFourNewComponents(browser, errors);
   await checkReducedMotionAndMobile(browser, errors, tested);
   assert.equal(errors.length, 0, `Runtime/hydration errors detected:\n${errors.join('\n')}`);
   console.log('ALL SMOKE CHECKS PASSED');
