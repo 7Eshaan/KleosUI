@@ -105,7 +105,7 @@ export function ColorField({
   };
 
   return (
-    <div
+    <div data-color-field=""
       className={cn(
         'flex min-w-0 flex-col gap-1.5',
         disabled && 'opacity-55',

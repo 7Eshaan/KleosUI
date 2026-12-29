@@ -553,3 +553,215 @@ html.theme-transitioning::view-transition-new(root) {
   from { opacity: 0; transform: translate(-50%, -50%) rotate(-35deg) scale(.3); }
   55% { opacity: 1; transform: translate(-50%, -50%) rotate(18deg) scale(1.18); }
 }
+
+/* The controls respond to available preview width, including the sidebar. */
+[data-customize] {
+  --cell:#fff;
+  --well:#f0f0f2;
+  --field:#ededf0;
+  --caption:#57575f;
+  --readout:#18181b;
+  --track-fill:#0000000d;
+  container-type:inline-size;
+  width:100%;
+  min-width:0;
+  padding:0 6px 6px;
+  border-radius:22px;
+  background:var(--cell);
+  box-shadow:0 0 0 1px #0000000c;
+}
+[data-theme=dark] [data-customize] {
+  --cell:#161618;
+  --well:#0b0b0d;
+  --field:#252527;
+  --caption:#a1a1aa;
+  --readout:#fafafa;
+  --track-fill:#ffffff10;
+}
+[data-customize] > :first-child {
+  display:flex;
+  align-items:center;
+  min-height:60px;
+  padding:10px 14px;
+  margin:0;
+}
+[data-customize] > h3, [data-customize] > :first-child span.uppercase:first-child {
+  color:var(--readout);
+  font-size:15px;
+  letter-spacing:-.025em;
+  font-weight:500;
+  text-transform:none;
+}
+[data-settings] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  background:var(--well);
+  border-radius:16px;
+  padding:12px;
+  color:var(--readout);
+}
+@container (min-width:450px) {
+  [data-settings] {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (min-width:670px) {
+  [data-settings] {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+[data-settings] > * {
+  min-width:0;
+  min-height:40px;
+  background-color:var(--cell);
+  border-radius:10px;
+  padding:7px 12px;
+  justify-content:center;
+  grid-column:auto;
+  overflow-wrap:anywhere;
+}
+[data-settings] > :is(.col-span-2,[class*=":col-span-"],[role="group"]) {grid-column:1/-1}
+[data-settings] > :is(label,[data-color-field],:has(>select),:has(>input[type=text]),:has(>input[type=range])) {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+[data-settings] > label,[data-settings] > div > label,[data-settings] > [data-color-field] > label {
+  font-size:13px;
+  font-weight:500;
+  color:var(--caption);
+}
+[data-settings] select {
+  min-width:0;
+  max-width:64%;
+  width:auto;
+  text-align:end;
+  height:26px;
+  color:var(--readout);
+  background-color:var(--cell);
+  border:0;
+  font-size:13px;
+  padding:0 2px;
+  cursor:pointer;
+}
+[data-settings] input:is([type=text],:not([type]),[type=number]) {
+  width:56%;
+  min-width:0;
+  height:25px;
+  border:0;
+  background:var(--field);
+  border-radius:6px;
+  padding:0 8px;
+  color:var(--readout);
+  font-size:12px;font-weight:400;
+}
+[data-settings] [data-color-field] > div {
+  width:min(114px,58%);
+  flex:none;
+  padding:0;
+  border:0;
+  height:25px;
+  background:transparent;
+  gap:6px;
+}
+[data-settings] [data-color-field] > div > span { width:23px;height:23px;border-radius:6px }
+[data-settings] [data-color-field] input[type=text] {font-family:inherit;letter-spacing:0;padding:0 5px}
+[data-settings] input[type=checkbox] {
+  appearance:none;
+  flex:none;
+  order:1;
+  cursor:pointer;
+  width:36px;
+  height:20px;
+  border-radius:100px;
+  background:color-mix(in srgb,var(--caption) 30%,var(--cell));
+  box-shadow:inset 0 0 0 1px #8883;
+  padding:3px;
+}
+[data-settings] input[type=checkbox]::before {
+  content:"";
+  display:block;
+  border-radius:50%;
+  background:var(--caption);
+  width:14px;
+  height:14px;
+  transition:transform 160ms ease;
+}
+[data-settings] input[type=checkbox]:checked {background:var(--readout)}
+[data-settings] input[type=checkbox]:checked::before {transform:translateX(16px);background:var(--field)}
+[data-settings] :is(label,div):has(>input[type=range]) {
+  position:relative;
+  isolation:isolate;
+  min-height:40px;
+  border-radius:10px;
+}
+[data-settings] :is(label,div):has(>input[type=range]) > :is(label,span) {
+  position:relative;
+  pointer-events:none;
+  display:flex;
+  justify-content:space-between;
+  width:100%;
+  align-items:center;
+  gap:6px;
+  z-index:1;
+}
+[data-settings] :is(label,div):has(>input[type=range]) > :is(label,span) > span:last-child {
+  color:var(--readout);
+  font-family:inherit;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+[data-kleos-playground-scope] [data-settings] input[type=range]:not([data-kleos-range=custom]) {
+  position:absolute;
+  inset:0;
+  margin:0;
+  padding:0;
+  height:100%;
+  width:100%;
+  border-radius:10px;
+  cursor:ew-resize;
+  background:repeating-linear-gradient(90deg,transparent 0 23px,#8884 23px 24px) center/100% 8px no-repeat,
+    linear-gradient(to right,var(--track-fill) var(--kleos-range-progress),transparent var(--kleos-range-progress));
+}
+[data-kleos-playground-scope] [data-settings] input[type=range]::-webkit-slider-runnable-track {background:transparent!important;height:18px!important}
+[data-kleos-playground-scope] [data-settings] input[type=range]::-webkit-slider-thumb {
+  margin:0!important;width:4px!important;height:18px!important;background:#8889!important;box-shadow:none!important;
+}
+[data-kleos-playground-scope] [data-settings] input[type=range]::-moz-range-track {background:none!important}
+[data-kleos-playground-scope] [data-settings] input[type=range]::-moz-range-progress {background:none!important}
+[data-kleos-playground-scope] [data-settings] input[type=range]::-moz-range-thumb {width:4px!important;height:18px!important;background:#8889!important;box-shadow:none!important}
+[data-settings] :disabled {cursor:not-allowed;opacity:.5}
+@media (prefers-reduced-motion:reduce) {
+  [data-settings] input[type=checkbox]::before {transition:none}
+}
+
+/* Let related legacy switches share the same grid as individual settings. */
+[data-settings] > div:has(> label > input[type=checkbox]):not(:has(> :not(label))) {
+  display:contents;
+}
+[data-settings] > div:has(> label > input[type=checkbox]):not(:has(> :not(label))) > label {
+  display:flex;
+  justify-content:space-between;
+  background:var(--cell);
+  border-radius:10px;
+  min-height:40px;
+  padding:7px 12px;
+  align-items:center;
+}
+
+[data-settings] > div:has(>input[type=range]) > div:first-child {
+  width:100%;
+  position:relative;
+  z-index:1;
+  pointer-events:none;
+  gap:6px;
+}
+[data-settings] > div:has(>input[type=range]) > div:first-child > span {
+  font:500 13px/1.3 var(--font-sans);
+  color:var(--readout);
+}
+[data-settings] .uppercase {
+  text-transform:none;
+  color:var(--caption);
+  font-size:13px;
+  letter-spacing:normal;
+}

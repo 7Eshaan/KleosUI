@@ -39,7 +39,6 @@ export function GalleryPreview({
       "image-reveal",
       "card-stack-scroll",
       "scroll-reveal",
-      "perspective-grid",
     ].includes(slug);
     const wheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.metaKey || !event.deltaY) return;

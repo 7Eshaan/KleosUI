@@ -287,7 +287,7 @@ export function PlaygroundStage({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:*:grow max-sm:*:justify-center max-sm:*:px-1.5">
           <button
             type="button"
             onClick={handleToolbarToggleCode}
@@ -317,7 +317,7 @@ export function PlaygroundStage({
               )}
               aria-hidden="true"
             />
-            <span>Reset</span>
+            <span className="max-[355px]:sr-only">Reset</span>
           </button>
 
           <button

@@ -412,180 +412,180 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Studio Controls */}
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-black/[0.08] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/[0.1] dark:bg-neutral-950">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="loader-size"
-              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-            >
-              Size
-            </label>
-            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
-              {size}px
-            </span>
-          </div>
-          <input
-            id="loader-size"
-            type="range"
-            min={16}
-            max={72}
-            step={2}
-            value={size}
-            onChange={(e) => setSize(Number(e.target.value))}
-            className="accent-neutral-950 dark:accent-white"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="loader-speed"
-              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-            >
-              Speed
-            </label>
-            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
-              {speed.toFixed(1)}x
-            </span>
-          </div>
-          <input
-            id="loader-speed"
-            type="range"
-            min={0.2}
-            max={3.0}
-            step={0.1}
-            value={speed}
-            onChange={(e) => setSpeed(Number(e.target.value))}
-            className="accent-neutral-950 dark:accent-white"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              className={`inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.06em] uppercase ${
-                supportsProgress
-                  ? 'cursor-pointer text-neutral-500 dark:text-neutral-400'
-                  : 'cursor-not-allowed text-neutral-400 dark:text-neutral-600'
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={supportsProgress && determinate}
-                disabled={!supportsProgress}
-                onChange={(e) => setDeterminate(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-neutral-950 disabled:opacity-40 dark:accent-white"
-              />
-              Progress
-            </label>
-            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
-              {!supportsProgress
-                ? 'N/A'
-                : determinate
-                  ? `${progress}%`
-                  : 'Auto'}
-            </span>
-          </div>
-          <input
-            type="range"
-            aria-label="Progress percentage"
-            min={0}
-            max={100}
-            step={1}
-            disabled={!supportsProgress || !determinate}
-            value={progress}
-            onChange={(e) => setProgress(Number(e.target.value))}
-            className="accent-neutral-950 disabled:opacity-35 dark:accent-white"
-          />
-        </div>
-
-        <ColorField
-          label="Loader color"
-          value={resolvedColorHex}
-          onChange={setCustomColor}
-        />
-
-        <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
-          <label
-            htmlFor="loader-accessible-label"
-            className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-          >
-            Accessible Label (aria-label &amp; screen reader status)
-          </label>
-          <input
-            id="loader-accessible-label"
-            type="text"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="Loading workspace"
-            className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
-          />
-        </div>
-      </div>
-
-      {/* Scramble Studio Options */}
-      {variant === 'scramble' ? (
-        <div className="grid grid-cols-1 gap-4 rounded-xl border border-black/[0.08] bg-white p-4 sm:grid-cols-3 dark:border-white/[0.1] dark:bg-neutral-950">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="loader-scramble-text"
-              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-            >
-              Scramble Target Text
-            </label>
+      <div data-customize="">
+        <h3>Customize</h3>
+        <div data-settings="">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="loader-size"
+                className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+              >
+                Size
+              </label>
+              <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
+                {size}px
+              </span>
+            </div>
             <input
-              id="loader-scramble-text"
-              type="text"
-              value={scrambleText}
-              onChange={(e) => setScrambleText(e.target.value)}
-              placeholder="Leave blank for random"
-              className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="loader-scramble-chars"
-              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-            >
-              Scramble Alphabet
-            </label>
-            <input
-              id="loader-scramble-chars"
-              type="text"
-              value={scrambleChars}
-              onChange={(e) => setScrambleChars(e.target.value)}
-              placeholder="01KLEOS/+-*#"
-              className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
+              id="loader-size"
+              type="range"
+              min={16}
+              max={72}
+              step={2}
+              value={size}
+              onChange={(e) => setSize(Number(e.target.value))}
+              className="accent-neutral-950 dark:accent-white"
             />
           </div>
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <label
-                htmlFor="loader-scramble-length"
+                htmlFor="loader-speed"
                 className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
               >
-                Random Length
+                Speed
               </label>
               <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
-                {effectiveScrambleText
-                  ? `${effectiveScrambleText.length} (target)`
-                  : `${scrambleLength} chars`}
+                {speed.toFixed(1)}x
               </span>
             </div>
             <input
-              id="loader-scramble-length"
+              id="loader-speed"
               type="range"
-              min={3}
-              max={12}
+              min={0.2}
+              max={3.0}
+              step={0.1}
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+              className="accent-neutral-950 dark:accent-white"
+            />
+          </div>
+
+          <label
+            className={`inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.06em] uppercase ${
+              supportsProgress
+                ? 'cursor-pointer text-neutral-500 dark:text-neutral-400'
+                : 'cursor-not-allowed text-neutral-400 dark:text-neutral-600'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={supportsProgress && determinate}
+              disabled={!supportsProgress}
+              onChange={(e) => setDeterminate(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-neutral-950 disabled:opacity-40 dark:accent-white"
+            />
+            Progress
+          </label>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[13px] font-medium text-ink-muted" htmlFor="loader-progress">Completion</label>
+              <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
+                {!supportsProgress ? 'N/A' : determinate ? `${progress}%` : 'Auto'}
+              </span>
+            </div>
+            <input
+              type="range"
+              id="loader-progress"
+              aria-label="Progress percentage"
+              min={0}
+              max={100}
               step={1}
-              disabled={Boolean(effectiveScrambleText)}
-              value={scrambleLength}
-              onChange={(e) => setScrambleLength(Number(e.target.value))}
+              disabled={!supportsProgress || !determinate}
+              value={progress}
+              onChange={(e) => setProgress(Number(e.target.value))}
               className="accent-neutral-950 disabled:opacity-35 dark:accent-white"
             />
+          </div>
+
+          <ColorField label="Loader color" value={resolvedColorHex} onChange={setCustomColor} />
+
+          <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
+            <label
+              htmlFor="loader-accessible-label"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+            >
+              Accessible Label (aria-label &amp; screen reader status)
+            </label>
+            <input
+              id="loader-accessible-label"
+              type="text"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="Loading workspace"
+              className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Scramble Studio Options */}
+      {variant === 'scramble' ? (
+        <div data-customize="">
+          <h3>Customize</h3>
+          <div data-settings="">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="loader-scramble-text"
+                className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+              >
+                Scramble Target Text
+              </label>
+              <input
+                id="loader-scramble-text"
+                type="text"
+                value={scrambleText}
+                onChange={(e) => setScrambleText(e.target.value)}
+                placeholder="Leave blank for random"
+                className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="loader-scramble-chars"
+                className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+              >
+                Scramble Alphabet
+              </label>
+              <input
+                id="loader-scramble-chars"
+                type="text"
+                value={scrambleChars}
+                onChange={(e) => setScrambleChars(e.target.value)}
+                placeholder="01KLEOS/+-*#"
+                className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 font-mono text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="loader-scramble-length"
+                  className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+                >
+                  Random Length
+                </label>
+                <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
+                  {effectiveScrambleText
+                    ? `${effectiveScrambleText.length} (target)`
+                    : `${scrambleLength} chars`}
+                </span>
+              </div>
+              <input
+                id="loader-scramble-length"
+                type="range"
+                min={3}
+                max={12}
+                step={1}
+                disabled={Boolean(effectiveScrambleText)}
+                value={scrambleLength}
+                onChange={(e) => setScrambleLength(Number(e.target.value))}
+                className="accent-neutral-950 disabled:opacity-35 dark:accent-white"
+              />
+            </div>
           </div>
         </div>
       ) : null}

@@ -1,19 +1,33 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
 const studies = ['spiral-flux', 'tunnel-fold-slider', 'tunnel-hero'];
+const collection = [
+  'chapter-rail',
+  'context-meter',
+  'activity-ribbon',
+  'trim-range',
+  'flex-carousel',
+  'branched-menu',
+  'hold-button',
+  'rubber-segment',
+  'laser-flow',
+  'endless-board', 'photo-folder', 'trace-waterfall', 'wave-gallery', 'dust-reveal',
+];
 const SLUGS = [
   ...studies,
+  ...collection,
   'heatmap', 'thinking-orbs', 'voice-glow', 'liquid-metal',
   'page-section-nav', 'ribbed-light', 'dither-timer', 'thread-chart',
   'hover-members', 'image-reveal', 'card-stack-scroll',
-  'scroll-reveal', 'expanding-dock', 'member-spotlight', 'contribution-map',
-  'perspective-grid', 'now-playing', 'ascii-footer',
+  'scroll-reveal', 'expanding-dock', 'contribution-map',
+  'now-playing', 'ascii-footer',
   'image-accordion', 'liquid-toggle', 'card-swap', 'chromatic-text', 'huddle',
-  'slide-to-confirm', 'before-after', 'loader', 'aspect-ratio', 'tabs',
-  'checkbox', 'morph-modal', 'tooltip', 'text-reveal',
+  'slide-to-confirm', 'before-after', 'loader', 'aspect-ratio',
+  'checkbox', 'text-reveal',
   'tilt-card', 'particles', 'signature-pad', 'range-histogram-slider',
   'expandable-card', 'carousel', 'elastic-slider',
 ];
@@ -135,31 +149,188 @@ async function checkRegistry() {
   console.log(`PASS registry & raw source parity (${SLUGS.length} slugs)`);
 }
 
-async function testOverlay(page, root, kind) {
-  const trigger = root.locator(kind === 'tooltip' ? 'button:not([disabled]), [tabindex="0"]' : 'button:not([disabled])').first();
-  if ((await trigger.count()) === 0) return false;
-  await centerInView(trigger);
-  if (kind === 'tooltip') {
-    await trigger.hover();
-    await trigger.focus();
-    const tip = page.locator('[role="tooltip"]').first();
-    await waitUntil(async () => (await tip.count()) > 0 && Boolean((await tip.textContent())?.trim()), 'tooltip open');
-    await page.keyboard.press('Escape');
-    await page.mouse.move(0, 0);
-    await waitUntil(async () => (await page.locator('[role="tooltip"]').count()) === 0, 'tooltip close');
-  } else {
-    await trigger.click();
-    const dialog = page.locator('[role="dialog"], [role="alertdialog"]').first();
-    await dialog.waitFor({ state: 'visible', timeout: 3000 });
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'hidden', timeout: 3000 });
-  }
-  return true;
-}
-
 async function playground(page, slug) {
   await gotoOk(page, `/components/${slug}`);
   return page.locator(`[data-playground-preview="${slug}"]`);
+}
+
+async function checkNewCollection(browser, errors) {
+  for (const mobile of [false, true]) {
+    const {ctx, page} = await openContext(browser, {
+      viewport: mobile ? {width: 360, height: 800} : {width: 1366, height: 850},
+      hasTouch: mobile, isMobile: mobile, reducedMotion: mobile ? 'reduce' : 'no-preference',
+      colorScheme: mobile ? 'dark' : 'light', permissions: ['clipboard-read', 'clipboard-write'],
+    }, errors);
+    try {
+      const activate = async (el) => {
+        await centerInView(el);
+        if (mobile) await el.tap();
+        else await el.press('Enter');
+      };
+      const copy = async (button) => {
+        await page.evaluate(() => navigator.clipboard.writeText(''));
+        await button.click();
+        return waitUntil(() => page.evaluate(() => navigator.clipboard.readText()), 'clipboard update');
+      };
+      if (!mobile) {
+        await gotoOk(page, '/');
+        for (const slug of collection) {
+          const card = stage(page, slug).locator('..');
+          const actual = await copy(card.getByRole('button', {name: /^Copy .* source$/}));
+          const file = await readFile(new URL('../components/kleos/' + slug + '.tsx', import.meta.url), 'utf8');
+          assert.equal(actual, file, slug + ' gallery source matches file');
+        }
+      }
+      for (const slug of collection) {
+        const demo = await playground(page, slug);
+        const button = (name) => demo.getByRole('button', {name}).first();
+        const attr = async (el, key, value) => waitUntil(async () => await el.getAttribute(key) === value, slug + ' ' + key + '=' + value);
+        if (!mobile) {
+          const active = page.locator('aside a[aria-current="page"]');
+          await waitUntil(() => active.evaluate(el => {
+            const {top,bottom}=el.getBoundingClientRect();
+            return top>=76 && bottom<=innerHeight;
+          }),'active sidebar link visible');
+          const code = page.getByRole('button', {name: 'Copy code', exact: true}).first();
+          const original = await copy(code);
+          const control = demo.locator('[data-settings] input').first();
+          if (await control.getAttribute('type') === 'range') await control.press('ArrowRight');
+          else if (await control.getAttribute('type') === 'color') await control.fill('#ab4712');
+          else await control.fill('Line "one" & <two>');
+          await page.getByText('Configured', {exact:true}).first().waitFor({timeout:3000});
+          const configured = await copy(code);
+          assert.notEqual(original, configured, slug + ' code updates');
+          const prompt = await copy(page.getByRole('button', {name:/copy ai prompt/i}).first());
+          assert(prompt.includes(configured.trim()), slug + ' prompt includes usage');
+          await page.getByRole('button', {name:'Reset playground'}).click();
+          assert.equal(await copy(code), original, slug + ' resets usage');
+        }
+        switch (slug) {
+          case 'chapter-rail':
+          case 'activity-ribbon':
+          case 'trim-range': {
+            const slider = demo.getByRole('slider').first();
+            const old = await slider.getAttribute('aria-valuenow');
+            if (mobile && slug !== 'trim-range') await slider.tap({position:{x:18,y:12}});
+            else await slider.press('ArrowLeft');
+            await waitUntil(async()=>await slider.getAttribute('aria-valuenow') !== old,slug+' scrub');
+            if (slug === 'trim-range') {
+              await activate(button('Play selection'));
+              await button('Pause selection').waitFor({timeout:2000});
+              await activate(button('Pause selection'));
+            }
+            break;
+          }
+          case 'context-meter':
+          case 'branched-menu': {
+            const toggle=demo.locator('button[aria-expanded]').first();
+            const wasOpen=await toggle.getAttribute('aria-expanded');
+            await activate(toggle);
+            await attr(toggle,'aria-expanded',String(wasOpen!=='true'));
+            break;
+          }
+          case 'flex-carousel':
+            await activate(button('Next slide'));
+            await demo.getByText('Still, 2 of 10', { exact:true }).waitFor({ state:'attached',timeout:5000 });
+            await demo.getByRole('region', { name:'Image carousel' }).press('ArrowLeft');
+            await demo.getByText('Iridescence, 1 of 10', { exact:true }).waitFor({ state:'attached',timeout:5000 });
+            break;
+          case 'hold-button': {
+            const hold=button(/Hold to delete/);
+            await hold.focus();
+            await page.keyboard.down('Space');
+            await page.keyboard.up('Space');
+            assert.match(await hold.getAttribute('aria-label'),/Hold to delete/);
+            await page.keyboard.down('Space');
+            await button('Confirmed').waitFor({timeout:4000});
+            await page.keyboard.up('Space');
+            break;
+          }
+          case 'rubber-segment': {
+            const month=demo.getByRole('radio',{name:'Month'});
+            const options=demo.getByRole('radio');
+            assert(await options.evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth)), 'Segment labels fit');
+            if(mobile) await month.tap();
+            else await demo.getByRole('radio',{name:'Week'}).press('ArrowRight');
+            await attr(month,'aria-checked','true');
+            break;
+          }
+          case 'laser-flow': {
+            // WebGL discards its framebuffer after presentation. Sample the composited image.
+            const beam = demo.locator('canvas');
+            await centerInView(beam);
+            await waitUntil(async () => {
+              const png = (await beam.screenshot()).toString('base64');
+              return page.evaluate(async data => {
+                const image = new Image();
+                image.src = 'data:image/png;base64,' + data;
+                await image.decode();
+                const sample = document.createElement('canvas').getContext('2d');
+                sample.drawImage(image, -Math.floor(.6*image.width), -Math.floor(.3*image.height));
+                const [r,g,b] = sample.getImageData(0,0,1,1).data;
+                return Math.min(r,g,b)>190 && Math.max(r,g,b)-Math.min(r,g,b)<5;
+              }, png);
+            }, 'white laser beam visible', 10000);
+            break;
+          }
+          case 'endless-board': {
+            const board = demo.locator('button[aria-expanded]');
+            if (!mobile) await board.press('ArrowRight');
+            await activate(board);
+            await attr(board,'aria-expanded','true');
+            if (mobile) await activate(board);
+            else await board.press('Escape');
+            await attr(board,'aria-expanded','false');
+            break;
+          }
+          case 'photo-folder': {
+            const print=button('View Reef break');
+            await activate(print);
+            const close=button(/Close Reef break/);
+            await close.waitFor();
+            if (mobile) await activate(close);
+            else {
+              await page.keyboard.press('Escape');
+              await waitUntil(()=>print.evaluate(el=>el===document.activeElement),'folder restores focus');
+            }
+            await close.waitFor({state:'hidden'});
+            break;
+          }
+          case 'trace-waterfall': {
+            if (mobile) await activate(button(/Packages,/));
+            else await button(/Checkout,/).press('ArrowDown');
+            await demo.getByText('Cache restored').waitFor();
+            break;
+          }
+          case 'wave-gallery': {
+            if (!mobile) {
+              await button('Next image').press('ArrowRight');
+              await button('Next image').press('ArrowLeft');
+              await waitUntil(async()=>await demo.locator('svg image').count()===1,'wave reverses');
+              assert(await demo.getByText('Magnolia').isVisible());
+            }
+            await activate(button('Next image'));
+            await demo.getByText('Night run').waitFor();
+            await waitUntil(async()=>await demo.locator('svg image').count()===1,'wave completes');
+            await activate(button('Previous image'));
+            await demo.getByText('Magnolia').waitFor();
+            break;
+          }
+          case 'dust-reveal': {
+            const dust=demo.locator('button[aria-expanded]');
+            await activate(dust);
+            await attr(dust,'aria-expanded','true');
+            await waitUntil(()=>dust.locator('span').evaluate(el=>el.style.clipPath==='none'),'dust clears');
+            await activate(dust);
+            await attr(dust,'aria-expanded','false');
+            break;
+          }
+        }
+        await assertNoOverflow(page,slug);
+      }
+      console.log('PASS collection on ' + (mobile?'touch with reduced motion':'keyboard, source copy and playground settings'));
+    } finally { await ctx.close(); }
+  }
 }
 
 async function checkDesktopHome(browser, errors) {
@@ -218,7 +389,7 @@ async function checkDesktopHome(browser, errors) {
     ['cy', 'r', 'fill-opacity'].every(attr => /^\d+\.\d{5}$/.test(node.getAttribute(attr)))
   )), 'stable loader SVG precision');
 
-  for (const slug of ['image-reveal', 'card-stack-scroll', 'scroll-reveal', 'perspective-grid']) {
+  for (const slug of ['image-reveal', 'card-stack-scroll', 'scroll-reveal']) {
     const preview = stage(page, slug);
     await centerInView(preview);
     const viewport = preview.locator('.overflow-y-auto').first();
@@ -231,9 +402,6 @@ async function checkDesktopHome(browser, errors) {
     await waitUntil(() => viewport.evaluate(el => el.scrollTop < 5), slug + ' reverse');
   }
 
-  const tabsPreview = stage(page, 'tabs').locator('[role="tab"]').nth(1);
-  await tabsPreview.hover();
-  await waitUntil(async () => await tabsPreview.getAttribute('aria-selected') === 'true', 'tabs hover');
   const spiral = stage(page, 'spiral-flux').locator('canvas');
   await centerInView(spiral);
   const { x, y: spiralY, width, height } = await spiral.boundingBox();
@@ -314,15 +482,15 @@ async function checkDesktopHome(browser, errors) {
   await leaveBtn.click();
   await joinBtn.waitFor({ state: 'visible' });
 
-  // Image Accordion & Tabs (pointer click + ArrowLeft)
-  for (const [slug, checkPanel] of [['image-accordion', false], ['tabs', true]]) {
+  // Image Accordion (pointer click + ArrowLeft)
+  {
+    const slug = 'image-accordion';
     const s = await playground(page, slug);
     await centerInView(s);
     const tabs = s.getByRole('tab');
     assert((await tabs.count()) >= 2, `${slug} tabs`);
     await tabs.nth(1).click();
     await waitUntil(async () => (await tabs.nth(1).getAttribute('aria-selected')) === 'true', `${slug} click`);
-    if (checkPanel) assert(await s.getByRole('tabpanel').first().isVisible(), `${slug} tabpanel`);
     await tabs.nth(1).focus();
     await page.keyboard.press('ArrowLeft');
     await waitUntil(async () => (await tabs.nth(0).getAttribute('aria-selected')) === 'true', `${slug} ArrowLeft`);
@@ -416,10 +584,8 @@ async function checkDesktopHome(browser, errors) {
     }, `aspect-ratio ${label} geometry`);
   }
 
-  const tested = { tooltip: await testOverlay(page, await playground(page, 'tooltip'), 'tooltip'), modal: await testOverlay(page, await playground(page, 'morph-modal'), 'modal') };
   await ctx.close();
   console.log('PASS desktop home health, Ctrl+K search, and interactive widget checks');
-  return tested;
 }
 
 async function checkTheme(browser, errors) {
@@ -652,7 +818,7 @@ async function checkPlaygroundRangeInputs(browser, errors) {
         canvas.height = img.height;
         const ctx2d = canvas.getContext('2d');
         ctx2d.drawImage(img, 0, 0);
-        const y = Math.floor(img.height / 2);
+        const y = Math.floor(img.height * .17);
         const left = [...ctx2d.getImageData(Math.round(img.width * 0.25), y, 1, 1).data.slice(0, 3)];
         const right = [...ctx2d.getImageData(Math.round(img.width * 0.75), y, 1, 1).data.slice(0, 3)];
         return { left, right };
@@ -668,12 +834,12 @@ async function checkPlaygroundRangeInputs(browser, errors) {
 
     const darkPixels = await sampleRangeTrackPixels(bloomSlider);
     assert(
-      darkPixels.left[0] > 230 && darkPixels.left[1] > 230 && darkPixels.left[2] > 230,
-      `Dark filled track should render bright white, got rgb(${darkPixels.left.join(', ')})`,
+      darkPixels.left[0] > darkPixels.right[0] + 5,
+      `Dark fill should be lighter than its cell, got rgb(${darkPixels.left.join(', ')})`,
     );
     assert(
       darkPixels.right[0] < 95 && darkPixels.right[1] < 95 && darkPixels.right[2] < 95,
-      `Dark empty track should render subdued #404040 (not white), got rgb(${darkPixels.right.join(', ')})`,
+      `Dark empty track should render near black, got rgb(${darkPixels.right.join(', ')})`,
     );
 
     const progressInitial = await inspectRange(progressSlider);
@@ -730,19 +896,20 @@ async function checkPlaygroundRangeInputs(browser, errors) {
       return next.fillToken === '#0a0a0a' && next.trackToken === '#d4d4d4';
     }, 'light mode range token reversal');
     await centerInView(bloomSlider);
+    await page.waitForFunction(() => !document.documentElement.classList.contains("theme-transitioning"));
     const lightPixels = await sampleRangeTrackPixels(bloomSlider);
     assert(
-      lightPixels.left[0] < 35 && lightPixels.left[1] < 35 && lightPixels.left[2] < 35,
-      `Light filled track should render dark ink, got rgb(${lightPixels.left.join(', ')})`,
+      lightPixels.left[0] < lightPixels.right[0] - 5,
+      `Light fill should darken the cell, got rgb(${lightPixels.left.join(', ')})`,
     );
     assert(
-      lightPixels.right[0] > 180 && lightPixels.right[0] < 235,
-      `Light empty track should render subdued gray, got rgb(${lightPixels.right.join(', ')})`,
+      lightPixels.right[0] > 235,
+      `Light empty track should render near white, got rgb(${lightPixels.right.join(', ')})`,
     );
 
-    // Playground with native range input (perspective-grid) also gets styled & synced
+    // Playground with native range input (endless-board) also gets styled & synced
     await gotoOk(page, '/');
-    const pgStage = await playground(page, 'perspective-grid');
+    const pgStage = await playground(page, 'endless-board');
     await centerInView(pgStage);
     const pgRange = pgStage.locator('input[type="range"]').first();
     await pgRange.waitFor({ state: 'visible', timeout: 5000 });
@@ -751,24 +918,24 @@ async function checkPlaygroundRangeInputs(browser, errors) {
     assert(pgBefore.height >= 20, `Playground range hit target should be >= 20px, got ${pgBefore.height}px`);
     assert.equal(
       pgBefore.progressVar,
-      `${(pgBefore.value * 100).toFixed(2)}%`,
-      `Playground perspective-grid range initial progress mismatch: ${pgBefore.progressVar} for value ${pgBefore.value}`,
+      `${((pgBefore.value - 3) * 50).toFixed(2)}%`,
+      `Playground endless-board range initial progress mismatch: ${pgBefore.progressVar} for value ${pgBefore.value}`,
     );
-    await pgStage.getByRole('button', { name: /unfurl|fold 3d/i }).first().click();
+    await pgRange.press('End');
     await waitUntil(async () => {
       const next = await inspectRange(pgRange);
       return (
         Math.abs(next.value - pgBefore.value) > 0.2 &&
-        next.progressVar === `${(next.value * 100).toFixed(2)}%`
+        next.progressVar === '100.00%'
       );
-    }, 'playground programmatic Unfurl range progress sync');
+    }, 'playground keyboard range progress sync');
   } finally {
     await ctx.close();
   }
   console.log('PASS playground & compact range input styling, contrast, keyboard, programmatic & reset sync');
 }
 
-async function checkReducedMotionAndMobile(browser, errors, tested) {
+async function checkReducedMotionAndMobile(browser, errors) {
   const rm = await openContext(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, errors);
   await gotoOk(rm.page, '/');
   assert(await rm.page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), 'reduced motion active');
@@ -843,8 +1010,6 @@ async function checkReducedMotionAndMobile(browser, errors, tested) {
     await main.locator('h1').first().waitFor({ state: 'visible', timeout: 5000 });
     assert.equal(await main.getByText(/preview unavailable/i).count(), 0, `Error boundary on /components/${slug}`);
     await assertNoOverflow(mob.page, `mobile /components/${slug}`);
-    if (slug === 'tooltip' && !tested.tooltip) tested.tooltip = await testOverlay(mob.page, main.locator('section').first(), 'tooltip');
-    if (slug === 'morph-modal' && !tested.modal) tested.modal = await testOverlay(mob.page, main.locator('section').first(), 'modal');
   }
   await mob.ctx.close();
   console.log(`PASS reduced motion, mobile home & ${SLUGS.length} detail pages`);
@@ -2359,7 +2524,8 @@ const errors = [];
 const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
 try {
   await checkRegistry();
-  const tested = await checkDesktopHome(browser, errors);
+  await checkNewCollection(browser, errors);
+  await checkDesktopHome(browser, errors);
   await checkTheme(browser, errors);
   await checkLiquidTogglePlaygroundCopy(browser, errors);
   await checkTiltCardColorCustomization(browser, errors);
@@ -2368,7 +2534,7 @@ try {
   await checkGoogleSansAndNewInteractiveComponents(browser, errors);
   await checkAsciiFooterSiteFooterAndHuddleMorph(browser, errors);
   await checkFourNewComponents(browser, errors);
-  await checkReducedMotionAndMobile(browser, errors, tested);
+  await checkReducedMotionAndMobile(browser, errors);
   assert.equal(errors.length, 0, `Runtime/hydration errors detected:\n${errors.join('\n')}`);
   console.log('ALL SMOKE CHECKS PASSED');
 } finally { await browser.close(); }

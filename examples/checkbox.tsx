@@ -459,71 +459,65 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </form>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
+      <div data-customize="">
+        <h3>Customize</h3>
+        <div data-settings="">
           <ColorField
             label="Check fill"
             value={customAccentColor ?? resolvedDefaultAccent}
             onChange={setCustomAccentColor}
           />
-        </div>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-neutral-600 dark:text-neutral-400 uppercase">
-            Size
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {(['sm', 'md', 'lg'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={size === s}
-                onClick={() => setSize(s)}
-                className={`cursor-pointer rounded-md px-3 py-1 text-xs font-medium uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
-                  size === s
-                    ? 'bg-[var(--ink)] text-[var(--paper)]'
-                    : 'bg-[var(--surface)] text-neutral-600 dark:text-neutral-400 ring-1 ring-[var(--hairline)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-neutral-600 dark:text-neutral-400 uppercase">
+              Size
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {(['sm', 'md', 'lg'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={size === s}
+                  onClick={() => setSize(s)}
+                  className={`cursor-pointer rounded-md px-3 py-1 text-xs font-medium uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                    size === s
+                      ? 'bg-[var(--ink)] text-[var(--paper)]'
+                      : 'bg-[var(--surface)] text-neutral-600 dark:text-neutral-400 ring-1 ring-[var(--hairline)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-neutral-600 dark:text-neutral-400 uppercase">
-            States &amp; Copy
-          </span>
-          <div className="flex flex-wrap gap-3.5 pt-0.5 text-xs font-medium text-[var(--ink)]">
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={showDescriptions}
-                onChange={(e) => setShowDescriptions(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--ink)]"
-              />
-              Descriptions
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={invalid}
-                onChange={(e) => setInvalid(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--ink)]"
-              />
-              Invalid
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={disabled}
-                onChange={(e) => setDisabled(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[var(--ink)]"
-              />
-              Disabled
-            </label>
-          </div>
+          <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={showDescriptions}
+              onChange={(e) => setShowDescriptions(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-[var(--ink)]"
+            />
+            Descriptions
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={invalid}
+              onChange={(e) => setInvalid(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-[var(--ink)]"
+            />
+            Invalid
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={disabled}
+              onChange={(e) => setDisabled(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-[var(--ink)]"
+            />
+            Disabled
+          </label>
         </div>
       </div>
     </div>

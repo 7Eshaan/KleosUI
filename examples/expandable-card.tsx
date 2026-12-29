@@ -433,169 +433,170 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Responsive customization controls (works cleanly down to 220px width) */}
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:grid-cols-2 sm:p-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
-            Card Aspect
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {CARD_ASPECTS.map((ratio) => (
-              <button
-                key={ratio}
-                type="button"
-                aria-pressed={mediaAspect === ratio}
-                onClick={() => setMediaAspect(ratio)}
-                className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
-                  mediaAspect === ratio
-                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                    : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
-                }`}
-              >
-                {ratio}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
-            Expanded Hero
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {EXPANDED_ASPECTS.map((ratio) => (
-              <button
-                key={ratio}
-                type="button"
-                aria-pressed={expandedMediaAspect === ratio}
-                onClick={() => setExpandedMediaAspect(ratio)}
-                className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
-                  expandedMediaAspect === ratio
-                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                    : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
-                }`}
-              >
-                {ratio}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
-            Spring Feel
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {(Object.keys(SPRING_PRESETS) as SpringKey[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={springKey === key}
-                onClick={() => setSpringKey(key)}
-                className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
-                  springKey === key
-                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                    : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
-                }`}
-              >
-                {SPRING_PRESETS[key].label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="ec-radius"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase"
-            >
-              Corner Radius
-            </label>
-            <span className="font-mono text-[11px] tabular-nums text-[var(--ink)]">
-              {radius}px
+      <div data-customize="">
+        <h3>Customize</h3>
+        <div data-settings="">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
+              Card Aspect
             </span>
+            <div className="flex flex-wrap gap-1.5">
+              {CARD_ASPECTS.map((ratio) => (
+                <button
+                  key={ratio}
+                  type="button"
+                  aria-pressed={mediaAspect === ratio}
+                  onClick={() => setMediaAspect(ratio)}
+                  className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    mediaAspect === ratio
+                      ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                      : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {ratio}
+                </button>
+              ))}
+            </div>
           </div>
-          <input
-            id="ec-radius"
-            type="range"
-            min={8}
-            max={28}
-            step={2}
-            value={radius}
-            onChange={(e) => setRadius(Number(e.target.value))}
-            className="w-full cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
-          />
-        </div>
 
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="ec-blur"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase"
-            >
-              Backdrop Blur
-            </label>
-            <span className="font-mono text-[11px] tabular-nums text-[var(--ink)]">
-              {backdropBlur}px
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
+              Expanded Hero
             </span>
+            <div className="flex flex-wrap gap-1.5">
+              {EXPANDED_ASPECTS.map((ratio) => (
+                <button
+                  key={ratio}
+                  type="button"
+                  aria-pressed={expandedMediaAspect === ratio}
+                  onClick={() => setExpandedMediaAspect(ratio)}
+                  className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    expandedMediaAspect === ratio
+                      ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                      : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {ratio}
+                </button>
+              ))}
+            </div>
           </div>
-          <input
-            id="ec-blur"
-            type="range"
-            min={0}
-            max={18}
-            step={2}
-            value={backdropBlur}
-            onChange={(e) => setBackdropBlur(Number(e.target.value))}
-            className="w-full cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
-          />
-        </div>
 
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
-            Behavior
-          </span>
-          <div className="flex flex-wrap gap-x-3.5 gap-y-2 pt-0.5 text-xs text-[var(--ink)]">
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={enableDetails}
-                onChange={(e) => {
-                  const next = e.target.checked;
-                  setEnableDetails(next);
-                  if (!next) setOpen(false);
-                }}
-                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
-              />
-              Details modal
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={closeOnEscape}
-                onChange={(e) => setCloseOnEscape(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
-              />
-              Escape
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={closeOnOutsideClick}
-                onChange={(e) => setCloseOnOutsideClick(e.target.checked)}
-                className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
-              />
-              Backdrop
-            </label>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
+              Spring Feel
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.keys(SPRING_PRESETS) as SpringKey[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={springKey === key}
+                  onClick={() => setSpringKey(key)}
+                  className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
+                    springKey === key
+                      ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                      : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)]/25 hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {SPRING_PRESETS[key].label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <div className="sm:col-span-2">
-          <ColorField
-            label="Status badge"
-            value={statusColor ?? '#171717'}
-            onChange={setStatusColor}
-          />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="ec-radius"
+                className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase"
+              >
+                Corner Radius
+              </label>
+              <span className="font-mono text-[11px] tabular-nums text-[var(--ink)]">{radius}px</span>
+            </div>
+            <input
+              id="ec-radius"
+              type="range"
+              min={8}
+              max={28}
+              step={2}
+              value={radius}
+              onChange={(e) => setRadius(Number(e.target.value))}
+              className="w-full cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
+            />
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="ec-blur"
+                className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase"
+              >
+                Backdrop Blur
+              </label>
+              <span className="font-mono text-[11px] tabular-nums text-[var(--ink)]">
+                {backdropBlur}px
+              </span>
+            </div>
+            <input
+              id="ec-blur"
+              type="range"
+              min={0}
+              max={18}
+              step={2}
+              value={backdropBlur}
+              onChange={(e) => setBackdropBlur(Number(e.target.value))}
+              className="w-full cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
+            />
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted)] uppercase">
+              Behavior
+            </span>
+            <div className="flex flex-wrap gap-x-3.5 gap-y-2 pt-0.5 text-xs text-[var(--ink)]">
+              <label className="inline-flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={enableDetails}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setEnableDetails(next);
+                    if (!next) setOpen(false);
+                  }}
+                  className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
+                />
+                Details modal
+              </label>
+              <label className="inline-flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={closeOnEscape}
+                  onChange={(e) => setCloseOnEscape(e.target.checked)}
+                  className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
+                />
+                Escape
+              </label>
+              <label className="inline-flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={closeOnOutsideClick}
+                  onChange={(e) => setCloseOnOutsideClick(e.target.checked)}
+                  className="h-3.5 w-3.5 cursor-pointer accent-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] dark:accent-white"
+                />
+                Backdrop
+              </label>
+            </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <ColorField
+              label="Status badge"
+              value={statusColor ?? '#171717'}
+              onChange={setStatusColor}
+            />
+          </div>
         </div>
       </div>
     </div>

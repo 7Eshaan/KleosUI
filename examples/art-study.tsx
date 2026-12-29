@@ -234,62 +234,54 @@ export function ArtStudy({
   return (
     <div className="w-full min-w-0 space-y-5">
       {stage}
-      <div className="grid gap-4 rounded-xl border border-hairline bg-surface p-4 text-sm sm:grid-cols-2">
-        {(["speed", "spacing", config.effect] as const).map((key) => (
-          <label key={key} className="grid gap-2 capitalize">
-            {key} · {options[key]}
-            <input
-              type="range"
-              min={
-                key === "speed"
-                  ? -1
-                  : key === "spacing"
-                    ? 0.75
-                    : key === "pitch"
-                      ? 0.65
-                      : 0
-              }
-              max={key === "spacing" ? 1.3 : 1.5}
-              step={0.01}
-              value={options[key]}
-              onChange={(e) =>
-                setOptions({ ...options, [key]: +e.target.value })
-              }
-            />
-          </label>
-        ))}
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={options.labels}
-            onChange={(e) =>
-              setOptions({ ...options, labels: e.target.checked })
-            }
-          />
-          Corner labels
-        </label>
-        {(["background", "ink"] as const).map((key) => (
-          <ColorField
-            key={key}
-            label={key === "ink" ? "Text and controls" : "Stage background"}
-            value={options[key]!}
-            onChange={(v) => setOptions({ ...options, [key]: v })}
-          />
-        ))}
-        {hero &&
-          (["title", "accent"] as const).map((key) => (
-            <label key={key} className="grid gap-1 capitalize">
-              {key}
+      <div data-customize="">
+        <h3>Customize</h3>
+        <div data-settings="">
+          {(['speed', 'spacing', config.effect] as const).map((key) => (
+            <label key={key} className="grid gap-2 capitalize">
+              <span>
+                {key}
+                <span>{options[key]}</span>
+              </span>
               <input
-                maxLength={18}
-                className="min-w-0 rounded-lg border border-hairline p-2"
+                type="range"
+                min={key === 'speed' ? -1 : key === 'spacing' ? 0.75 : key === 'pitch' ? 0.65 : 0}
+                max={key === 'spacing' ? 1.3 : 1.5}
+                step={0.01}
                 value={options[key]}
-                onChange={(e) =>
-                  setOptions({ ...options, [key]: e.target.value })
-                }
+                onChange={(e) => setOptions({ ...options, [key]: +e.target.value })}
               />
             </label>
           ))}
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={options.labels}
+              onChange={(e) => setOptions({ ...options, labels: e.target.checked })}
+            />
+            Corner labels
+          </label>
+          {(['background', 'ink'] as const).map((key) => (
+            <ColorField
+              key={key}
+              label={key === 'ink' ? 'Text and controls' : 'Stage background'}
+              value={options[key]!}
+              onChange={(v) => setOptions({ ...options, [key]: v })}
+            />
+          ))}
+          {hero &&
+            (['title', 'accent'] as const).map((key) => (
+              <label key={key} className="grid gap-1 capitalize">
+                {key}
+                <input
+                  maxLength={18}
+                  className="min-w-0 rounded-lg border border-hairline p-2"
+                  value={options[key]}
+                  onChange={(e) => setOptions({ ...options, [key]: e.target.value })}
+                />
+              </label>
+            ))}
+        </div>
       </div>
     </div>
   );

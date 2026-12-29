@@ -5,6 +5,40 @@ import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
 import { PlaygroundRangeScope } from "./playground-range-scope";
 
+import ChapterRailDemo, {
+  meta as ChapterRailMeta,
+} from "@/examples/chapter-rail";
+import ContextMeterDemo, {
+  meta as ContextMeterMeta,
+} from "@/examples/context-meter";
+import ActivityRibbonDemo, {
+  meta as ActivityRibbonMeta,
+} from "@/examples/activity-ribbon";
+import TrimRangeDemo, { meta as TrimRangeMeta } from "@/examples/trim-range";
+import FlexCarouselDemo, {
+  meta as FlexCarouselMeta,
+} from "@/examples/flex-carousel";
+import BranchedMenuDemo, {
+  meta as BranchedMenuMeta,
+} from "@/examples/branched-menu";
+import HoldButtonDemo, { meta as HoldButtonMeta } from "@/examples/hold-button";
+import RubberSegmentDemo, {
+  meta as RubberSegmentMeta,
+} from "@/examples/rubber-segment";
+import LaserFlowDemo, { meta as LaserFlowMeta } from "@/examples/laser-flow";
+import EndlessBoardDemo, {
+  meta as EndlessBoardMeta,
+} from "@/examples/endless-board";
+import PhotoFolderDemo, {
+  meta as PhotoFolderMeta,
+} from "@/examples/photo-folder";
+import TraceWaterfallDemo, {
+  meta as TraceWaterfallMeta,
+} from "@/examples/trace-waterfall";
+import WaveGalleryDemo, {
+  meta as WaveGalleryMeta,
+} from "@/examples/wave-gallery";
+import DustRevealDemo, { meta as DustRevealMeta } from "@/examples/dust-reveal";
 import SpiralFluxDemo, { meta as SpiralFluxMeta } from "@/examples/spiral-flux";
 import TunnelFoldSliderDemo, {
   meta as TunnelFoldSliderMeta,
@@ -45,15 +79,9 @@ import ScrollRevealDemo, {
 import ExpandingDockDemo, {
   meta as expandingDockMeta,
 } from "@/examples/expanding-dock";
-import MemberSpotlightDemo, {
-  meta as memberSpotlightMeta,
-} from "@/examples/member-spotlight";
 import ContributionMapDemo, {
   meta as contributionMapMeta,
 } from "@/examples/contribution-map";
-import PerspectiveGridDemo, {
-  meta as perspectiveGridMeta,
-} from "@/examples/perspective-grid";
 import NowPlayingDemo, { meta as nowPlayingMeta } from "@/examples/now-playing";
 import AsciiFooterDemo, {
   meta as asciiFooterMeta,
@@ -94,15 +122,26 @@ import LoaderDemo, { meta as loaderMeta } from "@/examples/loader";
 import AspectRatioDemo, {
   meta as aspectRatioMeta,
 } from "@/examples/aspect-ratio";
-import TabsDemo, { meta as tabsMeta } from "@/examples/tabs";
 import CheckboxDemo, { meta as checkboxMeta } from "@/examples/checkbox";
-import MorphModalDemo, { meta as morphModalMeta } from "@/examples/morph-modal";
-import TooltipDemo, { meta as tooltipMeta } from "@/examples/tooltip";
 import TextRevealDemo, { meta as textRevealMeta } from "@/examples/text-reveal";
 
 export type DemoComponent = ComponentType<{ compact?: boolean }>;
 
 export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
+  "chapter-rail": ChapterRailDemo,
+  "context-meter": ContextMeterDemo,
+  "activity-ribbon": ActivityRibbonDemo,
+  "trim-range": TrimRangeDemo,
+  "flex-carousel": FlexCarouselDemo,
+  "branched-menu": BranchedMenuDemo,
+  "hold-button": HoldButtonDemo,
+  "rubber-segment": RubberSegmentDemo,
+  "laser-flow": LaserFlowDemo,
+  "endless-board": EndlessBoardDemo,
+  "photo-folder": PhotoFolderDemo,
+  "trace-waterfall": TraceWaterfallDemo,
+  "wave-gallery": WaveGalleryDemo,
+  "dust-reveal": DustRevealDemo,
   "spiral-flux": SpiralFluxDemo,
   "tunnel-fold-slider": TunnelFoldSliderDemo,
   "tunnel-hero": TunnelHeroDemo,
@@ -119,9 +158,7 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
   "card-stack-scroll": CardStackScrollDemo,
   "scroll-reveal": ScrollRevealDemo,
   "expanding-dock": ExpandingDockDemo,
-  "member-spotlight": MemberSpotlightDemo,
   "contribution-map": ContributionMapDemo,
-  "perspective-grid": PerspectiveGridDemo,
   "now-playing": NowPlayingDemo,
   "ascii-footer": AsciiFooterDemo,
   "tilt-card": TiltCardDemo,
@@ -140,14 +177,25 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
   "before-after": BeforeAfterDemo,
   loader: LoaderDemo,
   "aspect-ratio": AspectRatioDemo,
-  tabs: TabsDemo,
   checkbox: CheckboxDemo,
-  "morph-modal": MorphModalDemo,
-  tooltip: TooltipDemo,
   "text-reveal": TextRevealDemo,
 };
 
 export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
+  "chapter-rail": ChapterRailMeta,
+  "context-meter": ContextMeterMeta,
+  "activity-ribbon": ActivityRibbonMeta,
+  "trim-range": TrimRangeMeta,
+  "flex-carousel": FlexCarouselMeta,
+  "branched-menu": BranchedMenuMeta,
+  "hold-button": HoldButtonMeta,
+  "rubber-segment": RubberSegmentMeta,
+  "laser-flow": LaserFlowMeta,
+  "endless-board": EndlessBoardMeta,
+  "photo-folder": PhotoFolderMeta,
+  "trace-waterfall": TraceWaterfallMeta,
+  "wave-gallery": WaveGalleryMeta,
+  "dust-reveal": DustRevealMeta,
   "spiral-flux": SpiralFluxMeta,
   "tunnel-fold-slider": TunnelFoldSliderMeta,
   "tunnel-hero": TunnelHeroMeta,
@@ -164,9 +212,7 @@ export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
   "card-stack-scroll": cardStackScrollMeta,
   "scroll-reveal": scrollRevealMeta,
   "expanding-dock": expandingDockMeta,
-  "member-spotlight": memberSpotlightMeta,
   "contribution-map": contributionMapMeta,
-  "perspective-grid": perspectiveGridMeta,
   "now-playing": nowPlayingMeta,
   "ascii-footer": asciiFooterMeta,
   "tilt-card": tiltCardMeta,
@@ -185,10 +231,7 @@ export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
   "before-after": beforeAfterMeta,
   loader: loaderMeta,
   "aspect-ratio": aspectRatioMeta,
-  tabs: tabsMeta,
   checkbox: checkboxMeta,
-  "morph-modal": morphModalMeta,
-  tooltip: tooltipMeta,
   "text-reveal": textRevealMeta,
 };
 

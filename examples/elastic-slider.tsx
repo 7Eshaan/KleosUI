@@ -319,17 +319,17 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Live configuration controls */}
-      <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--panel)] p-4">
+      <div data-customize="">
         <div className="mb-3.5 flex items-center justify-between">
           <span className="font-mono text-[10.5px] font-medium tracking-[0.08em] text-neutral-600 dark:text-neutral-400 uppercase">
-            Controls
+            Customize
           </span>
           <span className="font-mono text-[10.5px] text-neutral-600 dark:text-neutral-400">
             Live code synced
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+        <div data-settings="">
           <div className="sm:col-span-2">
             <ColorField
               label="Track fill"

@@ -1,4 +1,18 @@
 export const COMPONENT_SLUGS = [
+  "chapter-rail",
+  "context-meter",
+  "activity-ribbon",
+  "trim-range",
+  "flex-carousel",
+  "branched-menu",
+  "hold-button",
+  "rubber-segment",
+  "laser-flow",
+  "endless-board",
+  "photo-folder",
+  "trace-waterfall",
+  "wave-gallery",
+  "dust-reveal",
   "spiral-flux",
   "tunnel-fold-slider",
   "tunnel-hero",
@@ -15,9 +29,7 @@ export const COMPONENT_SLUGS = [
   "card-stack-scroll",
   "scroll-reveal",
   "expanding-dock",
-  "member-spotlight",
   "contribution-map",
-  "perspective-grid",
   "now-playing",
   "ascii-footer",
   "tilt-card",
@@ -36,10 +48,7 @@ export const COMPONENT_SLUGS = [
   "before-after",
   "loader",
   "aspect-ratio",
-  "tabs",
   "checkbox",
-  "morph-modal",
-  "tooltip",
   "text-reveal",
 ] as const;
 
@@ -83,6 +92,111 @@ export interface CatalogEntry {
  * All families share uniform #f7f7f7 light / #111111 dark preview stages.
  */
 export const CATALOG: readonly CatalogEntry[] = [
+  {
+    slug: "chapter-rail",
+    name: "Chapter Rail",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Scrub a chaptered timeline with thumbnail previews.",
+  },
+  {
+    slug: "context-meter",
+    name: "Context Meter",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Inspect the token budget of a conversation by category.",
+  },
+  {
+    slug: "activity-ribbon",
+    name: "Activity Ribbon",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Scrub a time series and compare each reading with its predecessor.",
+  },
+  {
+    slug: "trim-range",
+    name: "Trim Range",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Select and audition a clip on a waveform.",
+  },
+  {
+    slug: "flex-carousel",
+    name: "Flex Carousel",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Bend a continuous strip of photographs around the active frame.",
+  },
+  {
+    slug: "branched-menu",
+    name: "Branched Menu",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Navigate grouped links along animated branches.",
+  },
+  {
+    slug: "hold-button",
+    name: "Hold Button",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Confirm an action with a sustained press and a liquid fill.",
+  },
+  {
+    slug: "rubber-segment",
+    name: "Rubber Segment",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Switch views with an elastic, draggable indicator.",
+  },
+  {
+    slug: "laser-flow",
+    name: "Laser Flow",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Light a panel with a responsive beam, drifting mist and cascading filaments.",
+  },
+  {
+    slug: "endless-board",
+    name: "Endless Board",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Explore a repeating photo wall and enlarge any tile.",
+  },
+  {
+    slug: "photo-folder",
+    name: "Photo Folder",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Open a paper folder and fan out a small set of prints.",
+  },
+  {
+    slug: "trace-waterfall",
+    name: "Trace Waterfall",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Inspect overlapping spans on one time scale.",
+  },
+  {
+    slug: "wave-gallery",
+    name: "Wave Gallery",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "A moving wave brings in the next photograph from the point of activation.",
+  },
+  {
+    slug: "dust-reveal",
+    name: "Dust Reveal",
+    family: "Text",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Let readers opt into a spoiler.",
+  },
   {
     slug: "spiral-flux",
     name: "Spiral Flux",
@@ -212,28 +326,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       "Single-shell morphing portfolio navigation dock that expands from a compact pill into section panels with keyboard navigation.",
   },
   {
-    slug: "member-spotlight",
-    name: "Member Spotlight",
-    family: "Media",
-    stageBg: "#f7f7f7",
-    fallbackDescription:
-      "Editorial team portrait strip with spring enlargement, masked kinetic name and role transitions, and monochrome initial tiles.",
-  },
-  {
     slug: "contribution-map",
     name: "Contribution Map",
     family: "Feedback",
     stageBg: "#f7f7f7",
     fallbackDescription:
       "GitHub-style 53-week contribution calendar heatmap with adaptive light/dark intensity scales, day tooltips, and keyboard inspection.",
-  },
-  {
-    slug: "perspective-grid",
-    name: "Perspective Grid",
-    family: "Media",
-    stageBg: "#f7f7f7",
-    fallbackDescription:
-      "Spatial gallery grid with spring-weighted depth response and smooth interactive focus.",
   },
   {
     slug: "now-playing",
@@ -380,36 +478,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       "Adaptive frame container that morphs cleanly between editorial aspect ratios.",
   },
   {
-    slug: "tabs",
-    name: "Tabs",
-    family: "Controls",
-    stageBg: "#f7f7f7",
-    fallbackDescription:
-      "Accessible tabbed navigation powered by Radix with shared-layout spring indicator.",
-  },
-  {
     slug: "checkbox",
     name: "Checkbox",
     family: "Controls",
     stageBg: "#f7f7f7",
     fallbackDescription:
       "Crisp animated checkbox with drawn vector stroke path and tactile spring settle.",
-  },
-  {
-    slug: "morph-modal",
-    name: "Morph Modal",
-    family: "Controls",
-    stageBg: "#f7f7f7",
-    fallbackDescription:
-      "Accessible dialog that seamlessly morphs from its trigger surface into a focused modal.",
-  },
-  {
-    slug: "tooltip",
-    name: "Tooltip",
-    family: "Feedback",
-    stageBg: "#f7f7f7",
-    fallbackDescription:
-      "Directional Radix-backed tooltip with calibrated spring entrance and crisp elevation.",
   },
   {
     slug: "text-reveal",

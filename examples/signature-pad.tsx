@@ -194,14 +194,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </span>
       </div>
 
-      <div className="rounded-xl border border-black/[0.08] bg-white p-4 dark:border-white/[0.1] dark:bg-neutral-950">
+      <div data-customize="">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-500 uppercase dark:text-neutral-400">
-            Parameters
+            Customize
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+        <div data-settings="">
           <div className="sm:col-span-2">
             <ColorField
               label="Signature ink"

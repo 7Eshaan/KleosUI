@@ -281,7 +281,17 @@ export async function loadExampleMeta(
   issues: string[];
 }> {
   const fileUrl = `${pathToFileURL(examplePath).href}?t=${Date.now()}`;
-  const mod = (await import(fileUrl)) as Record<string, unknown>;
+  // Metadata runs under tsx without a browser bundler. Ignore font CSS only
+  // while evaluating demos, leaving their published imports intact.
+  const previous = require.extensions[".css"];
+  require.extensions[".css"] = () => {};
+  let mod: Record<string, unknown>;
+  try {
+    mod = await import(fileUrl);
+  } finally {
+    if (previous) require.extensions[".css"] = previous;
+    else delete require.extensions[".css"];
+  }
   const normalized = normalizeExampleMeta(mod.meta, entry);
   return {
     meta: normalized.meta,

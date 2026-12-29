@@ -217,10 +217,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* External customization controls */}
-      <div className="rounded-xl border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--panel,#fafafa)] p-4">
+      <div data-customize="">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
-            Track, Motion &amp; Palette
+            Customize
           </span>
           {hasCustomColors ? (
             <button
@@ -236,7 +236,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-settings="">
           <label className="flex min-w-0 flex-col gap-1.5">
             <span className="text-xs font-medium text-[var(--ink-muted,#666666)]">
               Track title

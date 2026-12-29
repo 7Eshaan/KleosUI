@@ -158,14 +158,14 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         </span>
       </div>
 
-      <div className="rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:p-4">
+      <div data-customize="">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-medium tracking-[0.08em] text-neutral-600 dark:text-neutral-400 uppercase">
-            Parameters
+            Customize
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+        <div data-settings="">
           <label className="flex min-w-0 flex-col gap-1">
             <span className="text-xs text-neutral-600 dark:text-neutral-400">Prompt label</span>
             <input

@@ -112,7 +112,7 @@ export function AgentActionStrip({
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-2 items-center gap-2 max-sm:*:justify-center max-sm:*:px-1 sm:flex sm:flex-wrap">
       <CopyButton
         text={prompt}
         label="Copy AI prompt"

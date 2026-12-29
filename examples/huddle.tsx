@@ -345,10 +345,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         />
       </div>
 
-      <div className="rounded-xl border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--panel,#fafafa)] p-3.5 sm:p-4">
+      <div data-customize="">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted,#666666)] uppercase">
-            Simulation Controls
+            Customize
           </span>
           <span className="rounded-full border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--surface,#ffffff)] px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--ink-muted,#666666)]">
             {joined
@@ -359,7 +359,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+        <div data-settings="">
           <label className="flex min-w-0 flex-col gap-1.5">
             <span className="text-xs font-medium text-[var(--ink-muted,#666666)]">
               Room title

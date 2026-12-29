@@ -272,20 +272,12 @@ export default async function DocsPage() {
               <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[13px] text-ink">
                 motion/react
               </code>
-              ). Components with accessible overlays or primitives also use
-              focused Radix UI packages (
-              <code className="font-mono text-[12.5px] text-ink">
-                @radix-ui/react-tabs
-              </code>
-              ,{" "}
+              ). Check the dependencies on each component page. Some use
+              additional packages such as{" "}
               <code className="font-mono text-[12.5px] text-ink">
                 @radix-ui/react-dialog
               </code>
-              , or{" "}
-              <code className="font-mono text-[12.5px] text-ink">
-                @radix-ui/react-tooltip
-              </code>
-              ) listed explicitly in each component&apos;s metadata.
+              , while others need only React.
             </p>
 
             <div className="mt-5 space-y-4">

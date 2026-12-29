@@ -373,103 +373,103 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Controls */}
-      <div
-        onPointerDown={(event) => event.stopPropagation()}
-        className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hairline,rgba(0,0,0,0.1))] bg-[var(--panel,#fafafa)] p-4 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
-            Preview Panel
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {TAB_BUTTONS.map((btn) => (
-              <button
-                key={btn.label}
-                type="button"
-                aria-pressed={activeTab === btn.id}
-                onClick={() => {
-                  setActiveTab(btn.id);
-                  setStatusMessage(
-                    btn.id
-                      ? `Active panel · ${btn.id}`
-                      : 'Collapsed · hover or focus a tab to expand',
-                  );
-                }}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
-                  activeTab === btn.id
-                    ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
-                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
-                }`}
-              >
-                {btn.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
-            Position
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { value: 'inline', label: 'Inline' },
-                { value: 'fixed', label: 'Fixed bottom' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={position === opt.value}
-                onClick={() => setPosition(opt.value)}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
-                  position === opt.value
-                    ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
-                    : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="dock-close-delay"
-              className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase"
-            >
-              Close Delay
-            </label>
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#666666)]">
-              {closeDelayMs}ms
+      <div data-customize="">
+        <h3>Customize</h3>
+        <div onPointerDown={(event) => event.stopPropagation()} data-settings="">
+          <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
+              Preview Panel
             </span>
+            <div className="flex flex-wrap gap-1.5">
+              {TAB_BUTTONS.map((btn) => (
+                <button
+                  key={btn.label}
+                  type="button"
+                  aria-pressed={activeTab === btn.id}
+                  onClick={() => {
+                    setActiveTab(btn.id);
+                    setStatusMessage(
+                      btn.id
+                        ? `Active panel · ${btn.id}`
+                        : 'Collapsed · hover or focus a tab to expand',
+                    );
+                  }}
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
+                    activeTab === btn.id
+                      ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                      : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <input
-            id="dock-close-delay"
-            type="range"
-            min={0}
-            max={400}
-            step={20}
-            value={closeDelayMs}
-            onChange={(e) => setCloseDelayMs(Number(e.target.value))}
-            className="accent-[var(--ink,#000000)]"
+
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase">
+              Position
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { value: 'inline', label: 'Inline' },
+                  { value: 'fixed', label: 'Fixed bottom' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={position === opt.value}
+                  onClick={() => setPosition(opt.value)}
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#000000)] ${
+                    position === opt.value
+                      ? 'bg-[var(--ink,#000000)] text-[var(--paper,#ffffff)]'
+                      : 'bg-[var(--surface,#ffffff)] text-[var(--ink-muted,#666666)] ring-1 ring-[var(--hairline,rgba(0,0,0,0.1))] hover:text-[var(--ink,#000000)] dark:hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="dock-close-delay"
+                className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-muted,#666666)] uppercase"
+              >
+                Close Delay
+              </label>
+              <span className="font-mono text-xs tabular-nums text-[var(--ink-muted,#666666)]">
+                {closeDelayMs}ms
+              </span>
+            </div>
+            <input
+              id="dock-close-delay"
+              type="range"
+              min={0}
+              max={400}
+              step={20}
+              value={closeDelayMs}
+              onChange={(e) => setCloseDelayMs(Number(e.target.value))}
+              className="accent-[var(--ink,#000000)]"
+            />
+          </div>
+
+          <ColorField
+            label="Dock surface"
+            value={surfaceColor ?? defaultSurfaceHex}
+            onChange={setSurfaceColor}
+          />
+
+          <ColorField
+            label="Accent"
+            value={accentColor ?? defaultAccentHex}
+            onChange={setAccentColor}
           />
         </div>
-
-        <ColorField
-          label="Dock surface"
-          value={surfaceColor ?? defaultSurfaceHex}
-          onChange={setSurfaceColor}
-        />
-
-        <ColorField
-          label="Accent"
-          value={accentColor ?? defaultAccentHex}
-          onChange={setAccentColor}
-        />
       </div>
     </div>
   );

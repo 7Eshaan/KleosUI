@@ -290,154 +290,155 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-black/[0.08] bg-white p-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-white/[0.1] dark:bg-neutral-950">
-        <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-4">
-          <ColorField
-            label="Text ink"
-            value={resolvedForegroundHex}
-            onChange={setCustomForeground}
-          />
-          <ColorField
-            label="Sweep start"
-            value={resolvedStops[0]}
-            onChange={(hex) => handleStopChange(0, hex)}
-          />
-          <ColorField
-            label="Sweep mid"
-            value={resolvedStops[1]}
-            onChange={(hex) => handleStopChange(1, hex)}
-          />
-          <ColorField
-            label="Sweep end"
-            value={resolvedStops[2]}
-            onChange={(hex) => handleStopChange(2, hex)}
-          />
-        </div>
+      <div data-customize="">
+        <h3>Customize</h3>
+        <div data-settings="">
+          <>
+            <ColorField
+              label="Text ink"
+              value={resolvedForegroundHex}
+              onChange={setCustomForeground}
+            />
+            <ColorField
+              label="Sweep start"
+              value={resolvedStops[0]}
+              onChange={(hex) => handleStopChange(0, hex)}
+            />
+            <ColorField
+              label="Sweep mid"
+              value={resolvedStops[1]}
+              onChange={(hex) => handleStopChange(1, hex)}
+            />
+            <ColorField
+              label="Sweep end"
+              value={resolvedStops[2]}
+              onChange={(hex) => handleStopChange(2, hex)}
+            />
+          </>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400">
-            Phrase Presets
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {Object.entries(WORD_SETS).map(([key, set]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={wordSetKey === key}
-                onClick={() => handleSelectWordSet(key)}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
-                  wordSetKey === key
-                    ? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
-                    : 'bg-white text-neutral-600 ring-1 ring-black/[0.1] hover:text-neutral-950 dark:bg-neutral-950 dark:text-neutral-400 dark:ring-white/[0.12] dark:hover:bg-neutral-900 dark:hover:text-white'
-                }`}
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400">
+              Phrase Presets
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {Object.entries(WORD_SETS).map(([key, set]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={wordSetKey === key}
+                  onClick={() => handleSelectWordSet(key)}
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-white ${
+                    wordSetKey === key
+                      ? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
+                      : 'bg-white text-neutral-600 ring-1 ring-black/[0.1] hover:text-neutral-950 dark:bg-neutral-950 dark:text-neutral-400 dark:ring-white/[0.12] dark:hover:bg-neutral-900 dark:hover:text-white'
+                  }`}
+                >
+                  {set.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="chromatic-prefix"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+            >
+              Prefix
+            </label>
+            <input
+              id="chromatic-prefix"
+              type="text"
+              value={prefix}
+              onChange={(e) => {
+                setWordSetKey('custom');
+                setPrefix(e.target.value);
+              }}
+              placeholder="Make it "
+              className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="chromatic-words"
+              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+            >
+              Rotating Words (comma-separated)
+            </label>
+            <input
+              id="chromatic-words"
+              type="text"
+              value={wordsInput}
+              onChange={(e) => {
+                setWordSetKey('custom');
+                setWordsInput(e.target.value);
+              }}
+              placeholder="luminous, tactile, effortless"
+              className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="chromatic-duration"
+                className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
               >
-                {set.label}
-              </button>
-            ))}
+                Sweep Duration
+              </label>
+              <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
+                {duration.toFixed(2)}s
+              </span>
+            </div>
+            <input
+              id="chromatic-duration"
+              type="range"
+              min={0.35}
+              max={1.6}
+              step={0.05}
+              value={duration}
+              onChange={(e) => setDuration(Number(e.target.value))}
+              className="accent-neutral-950 dark:accent-white"
+            />
           </div>
-        </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="chromatic-prefix"
-            className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-          >
-            Prefix
-          </label>
-          <input
-            id="chromatic-prefix"
-            type="text"
-            value={prefix}
-            onChange={(e) => {
-              setWordSetKey('custom');
-              setPrefix(e.target.value);
-            }}
-            placeholder="Make it "
-            className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="chromatic-words"
-            className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-          >
-            Rotating Words (comma-separated)
-          </label>
-          <input
-            id="chromatic-words"
-            type="text"
-            value={wordsInput}
-            onChange={(e) => {
-              setWordSetKey('custom');
-              setWordsInput(e.target.value);
-            }}
-            placeholder="luminous, tactile, effortless"
-            className="w-full min-w-0 rounded-md border border-black/[0.12] bg-white px-2.5 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:border-white/[0.14] dark:bg-black dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus-visible:outline-white"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="chromatic-duration"
-              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-            >
-              Sweep Duration
-            </label>
-            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
-              {duration.toFixed(2)}s
-            </span>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="chromatic-pause"
+                className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+              >
+                Hold Pause
+              </label>
+              <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
+                {pause.toFixed(1)}s
+              </span>
+            </div>
+            <input
+              id="chromatic-pause"
+              type="range"
+              min={0.8}
+              max={4.0}
+              step={0.1}
+              value={pause}
+              onChange={(e) => setPause(Number(e.target.value))}
+              className="accent-neutral-950 dark:accent-white"
+            />
           </div>
-          <input
-            id="chromatic-duration"
-            type="range"
-            min={0.35}
-            max={1.6}
-            step={0.05}
-            value={duration}
-            onChange={(e) => setDuration(Number(e.target.value))}
-            className="accent-neutral-950 dark:accent-white"
-          />
-        </div>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="chromatic-pause"
-              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-            >
-              Hold Pause
-            </label>
-            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
-              {pause.toFixed(1)}s
-            </span>
-          </div>
-          <input
-            id="chromatic-pause"
-            type="range"
-            min={0.8}
-            max={4.0}
-            step={0.1}
-            value={pause}
-            onChange={(e) => setPause(Number(e.target.value))}
-            className="accent-neutral-950 dark:accent-white"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="chromatic-split"
-              className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
-            >
-              Optical Fringe
-            </label>
-            <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
-              {chromaticOffset.toFixed(1)}px
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="chromatic-split"
+                className="text-[11px] font-medium tracking-[0.06em] text-neutral-500 uppercase dark:text-neutral-400"
+              >
+                Optical Fringe
+              </label>
+              <span className="font-mono text-xs tabular-nums text-neutral-700 dark:text-neutral-300">
+                {chromaticOffset.toFixed(1)}px
+              </span>
+            </div>
             <input
               id="chromatic-split"
               type="range"
@@ -448,16 +449,16 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
               onChange={(e) => setChromaticOffset(Number(e.target.value))}
               className="min-w-0 flex-1 accent-neutral-950 dark:accent-white"
             />
-            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-neutral-950 dark:text-neutral-100">
-              <input
-                type="checkbox"
-                checked={loop}
-                onChange={(e) => setLoop(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-neutral-950 dark:accent-white"
-              />
-              Loop
-            </label>
           </div>
+          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-neutral-950 dark:text-neutral-100">
+            <input
+              type="checkbox"
+              checked={loop}
+              onChange={(e) => setLoop(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-neutral-950 dark:accent-white"
+            />
+            Loop
+          </label>
         </div>
       </div>
     </div>

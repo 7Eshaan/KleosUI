@@ -1,3 +1,6 @@
+"use client";
+
+import { useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   CATALOG,
@@ -13,13 +16,40 @@ const FAMILIES_ORDER: ComponentFamily[] = [
   "Feedback",
 ];
 
-export function ComponentSidebar({ activeSlug }: { activeSlug: ComponentSlug }) {
+export function ComponentSidebar({
+  activeSlug,
+}: {
+  activeSlug: ComponentSlug;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = list.current;
+    const link = viewport?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!viewport || !link) return;
+    // Scroll just the index, keeping fragment links and the page position intact.
+    const reveal = () => {
+      const item = link.getBoundingClientRect();
+      const box = viewport.getBoundingClientRect();
+      if (item.top < box.top || item.bottom > box.bottom) {
+        viewport.scrollTop +=
+          item.top - box.top - (box.height - item.height) / 2;
+      }
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(viewport);
+    reveal();
+    return () => observer.disconnect();
+  }, [activeSlug]);
+
   return (
     <aside
       aria-label="Component index"
-      className="hidden lg:block lg:w-[224px] lg:shrink-0"
+      className="sticky top-[100px] hidden lg:block lg:w-[224px] lg:shrink-0"
     >
-      <div className="sticky top-[100px] max-h-[calc(100dvh-124px)] overflow-y-auto pr-4 kleos-scroll">
+      <div
+        ref={list}
+        className="max-h-[calc(100dvh-124px)] overflow-y-auto pr-4 kleos-scroll"
+      >
         <div className="space-y-6">
           {FAMILIES_ORDER.map((family) => {
             const items = CATALOG.filter((item) => item.family === family);

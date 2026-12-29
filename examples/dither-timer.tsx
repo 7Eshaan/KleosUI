@@ -147,10 +147,10 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
         />
       </div>
 
-      <div className="rounded-xl border border-[var(--hairline)] bg-[var(--panel)] p-3.5 sm:p-4">
+      <div data-customize="">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--ink-muted)] uppercase">
-            Parameters
+            Customize
           </span>
           <span
             data-timer-completions={completions}
@@ -160,7 +160,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">
+        <div data-settings="">
           <div className="flex min-w-0 flex-col gap-1.5">
             <span className="text-xs font-medium text-[var(--ink-muted)]">
               Duration preset
