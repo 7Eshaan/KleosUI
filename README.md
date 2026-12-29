@@ -1,4 +1,4 @@
-[![KleosUI — Interfaces in motion](./public/images/og.png)](https://kleosui.vercel.app/)
+[![KleosUI — Interfaces in motion](./docs/previews/hero.gif)](https://kleosui.vercel.app/)
 
 # KleosUI
 
