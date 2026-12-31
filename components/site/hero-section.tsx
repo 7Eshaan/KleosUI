@@ -9,7 +9,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import Image from "next/image";
+import { DitherVeil } from "@/components/kleos/dither-veil";
 import Link from "next/link";
 import { useRef, useSyncExternalStore } from "react";
 
@@ -65,11 +65,8 @@ export function HeroSection() {
     mass: 0.7,
   });
 
-  const horseX = useTransform(smoothX, [-1, 1], [-5, 5]);
-  const horseY = useTransform(smoothY, [-1, 1], [-4, 4]);
-
-  const orbitX = useTransform(smoothX, [-1, 1], [8, -8]);
-  const orbitY = useTransform(smoothY, [-1, 1], [6, -6]);
+  const portraitX = useTransform(smoothX, [-1, 1], [-5, 5]);
+  const portraitY = useTransform(smoothY, [-1, 1], [-4, 4]);
 
   const starX = useTransform(smoothX, [-1, 1], [-12, 12]);
   const starY = useTransform(smoothY, [-1, 1], [-9, 9]);
@@ -158,59 +155,23 @@ export function HeroSection() {
           </motion.div>
         </div>
 
-        {/* Right sculptural monochrome Pegasus engraving + neutral constellation */}
+        {/* Interactive Hermes portrait and constellation */}
         <div className="relative mx-auto w-full max-w-[540px] select-none md:mx-0 md:max-w-none">
-          <div className="relative aspect-[3/2] w-full">
-            {/* Sparse elliptical orbital lines behind the engraving */}
-            <motion.svg
-              viewBox="0 0 640 426"
-              fill="none"
-              aria-hidden="true"
-              style={allowAmbientMotion ? { x: orbitX, y: orbitY } : undefined}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.85, delay: 0.16, ease: EASE_SWISS }}
-              className="pointer-events-none absolute -inset-[5%] h-[110%] w-[110%] overflow-visible text-ink"
-            >
-              <ellipse
-                cx="326"
-                cy="218"
-                rx="286"
-                ry="128"
-                transform="rotate(-17 326 218)"
-                stroke="currentColor"
-                strokeWidth="0.95"
-                className="opacity-[0.14] dark:opacity-[0.18]"
-              />
-              <ellipse
-                cx="312"
-                cy="226"
-                rx="252"
-                ry="158"
-                transform="rotate(9 312 226)"
-                stroke="currentColor"
-                strokeWidth="0.85"
-                strokeDasharray="3 6"
-                className="opacity-[0.09] dark:opacity-[0.12]"
-              />
-            </motion.svg>
-
-            {/* Neutral black engraving on white (light) and luminous white engraving on true black (dark) */}
+          <div className="relative aspect-[5/4] w-full md:aspect-[3/2]">
             <motion.div
-              style={allowAmbientMotion ? { x: horseX, y: horseY } : undefined}
+              style={allowAmbientMotion ? { x: portraitX, y: portraitY } : undefined}
               initial={{ opacity: 0, scale: 0.975, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.78, delay: 0.06, ease: EASE_SWISS }}
-              className="relative h-full w-full mix-blend-multiply dark:mix-blend-screen"
+              className="absolute inset-x-[6%] inset-y-0 md:-inset-y-[15%]"
             >
-              <Image
-                src="/images/pegasus.png"
-                alt="Monochrome engraving of a winged Pegasus in mid-flight"
-                fill
-                priority
-                quality={95}
-                sizes="(max-width: 768px) 92vw, 53vw"
-                className="object-contain [filter:grayscale(1)_contrast(1.12)_brightness(1.02)] dark:[filter:grayscale(1)_brightness(1.02)_contrast(1.14)_invert(1)_brightness(0.95)]"
+              <DitherVeil
+                src="/images/studies/hermes.webp"
+                alt="Reveal Hermes in iridescent chrome"
+                height="100%"
+                pixelSize={1}
+                radius={145}
+                transparent
               />
             </motion.div>
 
@@ -220,7 +181,6 @@ export function HeroSection() {
               style={allowAmbientMotion ? { x: starX, y: starY } : undefined}
               className="pointer-events-none absolute inset-0"
             >
-              {/* Star 1: upper-left negative space above head/mane */}
               <motion.span
                 className="absolute left-[11%] top-[7%] text-ink dark:drop-shadow-[0_0_6px_rgba(255,255,255,0.3)]"
                 animate={
@@ -240,7 +200,6 @@ export function HeroSection() {
                 <FourPointStar size={14} />
               </motion.span>
 
-              {/* Star 2: mid-right negative space below wingtips and above tail */}
               <motion.span
                 className="absolute right-[7%] top-[40%] text-ink dark:drop-shadow-[0_0_6px_rgba(255,255,255,0.3)]"
                 animate={
@@ -265,7 +224,6 @@ export function HeroSection() {
                 <FourPointStar size={18} />
               </motion.span>
 
-              {/* Star 3: lower-left negative space beneath forelegs */}
               <motion.span
                 className="absolute bottom-[13%] left-[29%] text-ink dark:drop-shadow-[0_0_6px_rgba(255,255,255,0.3)]"
                 animate={

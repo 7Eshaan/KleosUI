@@ -22,6 +22,7 @@ const defaults = {
   brightness: 0,
   fit: "contain",
   scale: 0.86,
+  transparent: false,
   ink: "#0b0b0c",
   paper: "#f4f1ea",
   rimColor: "#a78bfa",
@@ -37,7 +38,8 @@ export const meta = docs(
   [
     ["src", "string", "Image URL, served locally or with CORS enabled."],
     ["alt", "string", "Accessible photo description."],
-    ["height", "number", "Stage height in pixels.", "520"],
+    ["height", "number | string", "Stage height in pixels or a CSS length.", "520"],
+    ["transparent", "boolean", "Leave the area around the image and its cutouts transparent.", "false"],
     ["pixelSize", "number", "Width of each dither cell in pixels.", "2"],
     ["radius", "number", "Reveal radius in pixels.", "200"],
     [
@@ -121,6 +123,7 @@ export default function Demo({ compact = false }: { compact?: boolean }) {
             brightness: ["Brightness", -0.4, 0.4, 0.01],
             fit: ["Image fit", ["cover", "contain"]],
             scale: ["Image scale", 0.4, 1, 0.01],
+            transparent: ["Transparent background"],
             ink: ["Ink"],
             paper: ["Paper"],
             rimColor: ["Rim color"],

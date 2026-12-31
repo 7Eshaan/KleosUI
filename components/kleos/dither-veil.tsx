@@ -24,7 +24,8 @@ export interface DitherVeilProps {
   reverse?: boolean;
   wander?: boolean;
   burst?: boolean;
-  height?: number;
+  height?: number | string;
+  transparent?: boolean;
   className?: string;
 }
 
@@ -100,6 +101,7 @@ export function DitherVeil({
   wander = false,
   burst = true,
   height: stageHeight = 520,
+  transparent = false,
   className,
 }: DitherVeilProps) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -201,6 +203,10 @@ export function DitherVeil({
         );
       for (let i = 0; i < field.length; i++) {
         const k = i * 4;
+        if (transparent && order[i] < 0) {
+          data[k + 3] = 0;
+          continue;
+        }
         for (let c = 0; c < 3; c++) {
           data[k + c] =
             data[k + 3] < 128
@@ -390,6 +396,7 @@ export function DitherVeil({
     pattern,
     palette,
     levels,
+    transparent,
     ink,
     paper,
     rimColor,
@@ -420,7 +427,7 @@ export function DitherVeil({
         height: stageHeight,
         padding: 0,
         border: 0,
-        background: ink,
+        background: transparent ? "transparent" : ink,
         cursor: "crosshair",
         touchAction: "pan-y",
         outlineOffset: -4,
