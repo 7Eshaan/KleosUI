@@ -6,7 +6,7 @@ const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
 const studies = ['spiral-flux', 'tunnel-fold-slider', 'tunnel-hero'];
 const collection = [
-  'dither-veil', 'arc-list', 'globe', 'voxel-arc', 'simple-graph',
+  'theme-toggle', 'dither-veil', 'arc-list', 'globe', 'voxel-arc', 'simple-graph',
   'circle-gallery', 'hover-preview', 'preloader', 'liquid-swap',
   'liquid-bars', 'gradient-bars', 'tumble-carousel', 'card-spread', 'shader-card',
   'chapter-rail',
@@ -215,6 +215,26 @@ async function checkNewCollection(browser, errors) {
           assert.equal(await copy(code), original, slug + ' resets usage');
         }
         switch (slug) {
+          case 'theme-toggle': {
+            const target = mobile ? 'light' : 'dark';
+            const toggle = button(/Switch to (light|dark) mode/);
+            await activate(toggle);
+            await waitForTheme(page, target);
+            await headerThemeButton(page, mobile ? 'dark' : 'light').waitFor();
+            if (mobile) {
+              assert.equal(await page.locator('html.theme-transitioning').count(), 0);
+            } else {
+              await waitUntil(() => page.evaluate(() => document.getAnimations().some(
+                animation => animation.animationName === 'kleos-theme-sweep' &&
+                  animation.effect.getTiming().duration === 900,
+              )), 'portfolio theme sweep');
+            }
+            await page.waitForFunction(() => !document.documentElement.classList.contains('theme-transitioning'));
+            await activate(toggle);
+            await waitForTheme(page, mobile ? 'dark' : 'light');
+            await page.waitForFunction(() => !document.documentElement.classList.contains('theme-transitioning'));
+            break;
+          }
           case 'dither-veil': {
             const veil = button('Hermes in iridescent chrome');
             const canvas = veil.locator('canvas');

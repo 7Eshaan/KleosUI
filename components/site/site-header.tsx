@@ -90,7 +90,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
               </kbd>
             </button>
 
-            <ThemeToggle size="desktop" />
+            <ThemeToggle />
 
             <a
               href={GITHUB_URL}
@@ -108,7 +108,7 @@ export function SiteHeader({ descriptions }: SiteHeaderProps) {
 
           {/* Mobile controls (theme toggle always visible outside menu) */}
           <div className="flex items-center gap-2 md:hidden">
-            <ThemeToggle size="mobile" />
+            <ThemeToggle size={36} />
 
             <button
               type="button"

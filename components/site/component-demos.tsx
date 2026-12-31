@@ -5,6 +5,7 @@ import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
 import { PlaygroundRangeScope } from "./playground-range-scope";
 
+import ThemeToggleDemo, { meta as themeToggleMeta } from "@/examples/theme-toggle";
 import DitherVeilDemo, { meta as DitherVeilMeta } from "@/examples/dither-veil";
 import ArcListDemo, { meta as ArcListMeta } from "@/examples/arc-list";
 import GlobeDemo, { meta as GlobeMeta } from "@/examples/globe";
@@ -152,6 +153,7 @@ import TextRevealDemo, { meta as textRevealMeta } from "@/examples/text-reveal";
 export type DemoComponent = ComponentType<{ compact?: boolean }>;
 
 export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
+  "theme-toggle": ThemeToggleDemo,
   "dither-veil": DitherVeilDemo,
   "arc-list": ArcListDemo,
   globe: GlobeDemo,
@@ -220,6 +222,7 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
 };
 
 export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
+  "theme-toggle": themeToggleMeta,
   "dither-veil": DitherVeilMeta,
   "arc-list": ArcListMeta,
   globe: GlobeMeta,

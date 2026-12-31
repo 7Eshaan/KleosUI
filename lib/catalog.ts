@@ -1,4 +1,5 @@
 export const COMPONENT_SLUGS = [
+  "theme-toggle",
   "dither-veil",
   "arc-list",
   "globe",
@@ -106,6 +107,13 @@ export interface CatalogEntry {
  * All families share uniform #f7f7f7 light / #111111 dark preview stages.
  */
 export const CATALOG: readonly CatalogEntry[] = [
+  {
+    slug: "theme-toggle",
+    name: "Theme Toggle",
+    family: "Controls",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Switch between light and dark with a soft radial sweep.",
+  },
   {
     slug: "dither-veil",
     name: "Dither Veil",

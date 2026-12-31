@@ -2,24 +2,13 @@
 
 import {
   type ReactNode,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useSyncExternalStore,
 } from "react";
-import { flushSync } from "react-dom";
 import { THEME_STORAGE_KEY, type Theme } from "./theme-config";
 
 export { THEME_STORAGE_KEY, type Theme };
-
-interface ViewTransitionLike {
-  ready: Promise<void>;
-  finished: Promise<void>;
-}
-
-type DocumentWithViewTransition = Document & {
-  startViewTransition?: (updateCallback: () => void) => ViewTransitionLike;
-};
 
 const listeners = new Set<() => void>();
 let currentTheme: Theme | null = null;
@@ -78,19 +67,9 @@ function applyThemeAttribute(theme: Theme) {
   }
 }
 
-function commitTheme(theme: Theme, synchronous = false) {
+function commitTheme(theme: Theme) {
   currentTheme = theme;
   applyThemeAttribute(theme);
-  if (synchronous) {
-    try {
-      flushSync(() => {
-        notifyListeners();
-      });
-      return;
-    } catch {
-      // Fall through to standard notification if already inside a render/commit
-    }
-  }
   notifyListeners();
 }
 
@@ -121,81 +100,9 @@ function getServerThemeSnapshot(): Theme {
 
 const subscribeNoop = () => () => {};
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return true;
-  }
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-export function setExplicitTheme(
-  next: Theme,
-  triggerEl?: HTMLElement | null,
-) {
-  const wrote = writeStoredTheme(next);
-  memoryOverride = wrote ? null : next;
-
-  if (typeof document === "undefined") {
-    commitTheme(next);
-    return;
-  }
-
-  const doc = document as DocumentWithViewTransition;
-  const canAnimateReveal =
-    typeof doc.startViewTransition === "function" && !prefersReducedMotion();
-
-  if (!canAnimateReveal || !doc.startViewTransition) {
-    commitTheme(next);
-    return;
-  }
-
-  const rect = triggerEl?.getBoundingClientRect();
-  const originX = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
-  const originY = rect ? rect.top + rect.height / 2 : 38;
-  const endRadius = Math.hypot(
-    Math.max(originX, window.innerWidth - originX),
-    Math.max(originY, window.innerHeight - originY),
-  );
-
-  const root = document.documentElement;
-  root.classList.add("theme-transitioning");
-
-  try {
-    const transition = doc.startViewTransition(() => {
-      commitTheme(next, true);
-    });
-
-    transition.ready
-      .then(() => {
-        root.animate(
-          {
-            clipPath: [
-              `circle(0px at ${originX}px ${originY}px)`,
-              `circle(${endRadius}px at ${originX}px ${originY}px)`,
-            ],
-          },
-          {
-            duration: 480,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            pseudoElement: "::view-transition-new(root)",
-          },
-        );
-      })
-      .catch(() => {
-        // Ignore aborted or unsupported transition animations
-      });
-
-    transition.finished
-      .catch(() => {
-        // Ignore transition cancellation
-      })
-      .finally(() => {
-        root.classList.remove("theme-transitioning");
-      });
-  } catch {
-    root.classList.remove("theme-transitioning");
-    commitTheme(next);
-  }
+export function setExplicitTheme(next: Theme) {
+  memoryOverride = writeStoredTheme(next) ? null : next;
+  commitTheme(next);
 }
 
 export function useTheme() {
@@ -210,24 +117,7 @@ export function useTheme() {
     () => false,
   );
 
-  const setTheme = useCallback(
-    (next: Theme, triggerEl?: HTMLElement | null) => {
-      setExplicitTheme(next, triggerEl);
-    },
-    [],
-  );
-
-  const toggleTheme = useCallback((triggerEl?: HTMLElement | null) => {
-    const current = getThemeSnapshot();
-    setExplicitTheme(current === "dark" ? "light" : "dark", triggerEl);
-  }, []);
-
-  return {
-    theme,
-    mounted,
-    setTheme,
-    toggleTheme,
-  };
+  return { theme, mounted, setTheme: setExplicitTheme };
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

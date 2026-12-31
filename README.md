@@ -2,7 +2,7 @@
 
 # KleosUI
 
-**65 free, open-source React components.** Every component comes with a live playground and the full TypeScript source. Tune the interaction, copy one file, and make it your own. No account, paid tier, or KleosUI runtime required.
+**66 free, open-source React components.** Every component comes with a live playground and the full TypeScript source. Tune the interaction, copy one file, and make it your own. No account, paid tier, or KleosUI runtime required.
 
 **[Browse the gallery](https://kleosui.vercel.app/#components)** · [Quick start](#quick-start) · [All components](#all-components) · [Docs](https://kleosui.vercel.app/docs) · [Contributing](./CONTRIBUTING.md)
 
@@ -73,9 +73,9 @@ Every link opens a working demo. To install another component, use the last part
 npx shadcn@latest add https://kleosui.vercel.app/r/chapter-rail.json
 ```
 
-### Controls (14)
+### Controls (15)
 
-[Branched Menu](https://kleosui.vercel.app/components/branched-menu) · [Checkbox](https://kleosui.vercel.app/components/checkbox) · [Elastic Slider](https://kleosui.vercel.app/components/elastic-slider) · [Expanding Dock](https://kleosui.vercel.app/components/expanding-dock) · [Hold Button](https://kleosui.vercel.app/components/hold-button) · [Liquid Metal](https://kleosui.vercel.app/components/liquid-metal) · [Liquid Toggle](https://kleosui.vercel.app/components/liquid-toggle) · [Page Section Nav](https://kleosui.vercel.app/components/page-section-nav) · [Range Histogram Slider](https://kleosui.vercel.app/components/range-histogram-slider) · [Ribbed Light](https://kleosui.vercel.app/components/ribbed-light) · [Rubber Segment](https://kleosui.vercel.app/components/rubber-segment) · [Signature Pad](https://kleosui.vercel.app/components/signature-pad) · [Slide to Confirm](https://kleosui.vercel.app/components/slide-to-confirm) · [Trim Range](https://kleosui.vercel.app/components/trim-range)
+[Branched Menu](https://kleosui.vercel.app/components/branched-menu) · [Checkbox](https://kleosui.vercel.app/components/checkbox) · [Elastic Slider](https://kleosui.vercel.app/components/elastic-slider) · [Expanding Dock](https://kleosui.vercel.app/components/expanding-dock) · [Hold Button](https://kleosui.vercel.app/components/hold-button) · [Liquid Metal](https://kleosui.vercel.app/components/liquid-metal) · [Liquid Toggle](https://kleosui.vercel.app/components/liquid-toggle) · [Page Section Nav](https://kleosui.vercel.app/components/page-section-nav) · [Range Histogram Slider](https://kleosui.vercel.app/components/range-histogram-slider) · [Ribbed Light](https://kleosui.vercel.app/components/ribbed-light) · [Rubber Segment](https://kleosui.vercel.app/components/rubber-segment) · [Signature Pad](https://kleosui.vercel.app/components/signature-pad) · [Slide to Confirm](https://kleosui.vercel.app/components/slide-to-confirm) · [Theme Toggle](https://kleosui.vercel.app/components/theme-toggle) · [Trim Range](https://kleosui.vercel.app/components/trim-range)
 
 ### Media (33)
 
