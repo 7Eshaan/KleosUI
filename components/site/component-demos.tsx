@@ -5,6 +5,30 @@ import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 import { DemoErrorBoundary } from "./demo-error-boundary";
 import { PlaygroundRangeScope } from "./playground-range-scope";
 
+import DitherVeilDemo, { meta as DitherVeilMeta } from "@/examples/dither-veil";
+import ArcListDemo, { meta as ArcListMeta } from "@/examples/arc-list";
+import GlobeDemo, { meta as GlobeMeta } from "@/examples/globe";
+import VoxelArcDemo, { meta as VoxelArcMeta } from "@/examples/voxel-arc";
+import SimpleGraphDemo, {
+  meta as SimpleGraphMeta,
+} from "@/examples/simple-graph";
+import CircleGalleryDemo, {
+  meta as CircleGalleryMeta,
+} from "@/examples/circle-gallery";
+import HoverPreviewDemo, {
+  meta as HoverPreviewMeta,
+} from "@/examples/hover-preview";
+import PreloaderDemo, { meta as PreloaderMeta } from "@/examples/preloader";
+import LiquidSwapDemo, { meta as LiquidSwapMeta } from "@/examples/liquid-swap";
+import LiquidBarsDemo, { meta as LiquidBarsMeta } from "@/examples/liquid-bars";
+import GradientBarsDemo, {
+  meta as GradientBarsMeta,
+} from "@/examples/gradient-bars";
+import TumbleCarouselDemo, {
+  meta as TumbleCarouselMeta,
+} from "@/examples/tumble-carousel";
+import CardSpreadDemo, { meta as CardSpreadMeta } from "@/examples/card-spread";
+import ShaderCardDemo, { meta as ShaderCardMeta } from "@/examples/shader-card";
 import ChapterRailDemo, {
   meta as ChapterRailMeta,
 } from "@/examples/chapter-rail";
@@ -128,6 +152,20 @@ import TextRevealDemo, { meta as textRevealMeta } from "@/examples/text-reveal";
 export type DemoComponent = ComponentType<{ compact?: boolean }>;
 
 export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
+  "dither-veil": DitherVeilDemo,
+  "arc-list": ArcListDemo,
+  globe: GlobeDemo,
+  "voxel-arc": VoxelArcDemo,
+  "simple-graph": SimpleGraphDemo,
+  "circle-gallery": CircleGalleryDemo,
+  "hover-preview": HoverPreviewDemo,
+  preloader: PreloaderDemo,
+  "liquid-swap": LiquidSwapDemo,
+  "liquid-bars": LiquidBarsDemo,
+  "gradient-bars": GradientBarsDemo,
+  "tumble-carousel": TumbleCarouselDemo,
+  "card-spread": CardSpreadDemo,
+  "shader-card": ShaderCardDemo,
   "chapter-rail": ChapterRailDemo,
   "context-meter": ContextMeterDemo,
   "activity-ribbon": ActivityRibbonDemo,
@@ -182,6 +220,20 @@ export const COMPONENT_DEMOS: Record<ComponentSlug, DemoComponent> = {
 };
 
 export const CLIENT_COMPONENT_META: Record<ComponentSlug, ComponentMeta> = {
+  "dither-veil": DitherVeilMeta,
+  "arc-list": ArcListMeta,
+  globe: GlobeMeta,
+  "voxel-arc": VoxelArcMeta,
+  "simple-graph": SimpleGraphMeta,
+  "circle-gallery": CircleGalleryMeta,
+  "hover-preview": HoverPreviewMeta,
+  preloader: PreloaderMeta,
+  "liquid-swap": LiquidSwapMeta,
+  "liquid-bars": LiquidBarsMeta,
+  "gradient-bars": GradientBarsMeta,
+  "tumble-carousel": TumbleCarouselMeta,
+  "card-spread": CardSpreadMeta,
+  "shader-card": ShaderCardMeta,
   "chapter-rail": ChapterRailMeta,
   "context-meter": ContextMeterMeta,
   "activity-ribbon": ActivityRibbonMeta,

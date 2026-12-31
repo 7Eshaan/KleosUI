@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/images/studies/:path*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
         source: "/source/:path*",
         headers: [
           {

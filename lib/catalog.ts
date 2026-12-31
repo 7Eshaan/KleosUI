@@ -1,4 +1,18 @@
 export const COMPONENT_SLUGS = [
+  "dither-veil",
+  "arc-list",
+  "globe",
+  "voxel-arc",
+  "simple-graph",
+  "circle-gallery",
+  "hover-preview",
+  "preloader",
+  "liquid-swap",
+  "liquid-bars",
+  "gradient-bars",
+  "tumble-carousel",
+  "card-spread",
+  "shader-card",
   "chapter-rail",
   "context-meter",
   "activity-ribbon",
@@ -92,6 +106,117 @@ export interface CatalogEntry {
  * All families share uniform #f7f7f7 light / #111111 dark preview stages.
  */
 export const CATALOG: readonly CatalogEntry[] = [
+  {
+    slug: "dither-veil",
+    name: "Dither Veil",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Reveal a photo through a fading trail of dithered pixels.",
+  },
+  {
+    slug: "arc-list",
+    name: "Arc List",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Turn a curved list of titles to blend between project images.",
+  },
+  {
+    slug: "globe",
+    name: "Globe",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Spin a dotted globe and follow pulses along routes between cities.",
+  },
+  {
+    slug: "voxel-arc",
+    name: "Voxel Arc",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Send ripples through a curved field of luminous pixels.",
+  },
+  {
+    slug: "simple-graph",
+    name: "Simple Graph",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Trace a series and inspect the change between adjacent readings.",
+  },
+  {
+    slug: "circle-gallery",
+    name: "Circle Gallery",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Spin a ring of photos and pull a single frame into focus.",
+  },
+  {
+    slug: "hover-preview",
+    name: "Hover Preview",
+    family: "Text",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Float image previews over selected words in a sentence.",
+  },
+  {
+    slug: "preloader",
+    name: "Preloader",
+    family: "Feedback",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Uncover content with staggered panels, a curtain or an iris.",
+  },
+  {
+    slug: "liquid-swap",
+    name: "Liquid Swap",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Refract one photograph into the next through a growing glass bubble.",
+  },
+  {
+    slug: "liquid-bars",
+    name: "Liquid Bars",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Bend flowing reflections around a row of polished glass bars.",
+  },
+  {
+    slug: "gradient-bars",
+    name: "Gradient Bars",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Sweep bands of cyan light across a mirrored array of gradients.",
+  },
+  {
+    slug: "tumble-carousel",
+    name: "Tumble Carousel",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Tumble photos along a diagonal track and enlarge the active frame.",
+  },
+  {
+    slug: "card-spread",
+    name: "Card Spread",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription:
+      "Fan out a deck of photos and lift one card away from its neighbors.",
+  },
+  {
+    slug: "shader-card",
+    name: "Shader Card",
+    family: "Media",
+    stageBg: "#f7f7f7",
+    fallbackDescription: "Tilt a dark card over a live, cyan flame shader.",
+  },
   {
     slug: "chapter-rail",
     name: "Chapter Rail",

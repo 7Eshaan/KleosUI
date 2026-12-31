@@ -19,3 +19,9 @@ A perfect borderless 2 by 2 contact sheet of FOUR separate award winning full co
 The four quadrants were exported as `lake.jpg`, `bloom.jpg`, `ines.jpg` and `tom.jpg` under `public/images`.
 
 A perfect borderless 2 by 2 contact sheet of FOUR separate award winning full color analog photographs to be separated as four individual website demo assets. Exactly square overall canvas. Each photo occupies EXACTLY one equal square quadrant extending edge to edge; sharp seams at exact half width and half height with ZERO gutters. NO frames, text, borders, margins, labels or typography anywhere. Crisp vivid photographic detail, modern travel magazine art direction, cinematic lighting, slightly tactile fine film grain, ultra premium editorial photographs, timeless, intriguing, bold subjects well centered. Top left: placid jade alpine lake with a tiny red canoe in the middle and a distant hazy blue mountain, dusk. Top right: dreamy editorial macro shot of vibrant scarlet poppies, their petals lit through with sunlight against powder blue sky, a close crop, gorgeous tactile detail. Bottom left: headshot candid portrait of a smiling stylish 30-year-old Spanish woman with black shoulder length hair and bangs, gold earrings in city park. Bottom right: headshot candid portrait of a smiling stylish 30-year-old man with short dark curls, brown skin, black acetate glasses against a warm tan backdrop. For both portraits, face clearly centered filling most of square, direct eye contact.
+
+## Dither Veil
+
+`public/images/studies/hermes.webp`
+
+An original, transparent render of the Greek god Hermes in iridescent chrome, generated with OpenAI's image generation tool. The head faces upward and to the right, with a wing at the temple and bright reflections on the face and neck. The component applies the dither and the interactive reveal at runtime.

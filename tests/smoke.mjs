@@ -6,6 +6,9 @@ const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
 const studies = ['spiral-flux', 'tunnel-fold-slider', 'tunnel-hero'];
 const collection = [
+  'dither-veil', 'arc-list', 'globe', 'voxel-arc', 'simple-graph',
+  'circle-gallery', 'hover-preview', 'preloader', 'liquid-swap',
+  'liquid-bars', 'gradient-bars', 'tumble-carousel', 'card-spread', 'shader-card',
   'chapter-rail',
   'context-meter',
   'activity-ribbon',
@@ -174,6 +177,12 @@ async function checkNewCollection(browser, errors) {
       };
       if (!mobile) {
         await gotoOk(page, '/');
+        const arcPreview = stage(page, 'arc-list');
+        await waitUntil(() => arcPreview.evaluate(node => {
+          const image = node.querySelector('img')?.getBoundingClientRect();
+          const title = node.querySelector('button[aria-current="true"]')?.getBoundingClientRect();
+          return image && title && image.right < title.left && image.top < title.top && title.bottom < image.bottom;
+        }), 'Arc List preview keeps the titles beside the image');
         for (const slug of collection) {
           const card = stage(page, slug).locator('..');
           const actual = await copy(card.getByRole('button', {name: /^Copy .* source$/}));
@@ -206,6 +215,99 @@ async function checkNewCollection(browser, errors) {
           assert.equal(await copy(code), original, slug + ' resets usage');
         }
         switch (slug) {
+          case 'dither-veil': {
+            const veil = button('Hermes in iridescent chrome');
+            const canvas = veil.locator('canvas');
+            const centerAlpha = () => canvas.evaluate(el =>
+              el.getContext('2d').getImageData(el.width / 2, el.height / 2, 1, 1).data[3]);
+            await centerInView(veil);
+            await waitUntil(async () => await centerAlpha() === 255, 'initial dither');
+            if (!mobile) {
+              await canvas.hover();
+              await page.waitForTimeout(1150);
+              assert.equal(await centerAlpha(), 0, 'stationary pointer keeps the reveal open');
+              await page.mouse.move(1, 1);
+              await waitUntil(async () => await centerAlpha() === 255, 'trail closes after leaving');
+            }
+            await activate(veil);
+            if (!mobile) await attr(veil, 'aria-pressed', 'true');
+            else await waitUntil(async () => await centerAlpha() === 0, 'touch reveals the photo');
+            break;
+          }
+          case 'arc-list': {
+            const first = button(/Reef break/);
+            assert.equal(await first.evaluate(el => getComputedStyle(el).color), 'rgb(0, 188, 212)');
+            if (mobile) await button(/Open water/).tap();
+            else await first.press('ArrowDown');
+            await attr(button(/Open water/), 'aria-current', 'true');
+            break;
+          }
+          case 'globe': {
+            const globe = demo.getByRole('slider', {name:/rotate the globe/});
+            await centerInView(globe);
+            const before = await globe.getAttribute('aria-valuenow');
+            await globe.press('ArrowRight');
+            await waitUntil(async () => (await globe.getAttribute('aria-valuenow')) !== before, 'globe turns');
+            break;
+          }
+          case 'voxel-arc':
+            await activate(button(/Send a ripple/));
+            break;
+          case 'simple-graph': {
+            const plot = demo.getByRole('slider', {name:'Data series'});
+            if (mobile) await plot.tap();
+            else await plot.press('End');
+            await waitUntil(async () => Number(await plot.getAttribute('aria-valuenow')) > 1, 'graph selects a point');
+            break;
+          }
+          case 'circle-gallery': {
+            const card = button('Drift');
+            await activate(card);
+            await attr(card,'aria-pressed','true');
+            if (mobile) await card.tap();
+            else await card.press('Escape');
+            await attr(card,'aria-pressed','false');
+            break;
+          }
+          case 'hover-preview': {
+            const word = button('mountains');
+            assert.equal(await word.evaluate(el => getComputedStyle(el).color), 'rgb(252, 2, 73)');
+            await activate(word);
+            const image = page.getByRole('img', {name:'First light'});
+            await image.waitFor({timeout:3000});
+            await word.press('Escape');
+            await image.waitFor({state:'hidden'});
+            break;
+          }
+          case 'preloader':
+            await demo.locator('[aria-busy="false"]').waitFor();
+            await activate(button('Replay'));
+            await demo.locator('[aria-busy="true"]').waitFor();
+            await demo.locator('[aria-busy="false"]').waitFor();
+            break;
+          case 'liquid-swap':
+            await activate(button(/Show next image/));
+            await button(/Show next image.*Cobalt/).waitFor({timeout:6000});
+            break;
+          case 'liquid-bars':
+          case 'gradient-bars':
+          case 'shader-card': {
+            const surface = demo.locator('canvas').first();
+            if (mobile) await surface.tap({position:{x:12,y:12},force:true});
+            else await surface.hover({force:true});
+            const pause = demo.getByRole('switch', {name:'Paused'});
+            await pause.check();
+            assert(await pause.isChecked());
+            break;
+          }
+          case 'tumble-carousel':
+            await activate(button('Next slide'));
+            await attr(button('Glass Bloom'), 'aria-current', 'true');
+            break;
+          case 'card-spread':
+            await activate(button('Portrait'));
+            await attr(button('Portrait'), 'aria-pressed', 'true');
+            break;
           case 'chapter-rail':
           case 'activity-ribbon':
           case 'trim-range': {

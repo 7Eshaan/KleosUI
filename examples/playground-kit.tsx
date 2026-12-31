@@ -4,7 +4,11 @@ import type { ReactNode } from "react";
 import { ColorField } from "@/components/site/color-field";
 import type { ComponentMeta, ComponentSlug } from "@/lib/catalog";
 
-export function example(slug: ComponentSlug, props: object) {
+export function example(
+  slug: ComponentSlug,
+  props: object,
+  options: { children?: string; wrap?: (element: string) => string } = {},
+) {
   const name = slug
     .split("-")
     .map((word) => word[0].toUpperCase() + word.slice(1))
@@ -28,15 +32,16 @@ export function example(slug: ComponentSlug, props: object) {
         : JSON.stringify(asset(key, value));
       return `      ${key}={${encoded}}`;
     });
+  const element = `    <${name}
+${lines.join("\n")}
+    ${options.children ? `>\n${options.children}\n    </${name}>` : "/>"}`;
   return `"use client";
 
 import { ${name} } from "@/components/kleos/${slug}";
 
 export default function Example() {
   return (
-    <${name}
-${lines.join("\n")}
-    />
+${options.wrap ? options.wrap(element) : element}
   );
 }`;
 }

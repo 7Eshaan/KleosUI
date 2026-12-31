@@ -2,7 +2,7 @@
 
 # KleosUI
 
-**51 free, open-source React components.** Every component comes with a live playground and the full TypeScript source. Tune the interaction, copy one file, and make it your own. No account, paid tier, or KleosUI runtime required.
+**65 free, open-source React components.** Every component comes with a live playground and the full TypeScript source. Tune the interaction, copy one file, and make it your own. No account, paid tier, or KleosUI runtime required.
 
 **[Browse the gallery](https://kleosui.vercel.app/#components)** · [Quick start](#quick-start) · [All components](#all-components) · [Docs](https://kleosui.vercel.app/docs) · [Contributing](./CONTRIBUTING.md)
 
@@ -77,26 +77,26 @@ npx shadcn@latest add https://kleosui.vercel.app/r/chapter-rail.json
 
 [Branched Menu](https://kleosui.vercel.app/components/branched-menu) · [Checkbox](https://kleosui.vercel.app/components/checkbox) · [Elastic Slider](https://kleosui.vercel.app/components/elastic-slider) · [Expanding Dock](https://kleosui.vercel.app/components/expanding-dock) · [Hold Button](https://kleosui.vercel.app/components/hold-button) · [Liquid Metal](https://kleosui.vercel.app/components/liquid-metal) · [Liquid Toggle](https://kleosui.vercel.app/components/liquid-toggle) · [Page Section Nav](https://kleosui.vercel.app/components/page-section-nav) · [Range Histogram Slider](https://kleosui.vercel.app/components/range-histogram-slider) · [Ribbed Light](https://kleosui.vercel.app/components/ribbed-light) · [Rubber Segment](https://kleosui.vercel.app/components/rubber-segment) · [Signature Pad](https://kleosui.vercel.app/components/signature-pad) · [Slide to Confirm](https://kleosui.vercel.app/components/slide-to-confirm) · [Trim Range](https://kleosui.vercel.app/components/trim-range)
 
-### Media (22)
+### Media (33)
 
-[Aspect Ratio](https://kleosui.vercel.app/components/aspect-ratio) · [Before & After](https://kleosui.vercel.app/components/before-after) · [Card Stack Scroll](https://kleosui.vercel.app/components/card-stack-scroll) · [Card Swap](https://kleosui.vercel.app/components/card-swap) · [Carousel](https://kleosui.vercel.app/components/carousel) · [Chapter Rail](https://kleosui.vercel.app/components/chapter-rail) · [Endless Board](https://kleosui.vercel.app/components/endless-board) · [Expandable Card](https://kleosui.vercel.app/components/expandable-card) · [Flex Carousel](https://kleosui.vercel.app/components/flex-carousel) · [Heatmap](https://kleosui.vercel.app/components/heatmap) · [Hover Members](https://kleosui.vercel.app/components/hover-members) · [Image Accordion](https://kleosui.vercel.app/components/image-accordion) · [Image Reveal](https://kleosui.vercel.app/components/image-reveal) · [Laser Flow](https://kleosui.vercel.app/components/laser-flow) · [Now Playing](https://kleosui.vercel.app/components/now-playing) · [Photo Folder](https://kleosui.vercel.app/components/photo-folder) · [Scroll Reveal](https://kleosui.vercel.app/components/scroll-reveal) · [Spiral Flux](https://kleosui.vercel.app/components/spiral-flux) · [Tilt Card](https://kleosui.vercel.app/components/tilt-card) · [Tunnel Fold Slider](https://kleosui.vercel.app/components/tunnel-fold-slider) · [Tunnel Hero](https://kleosui.vercel.app/components/tunnel-hero) · [Wave Gallery](https://kleosui.vercel.app/components/wave-gallery)
+[Arc List](https://kleosui.vercel.app/components/arc-list) · [Aspect Ratio](https://kleosui.vercel.app/components/aspect-ratio) · [Before & After](https://kleosui.vercel.app/components/before-after) · [Card Spread](https://kleosui.vercel.app/components/card-spread) · [Card Stack Scroll](https://kleosui.vercel.app/components/card-stack-scroll) · [Card Swap](https://kleosui.vercel.app/components/card-swap) · [Carousel](https://kleosui.vercel.app/components/carousel) · [Chapter Rail](https://kleosui.vercel.app/components/chapter-rail) · [Circle Gallery](https://kleosui.vercel.app/components/circle-gallery) · [Dither Veil](https://kleosui.vercel.app/components/dither-veil) · [Endless Board](https://kleosui.vercel.app/components/endless-board) · [Expandable Card](https://kleosui.vercel.app/components/expandable-card) · [Flex Carousel](https://kleosui.vercel.app/components/flex-carousel) · [Globe](https://kleosui.vercel.app/components/globe) · [Gradient Bars](https://kleosui.vercel.app/components/gradient-bars) · [Heatmap](https://kleosui.vercel.app/components/heatmap) · [Hover Members](https://kleosui.vercel.app/components/hover-members) · [Image Accordion](https://kleosui.vercel.app/components/image-accordion) · [Image Reveal](https://kleosui.vercel.app/components/image-reveal) · [Laser Flow](https://kleosui.vercel.app/components/laser-flow) · [Liquid Bars](https://kleosui.vercel.app/components/liquid-bars) · [Liquid Swap](https://kleosui.vercel.app/components/liquid-swap) · [Now Playing](https://kleosui.vercel.app/components/now-playing) · [Photo Folder](https://kleosui.vercel.app/components/photo-folder) · [Scroll Reveal](https://kleosui.vercel.app/components/scroll-reveal) · [Shader Card](https://kleosui.vercel.app/components/shader-card) · [Spiral Flux](https://kleosui.vercel.app/components/spiral-flux) · [Tilt Card](https://kleosui.vercel.app/components/tilt-card) · [Tumble Carousel](https://kleosui.vercel.app/components/tumble-carousel) · [Tunnel Fold Slider](https://kleosui.vercel.app/components/tunnel-fold-slider) · [Tunnel Hero](https://kleosui.vercel.app/components/tunnel-hero) · [Voxel Arc](https://kleosui.vercel.app/components/voxel-arc) · [Wave Gallery](https://kleosui.vercel.app/components/wave-gallery)
 
-### Feedback (11)
+### Feedback (13)
 
 The [Loader playground](https://kleosui.vercel.app/components/loader) includes 17 variants. Try switching between an open-ended animation and a progress value.
 
-[Activity Ribbon](https://kleosui.vercel.app/components/activity-ribbon) · [Context Meter](https://kleosui.vercel.app/components/context-meter) · [Contribution Map](https://kleosui.vercel.app/components/contribution-map) · [Dither Timer](https://kleosui.vercel.app/components/dither-timer) · [Huddle](https://kleosui.vercel.app/components/huddle) · [Loader](https://kleosui.vercel.app/components/loader) · [Particles](https://kleosui.vercel.app/components/particles) · [Thinking Orbs](https://kleosui.vercel.app/components/thinking-orbs) · [Thread Chart](https://kleosui.vercel.app/components/thread-chart) · [Trace Waterfall](https://kleosui.vercel.app/components/trace-waterfall) · [Voice Glow](https://kleosui.vercel.app/components/voice-glow)
+[Activity Ribbon](https://kleosui.vercel.app/components/activity-ribbon) · [Context Meter](https://kleosui.vercel.app/components/context-meter) · [Contribution Map](https://kleosui.vercel.app/components/contribution-map) · [Dither Timer](https://kleosui.vercel.app/components/dither-timer) · [Huddle](https://kleosui.vercel.app/components/huddle) · [Loader](https://kleosui.vercel.app/components/loader) · [Particles](https://kleosui.vercel.app/components/particles) · [Preloader](https://kleosui.vercel.app/components/preloader) · [Simple Graph](https://kleosui.vercel.app/components/simple-graph) · [Thinking Orbs](https://kleosui.vercel.app/components/thinking-orbs) · [Thread Chart](https://kleosui.vercel.app/components/thread-chart) · [Trace Waterfall](https://kleosui.vercel.app/components/trace-waterfall) · [Voice Glow](https://kleosui.vercel.app/components/voice-glow)
 
-### Text (4)
+### Text (5)
 
-[ASCII Footer](https://kleosui.vercel.app/components/ascii-footer) · [Chromatic Text](https://kleosui.vercel.app/components/chromatic-text) · [Dust Reveal](https://kleosui.vercel.app/components/dust-reveal) · [Text Reveal](https://kleosui.vercel.app/components/text-reveal)
+[ASCII Footer](https://kleosui.vercel.app/components/ascii-footer) · [Chromatic Text](https://kleosui.vercel.app/components/chromatic-text) · [Dust Reveal](https://kleosui.vercel.app/components/dust-reveal) · [Hover Preview](https://kleosui.vercel.app/components/hover-preview) · [Text Reveal](https://kleosui.vercel.app/components/text-reveal)
 
 ### Using your own content
 
 - **Media** — Supply your own images and audio. [Trim Range](https://kleosui.vercel.app/components/trim-range) reports clip boundaries in seconds. Your app handles exporting the audio.
 - **Data** — [Contribution Map](https://kleosui.vercel.app/components/contribution-map) uses a [sample calendar](./examples/portfolio-calendar.json). Pass your own data to show current activity.
 - **Audio** — [Huddle](https://kleosui.vercel.app/components/huddle) simulates a conversation. Connect your own audio transport for live calls.
-- **Graphics** — Flex Carousel and Laser Flow use WebGL 2 for their effects. Flex Carousel also provides basic image navigation when WebGL 2 is unavailable.
+- **Graphics** — Flex Carousel, Laser Flow, Liquid Bars, Liquid Swap and Shader Card use WebGL 2. Flex Carousel and Liquid Swap also support basic image navigation without WebGL 2. Dither Veil and Liquid Swap need local images or a host that allows cross-origin image requests.
 
 ## Registry and coding agents
 
@@ -138,6 +138,8 @@ For browser checks, install Chromium with `npx playwright install chromium`. Sta
 ## Credits and license
 
 [React Bits](https://reactbits.dev/) provided the interaction references for several components, including [Flex Carousel](https://reactbits.dev/components/flex-carousel) and [Laser Flow](https://reactbits.dev/animations/laser-flow), whose implementations were adapted for KleosUI. Skiper UI inspired [Image Reveal](https://skiper-ui.com/v1/skiper71) and [Hover Members](https://skiper-ui.com/v1/skiper6).
+
+The public [Dither Veil](https://reactbits.dev/animations/dither-veil) and [React Bits Pro](https://pro.reactbits.dev/) demos inspired KleosUI’s implementations of Dither Veil, Arc List, Globe, Voxel Arc, Simple Graph, Circle Gallery, Hover Preview, Preloader, Liquid Swap, Liquid Bars, Gradient Bars, Tumble Carousel, Card Spread and Shader Card. Globe uses [COBE](https://github.com/shuding/cobe) under its [MIT license](https://github.com/shuding/cobe/blob/main/LICENSE).
 
 Contribution Map, Expanding Dock, ASCII Footer, and Now Playing originated in [Eshaan Dogra’s portfolio](https://eshaan-dev.vercel.app/). See [how the gallery artwork was made](./docs/artwork.md).
 
